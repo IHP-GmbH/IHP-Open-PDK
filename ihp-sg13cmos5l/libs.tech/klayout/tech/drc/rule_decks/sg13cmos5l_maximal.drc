@@ -1278,7 +1278,11 @@ class DRC::DRCLayer
         enlarged_layer = self.dup
         num_steps = (distance / step + 0.5).to_i
         for i in 1..num_steps
-            enlarged_layer = enlarged_layer.sized(step, @engine.acute_limit) & other
+            grown_layer = enlarged_layer.sized(step, @engine.acute_limit) & other
+            if (grown_layer ^ enlarged_layer).is_empty?
+                return grown_layer
+            end
+            enlarged_layer = grown_layer
         end
         rest = distance - num_steps * step
         if rest > 1.dbu
@@ -2563,7 +2567,7 @@ end.().output("Seal.f.TopMetal1", "Min. Passiv ring outside of sealring space to
 
 if $latchUpRules
 	-> (;x) do
-	    x = all_ntie.ext_enlarge_inside(NWell, 20.0.um, 0.1.um)
+	    x = all_ntie.ext_enlarge_inside(NWell, 20.0.um, 0.5.um)
 	    PAct_NWell.ext_not(x).ext_outside(devExclud)
 	end.().output("LU.a", "Max. space from any portion of P+Activ inside NWell to an nSD-NWell tie = 20.00")
 	-> (;sizedA, drcErrA, drcErrA_Edge, drcErrA_Poly) do
