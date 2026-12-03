@@ -62,20 +62,20 @@ class inductors(DeviceBase):
 
         specs('w', defW, 'Width')
         specs('s', defS, 'Space')
-        specs('d', self.DMIN, 'The distance in the center of the inductor')
+        specs('d', self.DMIN, 'Inner diameter')
         specs('r', '1m', 'Resistance')
         specs('l', '1p', 'Inductance')
-        specs('nr_r', defNr_t, 'The number of turns')
+        specs('nr_r', defNr_t, 'Number of turns')
         specs('blockqrc', True, 'Block QRC layer')
         specs('subE', False, 'Substrate Etching')
 
         specs('lEstim', defL, 'Inductance (estim.)')
         specs('rEstim', defR, 'Resistance (estim.)')
 
-        specs('Wmin', minW, 'Wmin')
-        specs('Smin', minS, 'Smin')
-        specs('Dmin', self.DMIN, 'Dmin')
-        specs('minNr_t', minNr_t, 'Minimum number of turns')
+        specs('Wmin', minW, 'Min width')
+        specs('Smin', minS, 'Min space')
+        specs('Dmin', self.DMIN, 'Min inner diameter')
+        specs('minNr_t', minNr_t, 'Min number of turns')
         specs('mergeStat', 16, 'Layer mask')
 
         super().defineParamSpecs(specs)
