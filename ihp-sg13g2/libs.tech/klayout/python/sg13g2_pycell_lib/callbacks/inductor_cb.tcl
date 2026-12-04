@@ -22,20 +22,39 @@
 
 proc inductor_minD {w s nr} {
 
-    global SG13_GRID
+    # The same minimum the cell computes in inductor_minD (utility_functions.py),
+    # so the dialog shows the diameter that is drawn. It is computed on the
+    # layout grid, read here because SG13_GRID is set before the tech
+    # parameters are loaded and falls back to 0.01.
+    set grid [techGetParam grid]
+    if {$grid == ""} {
+        set grid 0.005
+    }
 
     set sqrt2 [expr sqrt(2)]  ;# 1.41421356
     if {$nr == 1} {
-        set dmin [expr [GridFix [expr (($s+$w+$w)*(1+$sqrt2)/2+$SG13_GRID*2)]]*2]
+        set dmin [expr [inductor_gridFix [expr (($s+$w+$w)*(1+$sqrt2)/2+0.02)] $grid]*2]
     }
     if {$nr == 2} {
-        set dmin [GridFix [expr ([GridFix [expr $w/$sqrt2+$s/2]]+[GridFix [expr $s*0.4143]]+0.02+$w)*2*(1+$sqrt2)+0.01]]
+        set dmin [inductor_gridFix [expr ([inductor_gridFix [expr $w/$sqrt2+$s/2] $grid]+[inductor_gridFix [expr $s*0.4143] $grid]+0.02+$w)*2*(1+$sqrt2)+0.01] $grid]
     }
     if {$nr > 2} {
-        set dmin [GridFix [expr (([GridFix [expr $w/$sqrt2+$s/2]]+[GridFix [expr $s*0.4143]])*2+2*$s+4*$w)*(1+$sqrt2)]]
+        set dmin [inductor_gridFix [expr (([inductor_gridFix [expr $w/$sqrt2+$s/2] $grid]+[inductor_gridFix [expr $s*0.4143] $grid])*2+2*$s+4*$w)*(1+$sqrt2)] $grid]
     }
 
-    return $dmin
+    # The cell draws d/2 on each side of its axis, so d must be a whole
+    # number of two grid steps. Round up, so the minimum still holds.
+    set steps [expr {int(round($dmin/$grid))}]
+    if {$steps % 2} {
+        incr steps
+    }
+    return [expr {$steps*$grid}]
+}
+
+proc inductor_gridFix {value grid} {
+    global SG13_EPSILON
+    # as GridFix in utility_functions.py: fix(x*IGRID+EPSILON)*GRID
+    return [expr {int($value*(1.0/$grid)+$SG13_EPSILON)*$grid}]
 }
 
 proc inductor_w {} {
