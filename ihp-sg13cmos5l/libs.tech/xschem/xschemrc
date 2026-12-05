@@ -31,7 +31,7 @@ set XSCHEM_LIBRARY_PATH {}
 append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library/devices
 append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library
 #### include skywater libraries. Here i use [pwd]. This works if i start xschem from here.
-append XSCHEM_LIBRARY_PATH :[file dirname [info script]]
+#append XSCHEM_LIBRARY_PATH :[file dirname [info script]]
 #### add ~/.xschem/xschem_library (USER_CONF_DIR is normally ~/.xschem)
 append XSCHEM_LIBRARY_PATH :$USER_CONF_DIR/xschem_library
 
@@ -429,6 +429,11 @@ append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.tech/xschem/sg13cmos5l_pr
 # (below). libs.tech/xschem/sg13cmos5l_stdcells/ links to these symbols, so
 # existing references to sg13cmos5l_stdcells/<cell>.sym keep working.
 append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.ref/sg13cmos5l_stdcell/sym/xschem
+# I/O cells, once libs.ref/sg13cmos5l_io has Xschem views; their symbols resolve the
+# schematics through hierarchy_config_io (below)
+if { [file isdir ${PDK_ROOT}/${PDK}/libs.ref/sg13cmos5l_io/sym/xschem] } {
+  append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.ref/sg13cmos5l_io/sym/xschem
+}
 
 # cap_cmomi: model-exact C() helper used by the device symbol label
 if { [file exists ${PDK_ROOT}/${PDK}/libs.tech/xschem/sg13cmos5l_pr/cap_cmomi.tcl] } {
@@ -443,8 +448,17 @@ if { [info exists ::env(XSCHEM_USER_LIBRARY_PATH) ] } {
 # Source auxiliary xschem files
 if {[info exists PDK_ROOT]} {
   if {[info exists env(PDK)]} {
-    source $env(PDK_ROOT)/$env(PDK)/libs.tech/xschem/xschem-drc
-    source $env(PDK_ROOT)/$env(PDK)/libs.tech/xschem/xschem-menu
+    source ${PDK_ROOT}/${PDK}/libs.tech/xschem/xschem-drc
+    source ${PDK_ROOT}/${PDK}/libs.tech/xschem/xschem-menu
+  }
+}
+
+# PDK modules
+if {[file exists ${PDK_ROOT}/ihp-sg13_modules]} {
+  foreach pdk_module [glob -nocomplain -type d -tails -directory ${PDK_ROOT}/ihp-sg13_modules *] {
+    if {[info exists pdk_module]} {
+      append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/ihp-sg13_modules/$pdk_module/libs.tech/xschem/$pdk_module
+    }
   }
 }
 
@@ -552,4 +566,17 @@ proc hierarchy_config {symname} {
 proc symtype {} {
     global stdcell_sym_type
     return $stdcell_sym_type
+}
+
+proc hierarchy_config_io {symname} {
+    set sch_dir [file normalize [file join \
+        $::PDK_ROOT \
+        $::PDK \
+        libs.ref \
+        sg13cmos5l_io \
+        sch \
+        xschem]]
+    set cell [file rootname [file tail $symname]]
+    set sch [file join $sch_dir "${cell}.sch"]
+    return $sch
 }
