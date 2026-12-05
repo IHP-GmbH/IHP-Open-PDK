@@ -31,7 +31,7 @@ set XSCHEM_LIBRARY_PATH {}
 append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library/devices
 append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library
 #### include skywater libraries. Here i use [pwd]. This works if i start xschem from here.
-append XSCHEM_LIBRARY_PATH :[file dirname [info script]]
+#append XSCHEM_LIBRARY_PATH :[file dirname [info script]]
 #### add ~/.xschem/xschem_library (USER_CONF_DIR is normally ~/.xschem)
 append XSCHEM_LIBRARY_PATH :$USER_CONF_DIR/xschem_library
 
@@ -42,7 +42,8 @@ append XSCHEM_LIBRARY_PATH :$USER_CONF_DIR/xschem_library
 #### color can be an ordinary name (grey, brown, blue) or a hex code {#77aaff}
 #### hex code must be enclosed in braces
 array unset dircolor
-set dircolor(pr$) blue
+set dircolor(sg13cmos5l_pr$) blue
+set dircolor(sg13cmos5l_tests$) blue
 set dircolor(xschem_library$) red
 set dircolor(devices$) red
 
@@ -387,7 +388,7 @@ set live_cursor2_backannotate 1
 ###########################################################################
 
 ## check if env var PDK_ROOT exists, and use it for building open_pdks paths
-if { [info exists env(PDK_ROOT)] && $env(PDK_ROOT) ne {} } {
+if {[info exists env(PDK_ROOT)] && $env(PDK_ROOT) ne {}} {
   ## found variable, set tcl PDK_ROOT var
   if {![file isdir $env(PDK_ROOT)]} {
     puts stderr "Warning: PDK_ROOT environment variable is set but path not found on the system."
@@ -396,9 +397,12 @@ if { [info exists env(PDK_ROOT)] && $env(PDK_ROOT) ne {} } {
 } else {
   ## not existing or empty.
   puts stderr "Warning: PDK_ROOT env. var. not found or empty, trying to find an open_pdks install"
-  if {[file isdir /usr/share/pdk]} {set PDK_ROOT /usr/share/pdk
-  } elseif {[file isdir /usr/local/share/pdk]} {set PDK_ROOT /usr/local/share/pdk
-  } elseif {[file isdir $env(HOME)/share/pdk]} {set PDK_ROOT $env(HOME)/share/pdk
+  if {[file isdir /usr/share/pdk]} {
+    set PDK_ROOT /usr/share/pdk
+  } elseif {[file isdir /usr/local/share/pdk]} {
+    set PDK_ROOT /usr/local/share/pdk
+  } elseif {[file isdir $env(HOME)/share/pdk]} {
+    set PDK_ROOT $env(HOME)/share/pdk
   } else {
     puts stderr {No open_pdks installation found, set PDK_ROOT env. var. and restart xschem}
   }
@@ -413,9 +417,9 @@ if {[info exists PDK_ROOT]} {
   }
   set MODELS_NGSPICE ${PDK_ROOT}/${PDK}/libs.tech/ngspice/models
   set MODELS_XYCE ${PDK_ROOT}/${PDK}/libs.tech/xyce/models
-  # Aliases for compatibility with symlinked schematics from the full G2 PDK
-  set SG13G2_MODELS ${MODELS_NGSPICE}
-  set SG13G2_MODELS_XYCE ${MODELS_XYCE}
+  # for backward compatibility
+  set SG13G2_MODELS ${PDK_ROOT}/${PDK}/libs.tech/ngspice/models
+  set SG13G2_MODELS_XYCE ${PDK_ROOT}/${PDK}/libs.tech/xyce/models
   puts stderr "MODELS_NGSPICE: $MODELS_NGSPICE"
   puts stderr "MODELS_XYCE: $MODELS_XYCE"
 }
@@ -425,26 +429,35 @@ if {[info exists PDK_ROOT]} {
 set XSCHEM_START_WINDOW ${PDK_ROOT}/${PDK}/libs.tech/xschem/start_page.sch
 append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.tech/xschem
 append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.tech/xschem/sg13cmos5l_pr
-# standard cells; their symbols resolve the schematics through hierarchy_config
-# (below). libs.tech/xschem/sg13cmos5l_stdcells/ links to these symbols, so
-# existing references to sg13cmos5l_stdcells/<cell>.sym keep working.
-append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.ref/sg13cmos5l_stdcell/sym/xschem
+#append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.tech/xschem/sg13cmos5l_stdcells
 
 # cap_cmomi: model-exact C() helper used by the device symbol label
 if { [file exists ${PDK_ROOT}/${PDK}/libs.tech/xschem/sg13cmos5l_pr/cap_cmomi.tcl] } {
     source ${PDK_ROOT}/${PDK}/libs.tech/xschem/sg13cmos5l_pr/cap_cmomi.tcl
 }
+append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.ref/sg13cmos5l_stdcell/sym/xschem
+append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.ref/sg13cmos5l_io/sym/xschem
+
 
 # allow a user-specific path add-on (https://github.com/iic-jku/iic-osic-tools/issues/7)
-if { [info exists ::env(XSCHEM_USER_LIBRARY_PATH) ] } {
-    append XSCHEM_LIBRARY_PATH :$env(XSCHEM_USER_LIBRARY_PATH)
+if {[info exists ::env(XSCHEM_USER_LIBRARY_PATH)]} {
+  append XSCHEM_LIBRARY_PATH :$env(XSCHEM_USER_LIBRARY_PATH)
 }
 
 # Source auxiliary xschem files
 if {[info exists PDK_ROOT]} {
   if {[info exists env(PDK)]} {
-    source $env(PDK_ROOT)/$env(PDK)/libs.tech/xschem/xschem-drc
-    source $env(PDK_ROOT)/$env(PDK)/libs.tech/xschem/xschem-menu
+    source ${PDK_ROOT}/${PDK}/libs.tech/xschem/xschem-drc
+    source ${PDK_ROOT}/${PDK}/libs.tech/xschem/xschem-menu
+  }
+}
+
+# PDK modules
+if {[file exists ${PDK_ROOT}/ihp-sg13_modules]} {
+  foreach pdk_module [glob -nocomplain -type d -tails -directory ${PDK_ROOT}/ihp-sg13_modules *] {
+    if {[info exists pdk_module]} {
+      append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/ihp-sg13_modules/$pdk_module/libs.tech/xschem/$pdk_module
+    }
   }
 }
 
@@ -518,6 +531,7 @@ proc stdcell_select_view_dialog {} {
 }
 
 proc hierarchy_config {symname} {
+    #puts "$symname"
     global stdcell_view
     global stdcell_sym_type
     
@@ -552,4 +566,19 @@ proc hierarchy_config {symname} {
 proc symtype {} {
     global stdcell_sym_type
     return $stdcell_sym_type
+}
+
+proc hierarchy_config_io {symname} {
+     #puts "symname: $symname"
+     set sch_dir [file normalize [file join \
+        $::PDK_ROOT \
+        $::PDK \
+        libs.ref \
+        sg13cmos5l_io\
+        sch\
+        xschem]]
+    set cell [file rootname [file tail $symname]]
+    #puts "cell: $cell"
+    set sch [file join $sch_dir "${cell}.sch"]
+    return $sch
 }
