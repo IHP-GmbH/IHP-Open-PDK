@@ -38,7 +38,7 @@ there. Targets act on `$(PDK)`, default `ihp-sg13g2`:
 
 Shared targets: `lint`, `test-DRC-main`, `test-DRC-cells`,
 `test-LVS-main`, `test-LVS-cells`, `test-LVS-switch`, `test-IO-views`,
-`test-SRAM`. A
+`test-IO-powercuts`, `test-SRAM`. A
 target a PDK does not carry prints a notice and succeeds; check the
 output, a green run may have run nothing. PDK-specific targets are in
 `Makefile.<pdk>`.

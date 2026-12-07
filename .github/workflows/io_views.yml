@@ -22,6 +22,8 @@ on:
     paths:
       - 'ihp-*/libs.ref/*_io/**'
       - 'ihp-common/tests/io_views_test.py'
+      - 'ihp-common/libs.qa/io/**'
+      - 'requirements.txt'
       - 'ihp-common/pdk.mk'
       - 'Makefile'
       - '.github/workflows/io_views.yml'
@@ -46,3 +48,5 @@ jobs:
         uses: actions/checkout@v4
       - name: Check cells and pins across the IO views
         run: make test-IO-views PDK=${{ matrix.pdk }}
+      - name: Check the power cuts against the fillers
+        run: make test-IO-powercuts PDK=${{ matrix.pdk }}

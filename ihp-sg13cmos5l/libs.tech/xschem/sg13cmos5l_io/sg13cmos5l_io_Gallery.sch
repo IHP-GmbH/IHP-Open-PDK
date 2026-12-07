@@ -12,6 +12,7 @@ T {OUTPUT} 1250 -1590 0 0 1 1 {}
 T {TRI-STATE OUTPUT} 150 -890 0 0 1 1 {}
 T {ANALOG} 1250 -890 0 0 1 1 {}
 T {INPUT} 1650 -890 0 0 1 1 {}
+T {POWER CUTS} 2150 -1590 0 0 1 1 {}
 N 150 -2050 150 -2155 {lab=vss}
 N 170 -2050 170 -2130 {lab=vdd}
 N 190 -2050 190 -2105 {lab=iovss}
@@ -100,6 +101,38 @@ N 1680 -640 1680 -745 {lab=vss}
 N 1690 -630 1690 -720 {lab=vdd}
 N 1700 -620 1700 -695 {lab=iovss}
 N 1710 -610 1710 -670 {lab=iovdd}
+N 2150 -1350 2150 -1405 {lab=vss}
+N 2190 -1350 2190 -1380 {lab=iovss}
+N 2400 -1350 2400 -1405 {lab=vss}
+N 2440 -1350 2440 -1380 {lab=iovss}
+N 2650 -1350 2650 -1405 {lab=vss}
+N 2690 -1350 2690 -1380 {lab=iovss}
+N 2900 -1350 2900 -1405 {lab=vss}
+N 2940 -1350 2940 -1380 {lab=iovss}
+N 2150 -1020 2150 -1100 {lab=vss}
+N 2170 -1020 2170 -1075 {lab=vdd}
+N 2190 -1020 2190 -1050 {lab=iovss}
+N 2400 -1020 2400 -1100 {lab=vss}
+N 2420 -1020 2420 -1075 {lab=vdd}
+N 2440 -1020 2440 -1050 {lab=iovss}
+N 2650 -1020 2650 -1100 {lab=vss}
+N 2670 -1020 2670 -1075 {lab=vdd}
+N 2690 -1020 2690 -1050 {lab=iovss}
+N 2900 -1020 2900 -1100 {lab=vss}
+N 2920 -1020 2920 -1075 {lab=vdd}
+N 2940 -1020 2940 -1050 {lab=iovss}
+N 2150 -690 2150 -770 {lab=vss}
+N 2190 -690 2190 -745 {lab=iovss}
+N 2210 -690 2210 -720 {lab=iovdd}
+N 2400 -690 2400 -770 {lab=vss}
+N 2440 -690 2440 -745 {lab=iovss}
+N 2460 -690 2460 -720 {lab=iovdd}
+N 2650 -690 2650 -770 {lab=vss}
+N 2690 -690 2690 -745 {lab=iovss}
+N 2710 -690 2710 -720 {lab=iovdd}
+N 2900 -690 2900 -770 {lab=vss}
+N 2940 -690 2940 -745 {lab=iovss}
+N 2960 -690 2960 -720 {lab=iovdd}
 C {sg13cmos5l_Corner.sym} 150 -2050 0 0 {name=X0}
 C {sg13cmos5l_Filler200.sym} 350 -2050 0 0 {name=X1}
 C {sg13cmos5l_Filler400.sym} 550 -2050 0 0 {name=X18}
@@ -122,6 +155,18 @@ C {sg13cmos5l_IOPadTriOut16mA.sym} 450 -300 0 0 {name=X13}
 C {sg13cmos5l_IOPadTriOut30mA.sym} 750 -300 0 0 {name=X14}
 C {sg13cmos5l_IOPadAnalog.sym} 1250 -300 0 0 {name=X15}
 C {sg13cmos5l_IOPadIn.sym} 1650 -300 0 0 {name=X16}
+C {sg13cmos5l_Powercut1000.sym} 2150 -1350 0 0 {name=X30}
+C {sg13cmos5l_Powercut2000.sym} 2400 -1350 0 0 {name=X31}
+C {sg13cmos5l_Powercut4000.sym} 2650 -1350 0 0 {name=X32}
+C {sg13cmos5l_Powercut10000.sym} 2900 -1350 0 0 {name=X33}
+C {sg13cmos5l_PowercutIOVdd1000.sym} 2150 -1020 0 0 {name=X34}
+C {sg13cmos5l_PowercutIOVdd2000.sym} 2400 -1020 0 0 {name=X35}
+C {sg13cmos5l_PowercutIOVdd4000.sym} 2650 -1020 0 0 {name=X36}
+C {sg13cmos5l_PowercutIOVdd10000.sym} 2900 -1020 0 0 {name=X37}
+C {sg13cmos5l_PowercutVdd1000.sym} 2150 -690 0 0 {name=X38}
+C {sg13cmos5l_PowercutVdd2000.sym} 2400 -690 0 0 {name=X39}
+C {sg13cmos5l_PowercutVdd4000.sym} 2650 -690 0 0 {name=X40}
+C {sg13cmos5l_PowercutVdd10000.sym} 2900 -690 0 0 {name=X41}
 C {lab_pin.sym} 150 -2155 0 1 {name=l1 sig_type=std_logic lab=vss}
 C {lab_pin.sym} 170 -2130 0 1 {name=l2 sig_type=std_logic lab=vdd}
 C {lab_pin.sym} 190 -2105 0 1 {name=l3 sig_type=std_logic lab=iovss}
@@ -210,4 +255,36 @@ C {lab_pin.sym} 1680 -745 0 1 {name=l85 sig_type=std_logic lab=vss}
 C {lab_pin.sym} 1690 -720 0 1 {name=l86 sig_type=std_logic lab=vdd}
 C {lab_pin.sym} 1700 -695 0 1 {name=l87 sig_type=std_logic lab=iovss}
 C {lab_pin.sym} 1710 -670 0 1 {name=l88 sig_type=std_logic lab=iovdd}
+C {lab_pin.sym} 2150 -1405 0 1 {name=l89 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2190 -1380 0 1 {name=l90 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2400 -1405 0 1 {name=l91 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2440 -1380 0 1 {name=l92 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2650 -1405 0 1 {name=l93 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2690 -1380 0 1 {name=l94 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2900 -1405 0 1 {name=l95 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2940 -1380 0 1 {name=l96 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2150 -1100 0 1 {name=l97 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2170 -1075 0 1 {name=l98 sig_type=std_logic lab=vdd}
+C {lab_pin.sym} 2190 -1050 0 1 {name=l99 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2400 -1100 0 1 {name=l100 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2420 -1075 0 1 {name=l101 sig_type=std_logic lab=vdd}
+C {lab_pin.sym} 2440 -1050 0 1 {name=l102 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2650 -1100 0 1 {name=l103 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2670 -1075 0 1 {name=l104 sig_type=std_logic lab=vdd}
+C {lab_pin.sym} 2690 -1050 0 1 {name=l105 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2900 -1100 0 1 {name=l106 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2920 -1075 0 1 {name=l107 sig_type=std_logic lab=vdd}
+C {lab_pin.sym} 2940 -1050 0 1 {name=l108 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2150 -770 0 1 {name=l109 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2190 -745 0 1 {name=l110 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2210 -720 0 1 {name=l111 sig_type=std_logic lab=iovdd}
+C {lab_pin.sym} 2400 -770 0 1 {name=l112 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2440 -745 0 1 {name=l113 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2460 -720 0 1 {name=l114 sig_type=std_logic lab=iovdd}
+C {lab_pin.sym} 2650 -770 0 1 {name=l115 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2690 -745 0 1 {name=l116 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2710 -720 0 1 {name=l117 sig_type=std_logic lab=iovdd}
+C {lab_pin.sym} 2900 -770 0 1 {name=l118 sig_type=std_logic lab=vss}
+C {lab_pin.sym} 2940 -745 0 1 {name=l119 sig_type=std_logic lab=iovss}
+C {lab_pin.sym} 2960 -720 0 1 {name=l120 sig_type=std_logic lab=iovdd}
 C {devices/title-2.sym} 0 0 0 0 {name=l0 author="IHP PDK AUTHORS"}
