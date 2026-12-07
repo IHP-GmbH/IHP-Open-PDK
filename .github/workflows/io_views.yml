@@ -1,0 +1,48 @@
+#==========================================================================
+# Copyright 2026 IHP PDK Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# SPDX-License-Identifier: Apache-2.0
+#==========================================================================
+
+name: IO views
+
+on:
+  pull_request:
+    paths:
+      - 'ihp-*/libs.ref/*_io/**'
+      - 'ihp-common/tests/io_views_test.py'
+      - 'ihp-common/pdk.mk'
+      - 'Makefile'
+      - '.github/workflows/io_views.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.repository }}-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  io_views:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        pdk: [ihp-sg13g2, ihp-sg13cmos5l]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Check cells and pins across the IO views
+        run: make test-IO-views PDK=${{ matrix.pdk }}
