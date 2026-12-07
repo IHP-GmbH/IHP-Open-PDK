@@ -21,6 +21,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ptap1` PCell: initial version
 - PDK modules: initial integration of PDK extensions in Xschem and KLayout
 
+#### IO cells
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: `sg13*_IOPadAnalog` gets the pin `padbare`, the core-side end of the pad metal, in LEF (both variants), Liberty, Verilog, SPICE and Xschem, so that digital-on-top flows such as LibreLane can route to the pad without the secondary protection. GDS and CDL stay without it, so an LVS against the layout aliases `padbare` to `pad` and drops the 1 mOhm resistor `Rpadbare` that ties them in SPICE and Xschem
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: power-cut cells `sg13*_PowercutVdd<w>`, `sg13*_PowercutIOVdd<w>` and `sg13*_Powercut<w>` (5 to 50 um) that cut `vdd`, `iovdd` or both in the IO ring, in all views, derived from the cells of p-fath/ihp-sg13g2_padlibrary_extension
+- `ihp-sg13cmos5l`: Xschem symbols and schematics of all IO cells, and the IO gallery on the Xschem start page
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: Xschem testbench of all IO pads, `sg13g2_IOPad_tb` and `sg13cmos5l_IOPad_tb`
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: the IO README documents `padbare`, the power cuts and the ESD ground (`iovss`, connect `vss` and `iovss` in the package where possible, [#1247](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1247))
+- `ihp-common`: `libs.qa/io/io_powercuts.py` generates the IO power cuts of a PDK from its fillers in every view. `make test-IO-powercuts` checks that the cuts match a regeneration, `make test-IO-views` that cells and pins agree across all IO views, both run in the workflow `io_views.yml`
+
 #### LVS
 - KLayout LVS: `--disable_tap_extraction` option ([#1032](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1032))
 - KLayout LVS: `--purge-devices` CLI parameter; `PURGE` conditional honored in `rfmos_model_mapping.lvs` ([#1105](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1105))
@@ -64,6 +72,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `rfcmim`: added `m` multiplier parameter in Xschem symbol ([#979](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/979))
 - xschem: `mm_ok` flag introduced across sg13g2_pr symbols ([#993](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/993))
 - `pnpMPA` xschem symbol: changed default `w` to align with tech file value
+
+#### IO cells
+- `ihp-sg13g2`: the Xschem pad symbols show what the pad contains (bond pad, ESD diodes and clamps, driver, receiver), as agreed in [#1283](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1283). Their pins are in other places than on the previous symbols, so a schematic that places them has to be wired again
+- `ihp-sg13g2`: every IO symbol and schematic lists its pins in the port order of `sg13*_io.spice`, so a netlist that takes the subcircuits from the PDK SPICE is wired correctly. The filler and corner symbols are drawn again with their pins in the same places
+- `ihp-sg13g2`: the IO gallery is drawn again for the new pad symbols and shows the power cuts
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: IO LEF (both variants): the core-side port of `pad` on `sg13*_IOPadAnalog` (Metal2 and Metal3 at the top edge) is now the pin `padbare` with the same shapes. A digital-on-top design that connected core logic to `pad` connects it to `padbare` now
 
 #### LVS / DRC
 - KLayout LVS: removed unconditional global device purging from rule deck ([#1105](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1105), [#1126](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1126))
@@ -119,6 +133,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout DRC: fixed Metal density min/max values
 
 #### IO cells
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: IO CDL: the `ptap1` of `sg13*_io_inv_x1` gives its perimeter with a unit (`P=3.16u`), and the `ptap1` of `sg13*_Filler10000` write `P=` instead of `Perim=`
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: IO Liberty: `sg13*_Filler10000` has an area of 9000 (50 um x 180 um) in the six corner files instead of 18000, as in the dummy file
 - `ihp-sg13cmos5l`: `sg13cmos5l_LevelDown` places `sg13cmos5l_SecondaryProtection` again instead of a copy named `sg13g2_SecondaryProtection`, so a hierarchical LVS can pair `sg13cmos5l_LevelDown` in a design that also uses `sg13cmos5l_IOPadAnalog`. The pins of `sg13cmos5l_SecondaryProtection` are labelled `plus`/`minus`, as in the CDL ([#1408](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1408))
 
 #### Extraction / Magic
