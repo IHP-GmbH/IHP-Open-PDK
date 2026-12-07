@@ -58,11 +58,11 @@ C {lab_wire.sym} 350 -380 0 0 {name=l15 sig_type=std_logic lab=iovdd}
 C {lab_wire.sym} -760 280 0 0 {name=l16 sig_type=std_logic lab=iovss}
 C {lab_wire.sym} -890 410 0 0 {name=l17 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} -890 280 0 0 {name=l18 sig_type=std_logic lab=vss}
+C {devices/opin.sym} 540 -40 2 1 {name=p5 lab=pad}
+C {devices/ipin.sym} -740 -80 0 0 {name=p4 lab=c2p}
 C {devices/iopin.sym} -830 -370 2 0 {name=p1 lab=vdd}
 C {devices/iopin.sym} -850 -330 2 0 {name=p2 lab=vss}
 C {devices/iopin.sym} -830 -410 2 0 {name=p3 lab=iovdd}
-C {devices/ipin.sym} -740 -80 0 0 {name=p4 lab=c2p}
-C {devices/opin.sym} 540 -40 2 1 {name=p5 lab=pad}
 C {devices/iopin.sym} -840 -450 2 0 {name=p6 lab=iovss}
 C {sg13g2_Clamp_P8N8D.sym} -240 -360 0 0 {name=X0}
 C {sg13g2_DCPDiode.sym} 310 -230 0 0 {name=X1}

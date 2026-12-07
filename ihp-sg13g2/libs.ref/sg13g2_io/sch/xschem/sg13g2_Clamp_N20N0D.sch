@@ -18,8 +18,8 @@ N -90 -190 30 -190 {lab=pad}
 N -320 50 -90 50 {lab=iovss}
 C {lab_wire.sym} -70 160 0 0 {name=l1 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} -60 -50 0 0 {name=l2 sig_type=std_logic lab=sub!}
-C {devices/iopin.sym} 30 -190 2 0 {name=p1 lab=pad}
 C {devices/iopin.sym} -420 50 2 0 {name=p2 lab=iovss}
+C {devices/iopin.sym} 30 -190 2 0 {name=p1 lab=pad}
 C {sg13_hv_nmos.sym} -110 -50 0 0 {name=N0 model=sg13_hv_nmos w=88u l=0.6u ng=20 m=1 mm_ok=1}
 C {rppd.sym} -270 -50 3 0 {name=R0 body=sub! model=rppd w=0.5e-6 l=3.54e-6 m=1 b=0 mm_ok=1}
 C {ptap1.sym} -70 90 0 0 {name=R1 model=ptap1 w=7.47e-6 l=7.47e-6}

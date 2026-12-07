@@ -15,8 +15,8 @@ N -150 200 -150 260 {lab=#net1}
 N -50 200 -50 260 {lab=#net2}
 C {lab_wire.sym} -40 -90 0 0 {name=l1 sig_type=std_logic lab=sub!}
 C {devices/noconn.sym} -60 -250 0 0 {name=p1}
-C {devices/iopin.sym} 40 100 0 0 {name=p2 lab=cathode}
 C {devices/iopin.sym} 80 -90 0 0 {name=p3 lab=anode}
+C {devices/iopin.sym} 40 100 0 0 {name=p2 lab=cathode}
 C {devices/iopin.sym} -140 -250 2 0 {name=p4 lab=guard}
 C {dantenna.sym} -150 170 0 0 {name=D0 model=dantenna l=27.78u w=1.26u}
 C {dantenna.sym} -50 170 0 0 {name=D1 model=dantenna l=27.78u w=1.26u}

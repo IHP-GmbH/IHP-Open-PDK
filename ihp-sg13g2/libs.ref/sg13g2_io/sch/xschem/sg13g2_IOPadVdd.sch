@@ -34,10 +34,10 @@ C {lab_wire.sym} -10 530 0 0 {name=l2 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} -10 420 0 0 {name=l3 sig_type=std_logic lab=vss}
 C {devices/noconn.sym} -270 90 3 0 {name=p1}
 C {devices/noconn.sym} -270 150 3 0 {name=p2}
-C {devices/iopin.sym} 750 380 2 0 {name=p3 lab=iovss}
-C {devices/iopin.sym} -310 90 2 0 {name=p4 lab=iovdd}
-C {devices/iopin.sym} -320 150 2 0 {name=p5 lab=vss}
 C {devices/iopin.sym} 720 70 0 0 {name=p6 lab=vdd}
+C {devices/iopin.sym} -320 150 2 0 {name=p5 lab=vss}
+C {devices/iopin.sym} -310 90 2 0 {name=p4 lab=iovdd}
+C {devices/iopin.sym} 750 380 2 0 {name=p3 lab=iovss}
 C {sg13g2_Clamp_N43N43D4R.sym} -130 90 0 0 {name=X1}
 C {sg13g2_RCClampInverter.sym} 590 200 0 0 {name=X3}
 C {sg13g2_RCClampResistor.sym} 250 220 0 0 {name=X4}

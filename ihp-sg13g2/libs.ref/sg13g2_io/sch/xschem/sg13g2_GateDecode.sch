@@ -54,10 +54,10 @@ C {lab_wire.sym} -210 -340 0 0 {name=l8 sig_type=std_logic lab=vdd}
 C {lab_wire.sym} -210 -200 0 0 {name=l9 sig_type=std_logic lab=vss}
 C {lab_wire.sym} 50 -340 0 0 {name=l10 sig_type=std_logic lab=vss}
 C {lab_wire.sym} 70 -340 0 0 {name=l11 sig_type=std_logic lab=vdd}
-C {devices/opin.sym} 560 -170 0 0 {name=p1 lab=pgate}
 C {devices/opin.sym} 560 140 0 0 {name=p2 lab=ngate}
-C {devices/ipin.sym} -480 -260 0 0 {name=p3 lab=en}
+C {devices/opin.sym} 560 -170 0 0 {name=p1 lab=pgate}
 C {devices/ipin.sym} -350 130 0 0 {name=p4 lab=core}
+C {devices/ipin.sym} -480 -260 0 0 {name=p3 lab=en}
 C {devices/iopin.sym} 230 -350 2 0 {name=p5 lab=iovdd}
 C {devices/iopin.sym} 220 -300 2 0 {name=p6 lab=vdd}
 C {devices/iopin.sym} 310 290 2 0 {name=p7 lab=vss}

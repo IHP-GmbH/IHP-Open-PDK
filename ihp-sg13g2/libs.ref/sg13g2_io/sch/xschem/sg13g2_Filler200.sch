@@ -14,10 +14,10 @@ C {lab_wire.sym} 0 -160 0 0 {name=l1 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} 0 -20 0 0 {name=l2 sig_type=std_logic lab=sub!}
 C {devices/noconn.sym} 20 -230 3 0 {name=p1}
 C {devices/noconn.sym} 20 -90 3 0 {name=p2}
-C {devices/iopin.sym} -155 -230 2 0 {name=p3 lab=iovdd}
-C {devices/iopin.sym} -170 -160 2 0 {name=p4 lab=iovss}
 C {devices/iopin.sym} -165 -90 2 0 {name=p5 lab=vdd}
 C {devices/iopin.sym} -190 -20 2 0 {name=p6 lab=vss}
+C {devices/iopin.sym} -155 -230 2 0 {name=p3 lab=iovdd}
+C {devices/iopin.sym} -170 -160 2 0 {name=p4 lab=iovss}
 C {ptap1.sym} -70 -160 3 0 {name=R0 model=ptap1 w=6.4e-6 l=6.4e-6}
 C {ptap1.sym} -70 -20 3 0 {name=R1 model=ptap1 w=0.825e-6 l=0.825e-6}
 C {devices/title-3.sym} -1330 760 0 0 {name=l1 author="IHP PDK AUTHORS"}

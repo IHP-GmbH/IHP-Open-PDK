@@ -16,8 +16,8 @@ N -240 -110 -240 -150 {lab=net_0}
 N -110 -10 -110 -50 {lab=net_1}
 N -110 -110 -110 -150 {lab=net_0}
 C {lab_wire.sym} 10 -120 0 0 {name=l1 sig_type=std_logic lab=sub!}
-C {devices/iopin.sym} -290 -150 2 0 {name=p1 lab=cathode}
 C {devices/iopin.sym} -280 -10 2 0 {name=p2 lab=anode}
+C {devices/iopin.sym} -290 -150 2 0 {name=p1 lab=cathode}
 C {devices/iopin.sym} -300 -290 2 0 {name=p3 lab=guard}
 C {dpantenna.sym} -240 -80 0 0 {name=D0 model=dpantenna l=27.78u w=1.26u}
 C {dpantenna.sym} -110 -80 0 0 {name=D1 model=dpantenna l=27.78u w=1.26u}

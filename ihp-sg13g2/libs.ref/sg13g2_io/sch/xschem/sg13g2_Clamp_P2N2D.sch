@@ -28,10 +28,10 @@ N 100 -200 190 -200 {lab=iovdd}
 C {lab_wire.sym} -20 -200 0 0 {name=l1 sig_type=std_logic lab=iovdd}
 C {lab_wire.sym} -320 -20 0 0 {name=l2 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} 180 -200 0 0 {name=l3 sig_type=std_logic lab=iovdd}
+C {devices/ipin.sym} -420 -200 0 0 {name=p4 lab=gate}
 C {devices/iopin.sym} 200 -350 2 0 {name=p1 lab=iovdd}
 C {devices/iopin.sym} -370 -150 2 0 {name=p2 lab=iovss}
 C {devices/iopin.sym} 200 -50 2 0 {name=p3 lab=pad}
-C {devices/ipin.sym} -420 -200 0 0 {name=p4 lab=gate}
 C {sg13_hv_pmos.sym} -120 -200 0 0 {name=P0 model=sg13_hv_pmos w=13.32u l=0.6u ng=2 m=1 mm_ok=1}
 C {sg13_hv_pmos.sym} 80 -200 0 0 {name=P1 model=sg13_hv_pmos w=13.32u l=0.6u ng=2 m=1 mm_ok=1}
 C {dpantenna.sym} -320 -240 0 0 {name=D0 model=dpantenna l=0.48u w=0.48u}

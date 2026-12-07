@@ -20,9 +20,9 @@ N 120 280 120 330 {lab=sub!}
 C {lab_wire.sym} -110 250 0 0 {name=l1 sig_type=std_logic lab=sub! netSet bn on R0}
 C {lab_wire.sym} -120 110 0 0 {name=l2 sig_type=std_logic lab=minus}
 C {devices/iopin.sym} 270 60 2 0 {name=p1 lab=core}
+C {devices/iopin.sym} -160 110 2 0 {name=p4 lab=minus}
 C {devices/iopin.sym} -180 60 2 0 {name=p2 lab=pad}
 C {devices/iopin.sym} -150 -120 2 0 {name=p3 lab=plus}
-C {devices/iopin.sym} -160 110 2 0 {name=p4 lab=minus}
 C {dpantenna.sym} 130 -30 0 0 {name=D0 model=dpantenna l=4.98u w=0.64u}
 C {dantenna.sym} 120 250 0 0 {name=D1 model=dantenna l=3.1u w=0.64u}
 C {rppd.sym} -40 60 3 0 {name=R0 body=sub! model=rppd w=1e-6 l=2e-6 m=1 b=0 mm_ok=1}

@@ -30,10 +30,10 @@ C {lab_wire.sym} -410 400 0 0 {name=l9 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} -540 260 0 0 {name=l10 sig_type=std_logic lab=vss}
 C {devices/noconn.sym} -510 -90 3 0 {name=p1}
 C {devices/noconn.sym} -510 -30 3 0 {name=p2}
-C {devices/iopin.sym} -590 -90 2 0 {name=p3 lab=iovss}
+C {devices/iopin.sym} -580 -30 2 0 {name=p6 lab=vdd}
 C {devices/iopin.sym} 210 150 2 0 {name=p4 lab=vss}
 C {devices/iopin.sym} 200 -160 2 0 {name=p5 lab=iovdd}
-C {devices/iopin.sym} -580 -30 2 0 {name=p6 lab=vdd}
+C {devices/iopin.sym} -590 -90 2 0 {name=p3 lab=iovss}
 C {sg13g2_DCNDiode.sym} -180 420 0 0 {name=X1}
 C {sg13g2_DCPDiode.sym} -180 20 0 0 {name=X2}
 C {ptap1.sym} -540 330 0 0 {name=R0 model=ptap1 w=4.85e-6 l=4.85e-6}

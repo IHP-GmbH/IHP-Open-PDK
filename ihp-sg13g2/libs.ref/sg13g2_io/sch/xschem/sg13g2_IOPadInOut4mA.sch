@@ -69,14 +69,14 @@ C {lab_wire.sym} -940 410 0 0 {name=l19 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} -940 280 0 0 {name=l20 sig_type=std_logic lab=vss}
 C {lab_wire.sym} -120 -480 0 0 {name=l21 sig_type=std_logic lab=iovss}
 C {lab_wire.sym} -110 -250 0 0 {name=l22 sig_type=std_logic lab=iovdd}
+C {devices/iopin.sym} 370 -70 0 0 {name=p6 lab=pad}
+C {devices/ipin.sym} -750 -170 0 0 {name=p4 lab=c2p}
+C {devices/opin.sym} -600 200 2 0 {name=p8 lab=p2c}
+C {devices/ipin.sym} -750 -130 0 0 {name=p5 lab=c2p_en}
 C {devices/iopin.sym} -870 -430 2 0 {name=p1 lab=vdd}
 C {devices/iopin.sym} -890 -390 2 0 {name=p2 lab=vss}
 C {devices/iopin.sym} -870 -470 2 0 {name=p3 lab=iovdd}
-C {devices/ipin.sym} -750 -170 0 0 {name=p4 lab=c2p}
-C {devices/ipin.sym} -750 -130 0 0 {name=p5 lab=c2p_en}
-C {devices/iopin.sym} 370 -70 0 0 {name=p6 lab=pad}
 C {devices/iopin.sym} -880 -510 2 0 {name=p7 lab=iovss}
-C {devices/opin.sym} -600 200 2 0 {name=p8 lab=p2c}
 C {sg13g2_Clamp_P2N2D.sym} -220 -370 0 0 {name=X0}
 C {sg13g2_DCPDiode.sym} 260 -240 0 0 {name=X1}
 C {sg13g2_GateDecode.sym} -640 -190 0 0 {name=X2}

@@ -54,10 +54,10 @@ C {lab_wire.sym} -180 -250 0 0 {name=l2 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} 0 -250 0 0 {name=l3 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} -500 -300 0 0 {name=l4 sig_type=std_logic lab=sub!}
 C {lab_wire.sym} -370 -300 0 0 {name=l5 sig_type=std_logic lab=sub!}
-C {devices/ipin.sym} -670 -430 0 0 {name=p1 lab=in}
 C {devices/opin.sym} -160 -410 2 1 {name=p2 lab=out}
-C {devices/iopin.sym} -720 -650 2 0 {name=p3 lab=supply}
+C {devices/ipin.sym} -670 -430 0 0 {name=p1 lab=in}
 C {devices/iopin.sym} -670 -170 2 0 {name=p4 lab=iovss}
+C {devices/iopin.sym} -720 -650 2 0 {name=p3 lab=supply}
 C {sg13_hv_nmos.sym} -500 -340 1 0 {name=N0 model=sg13_hv_nmos w=63u l=9.5u ng=7 m=1 mm_ok=1}
 C {sg13_hv_nmos.sym} -370 -340 1 0 {name=N1 model=sg13_hv_nmos w=63u l=9.5u ng=7 m=1 mm_ok=1}
 C {sg13_hv_nmos.sym} -240 -250 0 0 {name=N2 model=sg13_hv_nmos w=54u l=0.5u ng=6 m=1 mm_ok=1}
