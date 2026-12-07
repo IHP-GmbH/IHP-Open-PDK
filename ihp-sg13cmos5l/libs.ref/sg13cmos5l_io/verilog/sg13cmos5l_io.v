@@ -480,9 +480,10 @@ endmodule
 //   module name      : sg13cmos5l_IOPadAnalog
 //   cell_description : 0 - 3.3V 27 mA analog pad (600 uA "padres" low-power input-to-gate analog bus).
 //*****************************************************************
-module sg13cmos5l_IOPadAnalog (pad, padres, vdd, vss, iovdd, iovss);
+module sg13cmos5l_IOPadAnalog (pad, padres, vdd, vss, iovdd, iovss, padbare);
 	inout pad;
 	inout padres;
+	inout padbare;
 	inout vdd;
 	inout vss;	
 	inout iovdd;
@@ -491,6 +492,8 @@ module sg13cmos5l_IOPadAnalog (pad, padres, vdd, vss, iovdd, iovss);
 	// Function
 	assign pad = padres;
 	assign padres = pad;
+	assign pad = padbare;
+	assign padbare = pad;
 
 	// Timing
 

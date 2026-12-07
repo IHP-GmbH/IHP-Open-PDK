@@ -61,6 +61,13 @@ C {devices/iopin.sym} -590 -270 2 0 {name=p4 lab=iovdd}
 C {devices/iopin.sym} -460 -60 2 0 {name=p5 lab=padres}
 C {devices/iopin.sym} 250 -60 0 0 {name=p6 lab=pad}
 C {devices/iopin.sym} -600 -320 2 0 {name=p7 lab=iovss}
+C {devices/res.sym} 220 -270 0 0 {name=Rpadbare
+value=1m
+footprint=1206
+device=resistor
+m=1}
+C {devices/lab_pin.sym} 220 -300 0 0 {name=l18 sig_type=std_logic lab=pad}
+C {devices/iopin.sym} 220 -240 0 0 {name=p8 lab=padbare}
 C {sg13g2_Clamp_P20N0D.sym} -180 -370 0 0 {name=X0}
 C {sg13g2_DCPDiode.sym} 80 -190 0 0 {name=X2}
 C {sg13g2_SecondaryProtection.sym} -310 -140 0 0 {name=X3}
