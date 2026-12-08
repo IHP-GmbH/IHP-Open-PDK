@@ -35,7 +35,8 @@ Every other shape, the `sub!` labels of the ptap1 devices included, is copied un
 Without --check the script writes the library in place: it removes power cuts that are already there and adds
 the new ones to the GDS (appended before ENDLIB, all other bytes unchanged), the LEF, Liberty, Verilog, SPICE
 and CDL files (each cut a copy of its filler without the cut supplies, after the last filler), the Xschem
-symbols and schematics and the cell list. With --check it does the same in a temporary copy and fails when a
+symbols and schematics (the note of a cut schematic is the filler's, with the cut named and the cut supplies
+no longer passing through) and the cell list. With --check it does the same in a temporary copy and fails when a
 file differs from the library, so a regeneration of the fillers that leaves the cuts stale is caught.
 
 The default widths are 1000, 2000, 4000 and 10000 (5 to 50 um). Narrower cuts leave the N-wells of the
@@ -355,8 +356,23 @@ def write_text_views(lib, prefix, widths):
         f.write_bytes(update_text(text, prefix, widths, rules[f.suffix]).replace("\n", newline).encode("utf-8"))
 
 
+def cut_note(text, old, new, cut):
+    """The filler's note, naming the cut instead of the filler and leaving the cut supplies out of those that pass."""
+    head = f"-) {old}: filler cell."
+    passing = re.search(r"\n-\) (\w+(?: and \w+)*) pass(?:es)? through the cell\.", text)
+    if text.count(head) != 1 or not passing:
+        sys.exit(f"{old}.sch: no note '{head} ... pass through the cell.' to write the note of {new} from")
+    what = " and ".join(cut)
+    text = text.replace(head, f"-) {new}: power cut of {what}: the cell has "
+                        + (f"no {what} port." if len(cut) == 1 else "neither port."))
+    passing = re.search(r"\n-\) (\w+(?: and \w+)*) pass(?:es)? through the cell\.", text)
+    left = [s for s in passing.group(1).split(" and ") if s not in cut]
+    line = f"\n-) {' and '.join(left)} {'passes' if len(left) == 1 else 'pass'} through the cell." if left else ""
+    return text[:passing.start()] + line + text[passing.end():]
+
+
 def write_xschem(lib, prefix, widths):
-    """Each cut symbol and schematic is the filler's without the pins of the cut supplies."""
+    """Each cut symbol and schematic is the filler's without the pins of the cut supplies, its note rewritten."""
     for path in list((lib / "sym" / "xschem").glob(f"{prefix}_Powercut*")) + \
             list((lib / "sch" / "xschem").glob(f"{prefix}_Powercut*")):
         path.unlink()
@@ -398,7 +414,8 @@ def write_xschem(lib, prefix, widths):
                 if m and (float(m.group(1)), float(m.group(2))) in far:
                     continue
                 out.append(ln)
-            (lib / "sch/xschem" / f"{new}.sch").write_text("\n".join(out), encoding="utf-8", newline="\n")
+            (lib / "sch/xschem" / f"{new}.sch").write_text(cut_note("\n".join(out), old, new, cut), encoding="utf-8",
+                                                           newline="\n")
 
 
 def write_celllist(lib, prefix, widths):

@@ -4,14 +4,20 @@ K {}
 V {}
 S {}
 E {}
-N -150 -180 -80 -180 {lab=sub!}
-N -150 -40 -70 -40 {lab=sub!}
-N -280 -40 -210 -40 {lab=net_3}
-N -290 -180 -210 -180 {lab=net_2}
-C {lab_wire.sym} -120 -180 0 0 {name=l1 sig_type=std_logic lab=sub!}
-C {lab_wire.sym} -110 -40 0 0 {name=l2 sig_type=std_logic lab=sub!}
-C {devices/iopin.sym} -280 -40 2 0 {name=p5 lab=vss}
-C {devices/iopin.sym} -290 -180 2 0 {name=p4 lab=iovss}
-C {ptap1.sym} -180 -180 3 0 {name=R0 model=ptap1 w=37.625e-6 l=37.625e-6}
-C {ptap1.sym} -180 -40 3 0 {name=R1 model=ptap1 w=2.42e-6 l=2.42e-6}
-C {devices/title-3.sym} -1430 740 0 0 {name=l1 author="IHP PDK AUTHORS"}
+P 4 5 480 -400 900 -400 900 -260 480 -260 480 -400 {dash=8}
+T {Substrate ties} 480 -424 0 0 0.25 0.25 {}
+T {-) sg13g2_Powercut4000: power cut of vdd and iovdd: the cell has neither port.
+-) iovss and vss reach the substrate through their taps.} 240 -180 0 0 0.5 0.5 {}
+N 600 -460 600 -380 {lab=iovss}
+N 600 -320 600 -300 {lab=sub!}
+N 800 -500 800 -380 {lab=vss}
+N 800 -320 800 -300 {lab=sub!}
+N 280 -500 800 -500 {lab=vss}
+N 280 -460 600 -460 {lab=iovss}
+C {devices/iopin.sym} 280 -500 2 0 {name=p5 lab=vss}
+C {devices/iopin.sym} 280 -460 2 0 {name=p6 lab=iovss}
+C {ptap1.sym} 600 -350 0 0 {name=R0 model=ptap1 w=37.625e-6 l=37.625e-6}
+C {devices/lab_pin.sym} 600 -300 0 0 {name=l1 sig_type=std_logic lab=sub!}
+C {ptap1.sym} 800 -350 0 0 {name=R1 model=ptap1 w=2.42e-6 l=2.42e-6}
+C {devices/lab_pin.sym} 800 -300 0 0 {name=l2 sig_type=std_logic lab=sub!}
+C {devices/title.sym} 160 0 0 0 {name=l0 author="IHP PDK AUTHORS"}
