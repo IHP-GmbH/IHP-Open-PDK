@@ -42,6 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - ITF file: initial version
 - DRM: added version 0.4
 - IO cells: added datasheets
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: the IO cells appear in the KLayout Instance dialog as the cell libraries `sg13g2_io` and `sg13cmos5l_io`
 - Qucs-S: schematics for standard cells ([#939](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/939))
 - GDSFactory: added README and integration guide ([#691](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/691))
 - LibreLane: standalone DRC support ([#728](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/728))
