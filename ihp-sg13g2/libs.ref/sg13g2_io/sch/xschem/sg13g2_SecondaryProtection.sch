@@ -7,7 +7,7 @@ E {}
 P 4 5 590 -690 790 -690 790 -440 590 -440 590 -690 {dash=8}
 P 4 5 830 -690 1030 -690 1030 -440 830 -440 830 -690 {dash=8}
 P 4 5 1060 -360 1270 -360 1270 -220 1060 -220 1060 -360 {dash=8}
-T {Series resistor} 590 -714 0 0 0.25 0.25 {}
+T {Series resistor} 590 -434 0 0 0.25 0.25 {}
 T {Clamp diodes} 830 -714 0 0 0.25 0.25 {}
 T {Substrate tie} 1060 -384 0 0 0.25 0.25 {}
 T {-) sg13g2_SecondaryProtection: second ESD stage between pad and core: a series resistor and two clamp diodes, to plus and to the substrate.

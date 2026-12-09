@@ -9,7 +9,7 @@ P 4 5 720 -730 1170 -730 1170 -630 720 -630 720 -730 {dash=8}
 P 4 5 1190 -370 1360 -370 1360 -230 1190 -230 1190 -370 {dash=8}
 T {Antenna diode} 470 -754 0 0 0.25 0.25 {}
 T {Clamp PMOS} 720 -754 0 0 0.25 0.25 {}
-T {Substrate tie} 1190 -394 0 0 0.25 0.25 {}
+T {Substrate tie} 1190 -224 0 0 0.25 0.25 {}
 T {-) sg13g2_Clamp_P8N8D: P side of the output driver, PMOS in parallel from iovdd to pad.
 -) The antenna diode on gate goes to iovdd. iovss only ties the substrate.} 240 -140 0 0 0.5 0.5 {}
 N 840 -680 920 -680 {lab=iovdd}

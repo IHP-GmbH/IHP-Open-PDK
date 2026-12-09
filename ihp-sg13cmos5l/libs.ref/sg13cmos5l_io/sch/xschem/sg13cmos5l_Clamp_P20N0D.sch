@@ -9,7 +9,7 @@ P 4 5 670 -750 1120 -750 1120 -630 670 -630 670 -750 {dash=8}
 P 4 5 1140 -370 1310 -370 1310 -230 1140 -230 1140 -370 {dash=8}
 T {Gate tie, off} 400 -774 0 0 0.25 0.25 {}
 T {Clamp PMOS} 670 -774 0 0 0.25 0.25 {}
-T {Substrate tie} 1140 -394 0 0 0.25 0.25 {}
+T {Substrate tie} 1140 -224 0 0 0.25 0.25 {}
 T {-) sg13cmos5l_Clamp_P20N0D: PMOS clamp from iovdd to pad, always off: the gates sit on iovdd through the resistor.
 -) It adds ESD robustness to pad without driving it. iovss only ties the substrate.} 240 -140 0 0 0.5 0.5 {}
 N 790 -680 870 -680 {lab=iovdd}
