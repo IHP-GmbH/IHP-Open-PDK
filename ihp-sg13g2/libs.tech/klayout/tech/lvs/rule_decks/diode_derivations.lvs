@@ -53,7 +53,11 @@ schottcky_n = nsd_block.and(activ).covering(schottcky_p)
 # define port for schottcky
 schottcky_n_port = activ.interacting(nwell_iso).interacting(schottcky_n).not(schottcky_n.sized(-1.nm))
 schottcky_n_con = cont_drw.and(schottcky_n_port).not_interacting(schottcky_p)
-schottcky_sub = ptap.extents.covering(schottcky_p).covering(schottcky_n)
+# The substrate region of a diode is the hole of the p-tap ring right around it, cut at inner rings
+# and grown onto that ring. An extent of the p-tap would reach a sealring or guard ring around or
+# joined to it, and every contact inside would join the substrate.
+schottcky_ring_hole = ptap.holes.not(ptap).covering(schottcky_p)
+schottcky_sub = schottcky_ring_hole.sized(10.nm).covering(schottcky_p).covering(schottcky_n)
 
 # ==== isolbox ====
 isolbox_patt = glob_to_case_insensitive_glob("isolbox")
