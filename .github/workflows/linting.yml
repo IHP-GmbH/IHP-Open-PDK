@@ -59,7 +59,15 @@ jobs:
 
           echo "$DIRS"
 
-          MATCHES=$(echo "$DIRS" | xargs grep -rnP --include='*.py' '[^\x00-\x7F]' || true)
+          # Besides the PCell code, the callback definitions (cni/dlo.py)
+          # and the technology data (sg13_tech.py) are read with the
+          # locale's encoding.
+          LIBS=$(echo "$DIRS" | xargs -n1 dirname)
+          MATCHES=$({
+            echo "$DIRS" | xargs grep -rnP --include='*.py' '[^\x00-\x7F]'
+            find $LIBS -type f \( -name '*.json' -o -path '*/callbacks/*' \) -print0 |
+              xargs -0 grep -HnP '[^\x00-\x7F]'
+          } || true)
 
           if [ -n "$MATCHES" ]; then
             echo "ERROR: forbidden non-ASCII characters found in ${{ matrix.pdk }} PCell library:" >&2
