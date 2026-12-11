@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Copyright 2026 IHP PDK Authors
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<klayout-macro>
+ <description>Register sg13g2_sram as a KLayout cell library</description>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>true</autorun>
+ <autorun-early>false</autorun-early>
+ <priority>0</priority>
+ <shortcut/>
+ <show-in-menu>false</show-in-menu>
+ <group-name/>
+ <menu-path/>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text># Register the SRAM macros as a KLayout cell library, so that they
+# appear in the Instance dialog under the library name "sg13g2_sram", from
+# where they can be placed.
+#
+# The GDS files are found relative to this file. SG13G2_SRAM_HOME overrides
+# the location if the macro is copied elsewhere (e.g. into
+# ~/.klayout/pymacros), it may be either the sg13g2_sram directory or the PDK
+# root holding libs.ref/.
+
+import glob
+import os
+import pya
+
+LIB_NAME = "sg13g2_sram"
+
+
+def _find_gds_dir():
+    candidates = []
+    try:
+        here = os.path.dirname(os.path.realpath(__file__))
+        candidates.append(os.path.join(
+            here, "..", "..", "..", "..", "libs.ref", LIB_NAME, "gds"))
+    except NameError:
+        pass
+    home = os.environ.get("SG13G2_SRAM_HOME")
+    if home:
+        candidates.append(os.path.join(home, "gds"))
+        candidates.append(os.path.join(home, "libs.ref", LIB_NAME, "gds"))
+    for c in candidates:
+        c = os.path.normpath(c)
+        if glob.glob(os.path.join(c, "*.gds")):
+            return c
+    return None
+
+
+_dir = _find_gds_dir()
+if _dir is None:
+    print("sg13g2_sram.lym: library GDS not found "
+          "(set SG13G2_SRAM_HOME to the sg13g2_sram directory "
+          "or to the PDK root that contains libs.ref/)")
+else:
+    _lib = pya.Library()
+    _lib.description = "IHP SG13G2 SRAM macros"
+    # Each macro has its own GDS, and the files share many subcells. The
+    # default AddToCell would add a shared cell's shapes once per file, and
+    # a few shared cells differ between the files. RenameCell keeps every
+    # macro as in its file, shared subcells of later files get a "$n" suffix.
+    _opt = pya.LoadLayoutOptions()
+    _opt.cell_conflict_resolution = pya.LoadLayoutOptions.RenameCell
+    for _gds in sorted(glob.glob(os.path.join(_dir, "*.gds"))):
+        _lib.layout().read(_gds, _opt)
+    _lib.register(LIB_NAME)
+    print("registered KLayout library '%s' (%d macros) from %s" %
+          (LIB_NAME, len(list(_lib.layout().top_cells())), _dir))
+</text>
+</klayout-macro>
