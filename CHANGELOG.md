@@ -47,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - LibreLane: standalone DRC support ([#728](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/728))
 - Added Schottky diode (`SBD`) symbol and documentation ([#682](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/682))
 - npn13G2 symbols: updated ([#902](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/902))
+- Magic: postscript plot style (ihp-sg13g2, ihp-sg13cmos5l)
 
 ### Changed
 
