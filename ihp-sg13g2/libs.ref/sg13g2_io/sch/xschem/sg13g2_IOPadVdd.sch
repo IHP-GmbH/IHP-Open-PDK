@@ -4,43 +4,44 @@ K {}
 V {}
 S {}
 E {}
-N 180 70 610 70 {lab=vdd}
-N 180 70 180 280 {lab=vdd}
-N 670 280 690 280 {lab=#net1}
-N 610 360 610 380 {lab=iovss}
-N 390 280 550 280 {lab=#net2}
-N 610 70 610 200 {lab=vdd}
-N 180 280 210 280 {lab=vdd}
-N 130 80 160 80 {lab=iovss}
-N -140 160 690 160 {lab=#net1}
-N 160 80 160 380 {lab=iovss}
-N -310 90 -270 90 {lab=iovdd}
-N -320 150 -270 150 {lab=vss}
-N 610 380 750 380 {lab=iovss}
-N 160 380 160 450 {lab=iovss}
-N 160 510 160 570 {lab=sub!}
-N -10 510 -10 550 {lab=sub!}
-N -10 390 -10 450 {lab=vss}
-N 690 160 690 280 {lab=#net1}
-N -140 90 -110 90 {lab=#net1}
-N 610 70 720 70 {lab=vdd}
-N 160 380 610 380 {lab=iovss}
-N 130 70 180 70 {lab=vdd}
-N -140 90 -140 160 {lab=#net1}
-N 610 380 610 390 {lab=iovss}
-N 130 80 130 110 {lab=iovss}
-C {lab_wire.sym} 160 540 0 0 {name=l1 sig_type=std_logic lab=sub!}
-C {lab_wire.sym} -10 530 0 0 {name=l2 sig_type=std_logic lab=sub!}
-C {lab_wire.sym} -10 420 0 0 {name=l3 sig_type=std_logic lab=vss}
-C {devices/noconn.sym} -270 90 3 0 {name=p1}
-C {devices/noconn.sym} -270 150 3 0 {name=p2}
-C {devices/iopin.sym} 750 380 2 0 {name=p3 lab=iovss}
-C {devices/iopin.sym} -310 90 2 0 {name=p4 lab=iovdd}
-C {devices/iopin.sym} -320 150 2 0 {name=p5 lab=vss}
-C {devices/iopin.sym} 720 70 0 0 {name=p6 lab=vdd}
-C {sg13g2_Clamp_N43N43D4R.sym} -130 90 0 0 {name=X1}
-C {sg13g2_RCClampInverter.sym} 590 200 0 0 {name=X3}
-C {sg13g2_RCClampResistor.sym} 250 220 0 0 {name=X4}
-C {ptap1.sym} -10 480 0 0 {name=R0 model=ptap1 w=4.9e-6 l=4.9e-6}
-C {ptap1.sym} 160 480 0 0 {name=R1 model=ptap1 w=44.385e-6 l=44.385e-6}
-C {devices/title-3.sym} -1030 1200 0 0 {name=l1 author="IHP PDK AUTHORS"}
+P 4 5 390 -740 1080 -740 1080 -440 390 -440 390 -740 {dash=8}
+P 4 5 1120 -740 1460 -740 1460 -440 1120 -440 1120 -740 {dash=8}
+P 4 5 1500 -740 1880 -740 1880 -440 1500 -440 1500 -740 {dash=8}
+T {RC trigger} 390 -764 0 0 0.25 0.25 {}
+T {Supply clamp} 1120 -764 0 0 0.25 0.25 {}
+T {Substrate ties} 1500 -764 0 0 0.25 0.25 {}
+T {-) sg13g2_IOPadVdd: vdd supply pad with an RC-triggered clamp.
+-) A fast rise of vdd holds the inverter input low through R and C: the inverter turns the clamp on and the ESD current flows to iovss.
+-) In operation the inverter input sits at vdd and the clamp is off.} 240 -180 0 0 0.5 0.5 {}
+N 480 -840 480 -720 {lab=vdd}
+N 480 -560 720 -560 {lab=#net1}
+N 960 -840 960 -640 {lab=vdd}
+N 920 -460 920 -240 {lab=iovss}
+N 1060 -560 1140 -560 {lab=#net2}
+N 1240 -840 1240 -640 {lab=vdd}
+N 1240 -480 1240 -240 {lab=iovss}
+N 1570 -610 1570 -590 {lab=vss}
+N 1570 -530 1570 -510 {lab=sub!}
+N 1770 -610 1770 -590 {lab=iovss}
+N 1770 -530 1770 -510 {lab=sub!}
+N 280 -880 320 -880 {lab=iovdd}
+N 280 -840 480 -840 {lab=vdd}
+N 480 -840 960 -840 {lab=vdd}
+N 960 -840 1240 -840 {lab=vdd}
+N 280 -240 920 -240 {lab=iovss}
+N 920 -240 1240 -240 {lab=iovss}
+C {devices/iopin.sym} 280 -840 2 0 {name=p4 lab=vdd}
+C {devices/iopin.sym} 280 -280 2 0 {name=p5 lab=vss}
+C {devices/iopin.sym} 280 -880 2 0 {name=p3 lab=iovdd}
+C {devices/iopin.sym} 280 -240 2 0 {name=p6 lab=iovss}
+C {sg13g2_RCClampResistor.sym} 440 -580 0 0 {name=X4}
+C {sg13g2_RCClampInverter.sym} 740 -480 0 0 {name=X3}
+C {sg13g2_Clamp_N43N43D4R.sym} 1160 -500 0 0 {name=X1}
+C {ptap1.sym} 1570 -560 0 0 {name=R0 model=ptap1 w=4.9e-6 l=4.9e-6}
+C {devices/lab_pin.sym} 1570 -610 0 0 {name=l1 sig_type=std_logic lab=vss}
+C {devices/lab_pin.sym} 1570 -510 0 0 {name=l2 sig_type=std_logic lab=sub!}
+C {ptap1.sym} 1770 -560 0 0 {name=R1 model=ptap1 w=44.385e-6 l=44.385e-6}
+C {devices/lab_pin.sym} 1770 -610 0 0 {name=l3 sig_type=std_logic lab=iovss}
+C {devices/lab_pin.sym} 1770 -510 0 0 {name=l4 sig_type=std_logic lab=sub!}
+C {devices/noconn.sym} 320 -880 2 0 {name=p1}
+C {devices/title.sym} 160 0 0 0 {name=l0 author="IHP PDK AUTHORS"}

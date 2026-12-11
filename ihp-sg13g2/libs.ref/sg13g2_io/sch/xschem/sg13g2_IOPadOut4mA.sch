@@ -4,71 +4,67 @@ K {}
 V {}
 S {}
 E {}
-N -740 -80 -630 -80 {lab=net_6}
-N -10 80 100 80 {lab=net_3}
-N -430 -160 -430 -220 {lab=iovdd}
-N -890 -320 -810 -320 {lab=vss}
-N -870 -360 -810 -360 {lab=vdd}
-N -550 -160 -550 -220 {lab=vdd}
-N -870 -400 -810 -400 {lab=iovdd}
-N -510 80 -510 20 {lab=vss}
-N -270 80 -170 80 {lab=net_8}
-N -90 200 -90 140 {lab=iovss}
-N -270 80 -270 -60 {lab=net_8}
-N -880 -440 -810 -440 {lab=iovss}
-N 330 20 330 -120 {lab=net_3}
-N -90 -440 -90 -490 {lab=iovss}
-N 100 -130 320 -130 {lab=net_3}
-N -330 -60 -270 -60 {lab=net_8}
-N -330 -80 -270 -80 {lab=net_0}
-N -90 -150 -90 -210 {lab=iovdd}
-N -270 -80 -270 -330 {lab=net_0}
-N -270 -330 -230 -330 {lab=net_0}
-N 320 -120 320 -130 {lab=net_3}
-N 320 -120 330 -120 {lab=net_3}
-N 320 -130 330 -130 {lab=net_3}
-N 330 -130 490 -130 {lab=net_3}
-N 290 -310 230 -310 {lab=iovss}
-N 50 -330 100 -330 {lab=net_3}
-N 100 80 100 -130 {lab=net_3}
-N 100 -130 100 -330 {lab=net_3}
-N 330 -130 330 -290 {lab=net_3}
-N -940 340 -940 270 {lab=vss}
-N 330 200 330 140 {lab=iovss}
-N 290 60 230 60 {lab=iovdd}
-N 330 -410 330 -470 {lab=iovdd}
-N -810 460 -810 400 {lab=sub!}
-N -940 460 -940 400 {lab=sub!}
-N -810 340 -810 270 {lab=iovss}
-C {lab_wire.sym} -430 -190 0 0 {name=l1 sig_type=std_logic lab=iovdd}
-C {lab_wire.sym} -850 -320 0 0 {name=l2 sig_type=std_logic lab=vss}
-C {lab_wire.sym} -840 -360 0 0 {name=l3 sig_type=std_logic lab=vdd}
-C {lab_wire.sym} -550 -190 0 0 {name=l4 sig_type=std_logic lab=vdd}
-C {lab_wire.sym} -840 -400 0 0 {name=l5 sig_type=std_logic lab=iovdd}
-C {lab_wire.sym} -510 50 0 0 {name=l6 sig_type=std_logic lab=vss}
-C {lab_wire.sym} -90 170 0 0 {name=l7 sig_type=std_logic lab=iovss}
-C {lab_wire.sym} -840 -440 0 0 {name=l8 sig_type=std_logic lab=iovss}
-C {lab_wire.sym} -90 -460 0 0 {name=l9 sig_type=std_logic lab=iovss}
-C {lab_wire.sym} -90 -180 0 0 {name=l10 sig_type=std_logic lab=iovdd}
-C {lab_wire.sym} 260 -310 0 0 {name=l11 sig_type=std_logic lab=iovss}
-C {lab_wire.sym} -940 300 0 0 {name=l12 sig_type=std_logic lab=vss}
-C {lab_wire.sym} 330 170 0 0 {name=l13 sig_type=std_logic lab=iovss}
-C {lab_wire.sym} 260 60 0 0 {name=l14 sig_type=std_logic lab=iovdd}
-C {lab_wire.sym} 330 -440 0 0 {name=l15 sig_type=std_logic lab=iovdd}
-C {lab_wire.sym} -810 430 0 0 {name=l16 sig_type=std_logic lab=sub!}
-C {lab_wire.sym} -940 430 0 0 {name=l17 sig_type=std_logic lab=sub!}
-C {lab_wire.sym} -810 300 0 0 {name=l18 sig_type=std_logic lab=iovss}
-C {devices/iopin.sym} -870 -360 2 0 {name=p1 lab=vdd}
-C {devices/iopin.sym} -890 -320 2 0 {name=p2 lab=vss}
-C {devices/iopin.sym} -870 -400 2 0 {name=p3 lab=iovdd}
-C {devices/ipin.sym} -740 -80 0 0 {name=p4 lab=c2p}
-C {devices/opin.sym} 490 -130 2 1 {name=p5 lab=pad}
-C {devices/iopin.sym} -880 -440 2 0 {name=p6 lab=iovss}
-C {sg13g2_Clamp_P2N2D.sym} -230 -330 0 0 {name=X0}
-C {sg13g2_DCPDiode.sym} 290 -290 0 0 {name=X1}
-C {sg13g2_GateLevelUpInv.sym} -630 -80 0 0 {name=X2}
-C {sg13g2_Clamp_N2N2D.sym} -190 80 0 0 {name=X3}
-C {sg13g2_DCNDiode.sym} 290 140 0 0 {name=X4}
-C {ptap1.sym} -940 370 0 0 {name=R0 model=ptap1 w=4.68e-6 l=4.68e-6}
-C {ptap1.sym} -810 370 0 0 {name=R1 model=ptap1 w=65.9e-6 l=65.9e-6}
-C {devices/title-3.sym} -1470 860 0 0 {name=l1 author="IHP PDK AUTHORS"}
+P 4 5 400 -860 740 -860 740 -580 400 -580 400 -860 {dash=8}
+P 4 5 780 -1020 1170 -1020 1170 -580 780 -580 780 -1020 {dash=8}
+P 4 5 1210 -1020 1590 -1020 1590 -580 1210 -580 1210 -1020 {dash=8}
+P 4 5 1470 -500 1840 -500 1840 -330 1470 -330 1470 -500 {dash=8}
+T {Gate level shift} 400 -884 0 0 0.25 0.25 {}
+T {Output driver, 4mA} 780 -1044 0 0 0.25 0.25 {}
+T {ESD protection} 1210 -1044 0 0 0.25 0.25 {}
+T {Substrate ties} 1470 -524 0 0 0.25 0.25 {}
+T {-) sg13g2_IOPadOut4mA: output pad with a 4mA driver.
+-) GateLevelUpInv shifts c2p to the iovdd domain and drives both clamps, so pad follows c2p.
+-) The diodes and the clamps protect pad against iovdd and iovss.} 240 -180 0 0 0.5 0.5 {}
+N 280 -720 420 -720 {lab=c2p}
+N 580 -1040 580 -840 {lab=vdd}
+N 660 -1080 660 -840 {lab=iovdd}
+N 600 -600 600 -280 {lab=vss}
+N 720 -680 880 -680 {lab=#net1}
+N 720 -760 830 -760 {lab=#net2}
+N 830 -920 830 -760 {lab=#net2}
+N 830 -920 880 -920 {lab=#net2}
+N 980 -1080 980 -1000 {lab=iovdd}
+N 920 -840 920 -820 {lab=iovss}
+N 980 -600 980 -240 {lab=iovss}
+N 980 -840 980 -800 {lab=pad}
+N 980 -800 980 -760 {lab=pad}
+N 1400 -820 1400 -800 {lab=pad}
+N 1400 -800 1400 -780 {lab=pad}
+N 1400 -1080 1400 -980 {lab=iovdd}
+N 1400 -620 1400 -240 {lab=iovss}
+N 1300 -860 1320 -860 {lab=iovss}
+N 1300 -740 1320 -740 {lab=iovdd}
+N 1540 -470 1540 -450 {lab=vss}
+N 1540 -390 1540 -370 {lab=sub!}
+N 1740 -470 1740 -450 {lab=iovss}
+N 1740 -390 1740 -370 {lab=sub!}
+N 980 -800 1400 -800 {lab=pad}
+N 1400 -800 1680 -800 {lab=pad}
+N 280 -1080 660 -1080 {lab=iovdd}
+N 660 -1080 980 -1080 {lab=iovdd}
+N 980 -1080 1400 -1080 {lab=iovdd}
+N 280 -1040 580 -1040 {lab=vdd}
+N 280 -280 600 -280 {lab=vss}
+N 280 -240 980 -240 {lab=iovss}
+N 980 -240 1400 -240 {lab=iovss}
+C {devices/opin.sym} 1680 -800 0 0 {name=p2 lab=pad}
+C {devices/ipin.sym} 280 -720 0 0 {name=p1 lab=c2p}
+C {devices/iopin.sym} 280 -1040 2 0 {name=p4 lab=vdd}
+C {devices/iopin.sym} 280 -280 2 0 {name=p5 lab=vss}
+C {devices/iopin.sym} 280 -1080 2 0 {name=p3 lab=iovdd}
+C {devices/iopin.sym} 280 -240 2 0 {name=p6 lab=iovss}
+C {sg13g2_GateLevelUpInv.sym} 440 -620 0 0 {name=X2}
+C {sg13g2_Clamp_N2N2D.sym} 900 -620 0 0 {name=X3}
+C {sg13g2_Clamp_P2N2D.sym} 900 -860 0 0 {name=X0}
+C {devices/lab_pin.sym} 920 -820 0 0 {name=l1 sig_type=std_logic lab=iovss}
+C {sg13g2_DCPDiode.sym} 1340 -840 0 0 {name=X1}
+C {sg13g2_DCNDiode.sym} 1340 -640 0 0 {name=X4}
+C {devices/lab_pin.sym} 1300 -860 0 0 {name=l2 sig_type=std_logic lab=iovss}
+C {devices/lab_pin.sym} 1300 -740 0 0 {name=l3 sig_type=std_logic lab=iovdd}
+C {ptap1.sym} 1540 -420 0 0 {name=R0 model=ptap1 w=4.68e-6 l=4.68e-6}
+C {devices/lab_pin.sym} 1540 -470 0 0 {name=l4 sig_type=std_logic lab=vss}
+C {devices/lab_pin.sym} 1540 -370 0 0 {name=l5 sig_type=std_logic lab=sub!}
+C {ptap1.sym} 1740 -420 0 0 {name=R1 model=ptap1 w=65.9e-6 l=65.9e-6}
+C {devices/lab_pin.sym} 1740 -470 0 0 {name=l6 sig_type=std_logic lab=iovss}
+C {devices/lab_pin.sym} 1740 -370 0 0 {name=l7 sig_type=std_logic lab=sub!}
+C {devices/title.sym} 160 0 0 0 {name=l0 author="IHP PDK AUTHORS"}

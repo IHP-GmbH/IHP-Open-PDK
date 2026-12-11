@@ -150,6 +150,27 @@ test-pycell-pins:
 	@python3 "$(TOP_DIR)/ihp-common/tests/klayout_pin_test.py" "$(PDK_DIR)"
 
 #=================================
+# -------- test-IO-views ---------
+#=================================
+
+# Cells and pins of the IO library agree across LEF, Liberty, Verilog, SPICE,
+# CDL and Xschem, and the Xschem pins follow the SPICE port order. Python
+# standard library only; a PDK without an IO library reports and succeeds.
+test-IO-views:
+	@python3 "$(TOP_DIR)/ihp-common/tests/io_views_test.py" "$(PDK_DIR)"
+
+#=================================
+# ------ test-IO-powercuts --------
+#=================================
+
+# The power cuts of the IO library match a regeneration from its fillers, so a
+# new filler GDS cannot leave them stale. Needs KLayout's Python module (venv).
+test-IO-powercuts: env
+	$(call skip-unless,libs.ref/$(patsubst ihp-%,%,$(PDK_NAME))_io/gds,\
+	  echo "Checking the $(PDK_NAME) IO power cuts against the fillers"; \
+	  python3 $(TOP_DIR)/ihp-common/libs.qa/io/io_powercuts.py --check $(PDK_DIR))
+
+#=================================
 # --------- test-SRAM ------------
 #=================================
 
@@ -178,7 +199,10 @@ help::
 	@echo "... test-LVS-cells             (Run LVS for all standard cells                )"
 	@echo "... test-LVS-switch            (Run simple LVS switching test                 )"
 	@echo "... test-pycell-pins           (Check PCell pin geometry and connectivity     )"
+	@echo "... test-IO-views              (Check cells and pins across the IO views      )"
+	@echo "... test-IO-powercuts          (Check the IO power cuts against the fillers   )"
 	@echo "... test-SRAM                  (Validate SRAM views and Verilog models        )"
 
 .PHONY: lint lint_python test-DRC-main test-DRC-cells test-LVS-main \
-        test-LVS-cells test-LVS-switch test-pycell-pins test-SRAM help
+        test-LVS-cells test-LVS-switch test-pycell-pins test-IO-views \
+        test-IO-powercuts test-SRAM help
