@@ -47,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - LibreLane: standalone DRC support ([#728](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/728))
 - Added Schottky diode (`SBD`) symbol and documentation ([#682](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/682))
 - npn13G2 symbols: updated ([#902](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/902))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: Magic: `read_io_gds.tcl` flattens the IO subcells that otherwise give false "can't abut" and "can't overlap" errors in 14 pad cells ([#1369](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1369))
 
 ### Changed
 
