@@ -741,6 +741,7 @@ def run_parallel_run(
     switches["no_pin"] = "true"
 
     result_db_files = []
+    failed_checks = []
     with concurrent.futures.ProcessPoolExecutor(max_workers=workers_count) as executor:
         future_to_name = {
             executor.submit(
@@ -754,8 +755,13 @@ def run_parallel_run(
             try:
                 result_db_files.append(future.result())
             except Exception as e:
+                failed_checks.append(name)
                 logging.error(f"{name} generated an exception: {e}")
                 traceback.print_exc()
+
+    if failed_checks:
+        logging.error(f"DRC run incomplete, failed checks: {', '.join(sorted(failed_checks))}")
+        return 1
 
     return check_drc_results(result_db_files, run_dir, layout_path, switches)
 
