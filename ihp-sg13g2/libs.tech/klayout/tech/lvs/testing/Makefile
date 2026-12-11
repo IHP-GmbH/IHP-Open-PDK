@@ -57,6 +57,16 @@ test-LVS-SVS:
 	@bash testcases/manual_tests/svs_testss/run_lvs.sh
 
 #=================================
+# --- test-LVS-deep-pins-checks ---
+#=================================
+
+# Explicit target, for the reason given at the cmomi target below.
+.ONESHELL:
+test-LVS-deep-pins-checks:
+	@echo "========== SG13G2 Deep Mode Pin LVS Checks =========="
+	@bash testcases/manual_tests/deep_pins_checks/run_lvs.sh
+
+#=================================
 # ----- test-LVS-cmomi-checks ----
 #=================================
 
@@ -116,6 +126,7 @@ help:
 	@echo "... test-LVS-main              (To run LVS for all devices                       )"
 	@echo "... test-LVS-stdcells          (To run LVS for all standard cells                )"
 	@echo "... test-LVS-SVS               (To run manual SVS regression: 1 PASS + 2 FAIL     )"
+	@echo "... test-LVS-deep-pins-checks  (To run the deep mode dangling pin checks      )"
 	@echo "... test-LVS-cmomi-checks      (To run the cap_cmomi detection-limit checks      )"
 	@echo "... test-LVS-cmomf-checks      (To run the cap_cmomf detection-limit checks      )"
 	@echo "... test-LVS-switch            (To run simple LVS switching test                 )"

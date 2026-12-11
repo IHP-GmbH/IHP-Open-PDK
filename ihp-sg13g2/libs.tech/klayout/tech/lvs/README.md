@@ -132,6 +132,9 @@ run_lvs.py [--layout=<layout_path>]
 * If both `--netlist` and `--net_only` are provided, `--net_only` takes precedence and the schematic netlist input is ignored (with a warning).
 <br/>
 
+* In `deep` mode, LVS removes before the comparison every subcircuit pin whose net in each parent instance reaches nothing else, in the layout and the schematic netlist alike, such as an isolated pwell that is internal to its cell. A cell that would lose every pin that reaches a device keeps them, since LVS would otherwise drop the cell uncompared, so a floating cell around an isolated pwell can still fail LVS. A top-cell net that reaches one subcircuit pin and no device stays if it carries a layout label, so a layout label on such a net must be the name of that net in the schematic top cell, and a schematic port on such a net needs a layout label. Otherwise LVS removes no pin and logs a warning with the names. `--net_only` writes the extracted netlist without this step.
+<br/>
+
 * SVS flow is used for schematic-vs-schematic style checks: compare two netlists without layout extraction.
 <br/>
 

@@ -144,6 +144,15 @@ Another approach for testing SG13G2 devices, you could make a full test for SG13
   make test-LVS-main
 ```
 
+### Deep mode pin checks
+
+Cases for the removal of dangling subcircuit pins in deep mode, with the verdict
+each one expects. Most have to fail, so the unit regression cannot hold them:
+
+```bash
+  make test-LVS-deep-pins-checks
+```
+
 ### cap_cmomi checks
 
 The unit regression can only hold cases that pass, so the cases that have to
