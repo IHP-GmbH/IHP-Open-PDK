@@ -116,6 +116,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - LVS: fixed SBD under CMIM issue; added testcase ([#1030](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1030))
 - KLayout DRC: fixed CNT-A modular detection ([#887](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/887))
 - KLayout DRC: fixed filler space/notch violations ([#924](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/924))
+- `ihp-sg13g2`: KLayout LVS in deep mode removes subcircuit pins whose net reaches nothing in any parent instance, such as an isolated pwell internal to its cell, which failed LVS two or more levels below the top ([#1428](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1428))
 - KLayout DRC: fixed Metal density min/max values
 
 #### IO cells

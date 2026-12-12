@@ -466,6 +466,53 @@ apply_netlist_options = lambda do |target_netlist, label|
   target_netlist.purge_devices if PURGE_DEVICES
 end
 
+# In deep mode every cell has its own CHIP box, so every cell above an isolated pwell carries a
+# copy of it, and the pwell net becomes a pin of each of them even when it is internal to the
+# cell that draws the NMOS. The comparer ignores such a pin only directly below the top cell.
+# Remove, top-down and in both netlists, every pin whose net in each parent instance reaches
+# nothing else. A top-cell net named like a layout top-cell label is a port and stays.
+top_net_names = lambda do |circuits, ports_only = false|
+  names = {}
+  circuits.each do |circuit|
+    circuit.each_net do |net|
+      next if net.name.to_s.empty? || (ports_only && net.pin_count.zero?)
+
+      names[net.name.downcase] = true
+    end
+  end
+  names
+end
+
+remove_dangling_pins = lambda do |target_netlist, label, labels|
+  removed = 0
+  target_netlist.each_circuit_top_down do |circuit|
+    next unless circuit.has_refs?
+
+    # all? stops at the first instance where the net is in use
+    ids = circuit.each_pin.map(&:id).select do |id|
+      circuit.each_ref.all? do |ref|
+        net = ref.net_for_pin(id)
+        net.nil? ||
+          (net.pin_count.zero? && net.terminal_count.zero? && net.subcircuit_pin_count == 1 &&
+           (net.circuit.has_refs? || !labels[net.name.to_s.downcase]))
+      end
+    end
+    next if ids.empty?
+
+    refs = circuit.each_ref.to_a
+    ids.each do |id|
+      nets = refs.map { |ref| ref.net_for_pin(id) }.compact
+      refs.each { |ref| ref.disconnect_pin(id) }
+      nets.each { |net| net.circuit.remove_net(net) }
+      # KLayout 0.30.5 keeps a removed pin on its net, so disconnect it first
+      circuit.disconnect_pin(id)
+      circuit.remove_pin(id)
+      removed += 1
+    end
+  end
+  logger.info("[#{label}] remove_dangling_pins: #{removed} removed")
+end
+
 if NET_ONLY
   logger.info('NET_ONLY enabled: apply extraction netlist options and skip comparison.')
   if LAYOUT_NETLIST
@@ -474,6 +521,9 @@ if NET_ONLY
     logger.info('SG13G2 LVS flow: extraction -> option preparation -> write netlist -> exit.')
   end
   logger.info('Starting SG13G2 LVS Simplification')
+  if $run_mode == 'deep'
+    remove_dangling_pins.call(netlist, 'layout_netlist', top_net_names.call(netlist.top_circuits))
+  end
   apply_netlist_options.call(netlist, 'layout_netlist')
   netlist
 else
@@ -488,6 +538,20 @@ else
 
   #=== NETLIST OPTIONS ===
   logger.info('Starting SG13G2 LVS Simplification')
+  if $run_mode == 'deep'
+    layout_tops = netlist.top_circuits
+    top_names = layout_tops.map { |circuit| circuit.name.downcase }
+    schematic_tops = schematic.top_circuits.select { |circuit| top_names.include?(circuit.name.downcase) }
+    labels = top_net_names.call(layout_tops)
+    # Both netlists drop the same pins only if the top-level names correspond
+    if (labels.keys - top_net_names.call(schematic_tops).keys).empty? &&
+       (top_net_names.call(schematic_tops, true).keys - labels.keys).empty?
+      remove_dangling_pins.call(netlist, 'layout_netlist', labels)
+      remove_dangling_pins.call(schematic, 'schematic_netlist', labels)
+    else
+      logger.info('remove_dangling_pins: skipped, layout top labels and schematic top nets differ')
+    end
+  end
   apply_netlist_options.call(netlist, 'layout_netlist')
   apply_netlist_options.call(schematic, 'schematic_netlist')
 
