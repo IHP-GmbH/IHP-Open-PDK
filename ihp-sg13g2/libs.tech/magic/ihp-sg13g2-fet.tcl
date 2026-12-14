@@ -219,7 +219,7 @@ proc sg13g2::sg13_lv_rfnmos_convert {parameters} {
 }
 
 proc sg13g2::sg13_hv_rfpmos_convert {parameters} {
-    return [sg13g2::mos_convert st13_hv_rfpmos $parameters]
+    return [sg13g2::mos_convert sg13_hv_rfpmos $parameters]
 }
 
 proc sg13g2::sg13_lv_rfpmos_convert {parameters} {
