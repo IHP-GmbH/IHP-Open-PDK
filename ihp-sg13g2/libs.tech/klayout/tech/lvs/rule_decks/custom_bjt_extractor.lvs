@@ -185,8 +185,15 @@ class CustomBJTExtractor < RBA::GenericDeviceExtractor
         emitters.each { |ep| first_emitter = ep; break }
 
         # calculate we, le
-        we = first_emitter.bbox.width * $unit
-        le = first_emitter.bbox.height * $unit
+        # NOTE: le > we holds for all devices reaching this extractor:
+        # bjt_derivations.lvs only admits emitters whose short side is the
+        # nominal we (with_bbox_min/with_bbox_max), so the bbox extents give
+        # the correct labels regardless of the device rotation.
+        # TODO: a better solution is to derive the dimensions geometrically,
+        # removing the dependency on that invariant.
+        first_emitter_dims = [first_emitter.bbox.width, first_emitter.bbox.height]
+        we = first_emitter_dims.min * $unit
+        le = first_emitter_dims.max * $unit
 
         if @is_pnp
           device.set_parameter('A', we * le)
