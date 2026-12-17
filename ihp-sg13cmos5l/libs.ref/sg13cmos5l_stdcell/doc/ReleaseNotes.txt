@@ -1,8 +1,8 @@
 Tech Info
 ------------------------------------------------------------------------------------------
 Technology   : SG13CMOS5L
-Revision     : rev0.1.4
-Date         : 17 Feb 2026
+Revision     : rev0.1.5
+Date         : 17 Dec 2026
 
 ------------------------------------------------------------------------------------------
 The 0.13-micron standard cells can be used for the BiCMOS technology with a 0.13 CMOS process.
@@ -13,6 +13,31 @@ Important Notes:
 
 1. Changes for Release:
 ==========================================================================================
+Rev0.1.5: The update includes 31 new standard cells.
+Special thanks to Jakang Lee (@LeeJaKang) and Andrew B. Kahng (@abkahng) for their substantial contributions to this release!
+List of added cells:
+- ADDER: sg13cmos5l_fadd_1, sg13cmos5l_hadd_1 (full adder and half adder).
+- AND-NOR: sg13cmos5l_a21oi_4, sg13cmos5l_a22oi_2, sg13cmos5l_a22oi_4, sg13cmos5l_a31oi_2.
+- AND-OR: sg13cmos5l_a22o_1, sg13cmos5l_a22o_2.
+- BUF: sg13cmos5l_buf_32.
+- DELAY: sg13cmos5l_dlygate4sd4_1.
+- INV: sg13cmos5l_inv_32.
+- MUX: sg13cmos5l_mux2_4, sg13cmos5l_mux2_8.
+- NAND: sg13cmos5l_nand2_4, sg13cmos5l_nand2_8, sg13cmos5l_nand3_2, sg13cmos5l_nand3_4, sg13cmos5l_nand4_2.
+- NOR: sg13cmos5l_nor2_4, sg13cmos5l_nor2_8, sg13cmos5l_nor3_4.
+- OR-AND: sg13cmos5l_o21a_1, sg13cmos5l_o21a_2.
+- OR-NAND: sg13cmos5l_o21ai_2, sg13cmos5l_o21ai_4, sg13cmos5l_o22ai_1, sg13cmos5l_o22ai_2, sg13cmos5l_o31ai_2.
+- XNOR: sg13cmos5l_xnor2_2, sg13cmos5l_xnor2_4.
+- XOR: sg13cmos5l_xor2_2.
+Changes:
+- Added the new cells to the Verilog, CDL, SPICE, LEF, GDS and Liberty files.
+- When USE_POWER_PINS is undefined, the Verilog models for three-state buffers and inverters now use continuous assignments to preserve the high-impedance state (Z). Behavior with USE_POWER_PINS defined is unchanged.
+- Regenerated the PDF documentation.
+- Adjusted the Metal1 layout of sg13cmos5l_and2_1 to pass the all-pairs abutment DRC test. Updated its LEF macro to match the layout.
+- Added Xschem symbols for the new cells. A separate pull request will add the schematic links.
+- Updated the slgcp_1 pin order to match the Verilog model.
+- Corrected the Liberty areas of a22oi_1, sdfrbpq_2, nor2_4 and o22ai_1 to match the LEF and GDS dimensions.
+
 Rev0.1.4: This is the initial release of the "sg13cmos5l_stdcell" digital library. The library has been migrated from the library "sg13g2_stdcell". Therefore, the release history up to revision 0.1.4 contains "sg13g2" prefix in the library name.
 The update includes Liberty models update, verilog models update, small fixes of technology LEF file. Instance names are updated in CDL and spice netlists of standard cells.
 Changes:
