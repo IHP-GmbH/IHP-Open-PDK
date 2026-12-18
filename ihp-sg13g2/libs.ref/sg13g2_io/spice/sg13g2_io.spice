@@ -703,6 +703,114 @@ XR0 iovss sub! ptap1 R=253.731m
 * End of subcircuit definition.
 
 * Library name: sg13g2_io
+* Cell name: sg13g2_Powercut1000
+* View name: schematic
+.subckt sg13g2_Powercut1000 vss iovss
+XR1 vss sub! ptap1 R=162.013
+XR0 iovss sub! ptap1 R=2.443
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_Powercut2000
+* View name: schematic
+.subckt sg13g2_Powercut2000 vss iovss
+XR1 vss sub! ptap1 R=101.912
+XR0 iovss sub! ptap1 R=1.224
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_Powercut4000
+* View name: schematic
+.subckt sg13g2_Powercut4000 vss iovss
+XR1 vss sub! ptap1 R=63.078
+XR0 iovss sub! ptap1 R=625.742m
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_Powercut10000
+* View name: schematic
+.subckt sg13g2_Powercut10000 vss iovss
+XR1 vss sub! ptap1 R=32.364
+XR0 iovss sub! ptap1 R=253.731m
+.ends sg13g2_Powercut10000
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_PowercutIOVdd1000
+* View name: schematic
+.subckt sg13g2_PowercutIOVdd1000 vdd vss iovss
+XR1 vss sub! ptap1 R=162.013
+XR0 iovss sub! ptap1 R=2.443
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_PowercutIOVdd2000
+* View name: schematic
+.subckt sg13g2_PowercutIOVdd2000 vdd vss iovss
+XR1 vss sub! ptap1 R=101.912
+XR0 iovss sub! ptap1 R=1.224
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_PowercutIOVdd4000
+* View name: schematic
+.subckt sg13g2_PowercutIOVdd4000 vdd vss iovss
+XR1 vss sub! ptap1 R=63.078
+XR0 iovss sub! ptap1 R=625.742m
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_PowercutIOVdd10000
+* View name: schematic
+.subckt sg13g2_PowercutIOVdd10000 vdd vss iovss
+XR1 vss sub! ptap1 R=32.364
+XR0 iovss sub! ptap1 R=253.731m
+.ends sg13g2_PowercutIOVdd10000
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_PowercutVdd1000
+* View name: schematic
+.subckt sg13g2_PowercutVdd1000 vss iovdd iovss
+XR1 vss sub! ptap1 R=162.013
+XR0 iovss sub! ptap1 R=2.443
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_PowercutVdd2000
+* View name: schematic
+.subckt sg13g2_PowercutVdd2000 vss iovdd iovss
+XR1 vss sub! ptap1 R=101.912
+XR0 iovss sub! ptap1 R=1.224
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_PowercutVdd4000
+* View name: schematic
+.subckt sg13g2_PowercutVdd4000 vss iovdd iovss
+XR1 vss sub! ptap1 R=63.078
+XR0 iovss sub! ptap1 R=625.742m
+.ends
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
+* Cell name: sg13g2_PowercutVdd10000
+* View name: schematic
+.subckt sg13g2_PowercutVdd10000 vss iovdd iovss
+XR1 vss sub! ptap1 R=32.364
+XR0 iovss sub! ptap1 R=253.731m
+.ends sg13g2_PowercutVdd10000
+* End of subcircuit definition.
+
+* Library name: sg13g2_io
 * Cell name: sg13g2_Clamp_P20N0D
 * View name: schematic
 .subckt sg13g2_Clamp_P20N0D iovdd iovss pad
@@ -726,7 +834,9 @@ XR0 iovss net2 sub! rppd R=1.959K l=3.54u w=500n
 * Library name: sg13g2_io
 * Cell name: sg13g2_IOPadAnalog
 * View name: schematic
-.subckt sg13g2_IOPadAnalog pad padres vdd vss iovdd iovss
+.subckt sg13g2_IOPadAnalog pad padres vdd vss iovdd iovss padbare
+* padbare is the core-side end of the pad metal, the same conductor as pad
+Rpadbare pad padbare 1m
 XI0 iovdd iovss pad sg13g2_Clamp_P20N0D
 XI5 iovss pad iovdd sg13g2_DCNDiode
 XI2 pad iovdd iovss sg13g2_DCPDiode

@@ -152,6 +152,230 @@ module sg13cmos5l_Filler10000 (vdd, vss, iovdd, iovss);
 endmodule
 `endcelldefine
 
+// type: Powercut1000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_Powercut1000
+//   cell_description : Physical I/O power cut width 5 um, vdd and iovdd cut.
+//*****************************************************************
+module sg13cmos5l_Powercut1000 (vss, iovss);
+	inout vss;	
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: Powercut2000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_Powercut2000
+//   cell_description : Physical I/O power cut width 10 um, vdd and iovdd cut.
+//*****************************************************************
+module sg13cmos5l_Powercut2000 (vss, iovss);
+	inout vss;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: Powercut4000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_Powercut4000
+//   cell_description : Physical I/O power cut width 20 um, vdd and iovdd cut.
+//*****************************************************************
+module sg13cmos5l_Powercut4000 (vss, iovss);
+	inout vss;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: Powercut10000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_Powercut10000
+//   cell_description : Physical I/O power cut width 50 um, vdd and iovdd cut.
+//*****************************************************************
+module sg13cmos5l_Powercut10000 (vss, iovss);
+	inout vss;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: PowercutIOVdd1000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_PowercutIOVdd1000
+//   cell_description : Physical I/O power cut width 5 um, iovdd cut.
+//*****************************************************************
+module sg13cmos5l_PowercutIOVdd1000 (vdd, vss, iovss);
+	inout vdd;
+	inout vss;	
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: PowercutIOVdd2000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_PowercutIOVdd2000
+//   cell_description : Physical I/O power cut width 10 um, iovdd cut.
+//*****************************************************************
+module sg13cmos5l_PowercutIOVdd2000 (vdd, vss, iovss);
+	inout vdd;
+	inout vss;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: PowercutIOVdd4000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_PowercutIOVdd4000
+//   cell_description : Physical I/O power cut width 20 um, iovdd cut.
+//*****************************************************************
+module sg13cmos5l_PowercutIOVdd4000 (vdd, vss, iovss);
+	inout vdd;
+	inout vss;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: PowercutIOVdd10000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_PowercutIOVdd10000
+//   cell_description : Physical I/O power cut width 50 um, iovdd cut.
+//*****************************************************************
+module sg13cmos5l_PowercutIOVdd10000 (vdd, vss, iovss);
+	inout vdd;
+	inout vss;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: PowercutVdd1000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_PowercutVdd1000
+//   cell_description : Physical I/O power cut width 5 um, vdd cut.
+//*****************************************************************
+module sg13cmos5l_PowercutVdd1000 (vss, iovdd, iovss);
+	inout vss;	
+	inout iovdd;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: PowercutVdd2000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_PowercutVdd2000
+//   cell_description : Physical I/O power cut width 10 um, vdd cut.
+//*****************************************************************
+module sg13cmos5l_PowercutVdd2000 (vss, iovdd, iovss);
+	inout vss;
+	inout iovdd;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: PowercutVdd4000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_PowercutVdd4000
+//   cell_description : Physical I/O power cut width 20 um, vdd cut.
+//*****************************************************************
+module sg13cmos5l_PowercutVdd4000 (vss, iovdd, iovss);
+	inout vss;
+	inout iovdd;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: PowercutVdd10000
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : sg13cmos5l
+//   module name      : sg13cmos5l_PowercutVdd10000
+//   cell_description : Physical I/O power cut width 50 um, vdd cut.
+//*****************************************************************
+module sg13cmos5l_PowercutVdd10000 (vss, iovdd, iovss);
+	inout vss;
+	inout iovdd;
+	inout iovss;
+
+	specify
+	endspecify
+
+endmodule
+`endcelldefine
+
 // type: Input
 `timescale 1ns/10ps
 `celldefine
@@ -480,9 +704,10 @@ endmodule
 //   module name      : sg13cmos5l_IOPadAnalog
 //   cell_description : 0 - 3.3V 27 mA analog pad (600 uA "padres" low-power input-to-gate analog bus).
 //*****************************************************************
-module sg13cmos5l_IOPadAnalog (pad, padres, vdd, vss, iovdd, iovss);
+module sg13cmos5l_IOPadAnalog (pad, padres, vdd, vss, iovdd, iovss, padbare);
 	inout pad;
 	inout padres;
+	inout padbare;
 	inout vdd;
 	inout vss;	
 	inout iovdd;
@@ -491,6 +716,8 @@ module sg13cmos5l_IOPadAnalog (pad, padres, vdd, vss, iovdd, iovss);
 	// Function
 	assign pad = padres;
 	assign padres = pad;
+	assign pad = padbare;
+	assign padbare = pad;
 
 	// Timing
 
