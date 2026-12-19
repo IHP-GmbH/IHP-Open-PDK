@@ -466,6 +466,85 @@ apply_netlist_options = lambda do |target_netlist, label|
   target_netlist.purge_devices if PURGE_DEVICES
 end
 
+# In deep mode every cell has its own CHIP box, so every cell above an isolated pwell carries a
+# copy of it, and the pwell net becomes a pin of each of them even when it is internal to the
+# cell that draws the NMOS. The comparer ignores such a pin only directly below the top cell.
+# Before the comparison, remove top-down and in both netlists every pin whose net in each parent
+# instance reaches nothing else. The layout top cell has no pins, so a top-cell net named like a
+# layout label is a port and stays.
+
+# Pin ids by circuit name whose net reaches a device. simplify and purge remove all other pins,
+# so those do not count as connections below.
+live_pins = lambda do |target_netlist|
+  live = {}
+  target_netlist.each_circuit_bottom_up do |circuit|
+    live[circuit.name] = {}
+    circuit.each_pin do |pin|
+      net = circuit.net_for_pin(pin.id)
+      next unless net && (!net.terminal_count.zero? ||
+                          net.each_subcircuit_pin.any? { |ref| live[ref.subcircuit.circuit_ref.name][ref.pin_id] })
+
+      live[circuit.name][pin.id] = true
+    end
+  end
+  live
+end
+
+# True for a net that reaches one live subcircuit pin and no device
+dangling = lambda do |net, live|
+  net.terminal_count.zero? &&
+    net.each_subcircuit_pin.lazy.select { |ref| live[ref.subcircuit.circuit_ref.name][ref.pin_id] }.first(2).size == 1
+end
+
+# Names of the dangling top-cell nets, the only nets whose name decides whether a pin stays. With
+# ports set, only those that are top-cell pins.
+top_dangling_names = lambda do |circuits, live, ports = false|
+  names = {}
+  circuits.each do |circuit|
+    circuit.each_net do |net|
+      next if net.name.to_s.empty? || (ports && net.pin_count.zero?) || !dangling.call(net, live)
+
+      names[net.name.downcase] = true
+    end
+  end
+  names
+end
+
+remove_dangling_pins = lambda do |target_netlist, label, labels, live|
+  removed = 0
+  unused = live.map { |name, ids| [name, ids.dup] }.to_h
+  target_netlist.each_circuit_top_down do |circuit|
+    # All parents came first and took out every pin that one of them connects to something
+    ids = unused[circuit.name].keys
+    # A cell of subcells without a live pin has no net left after simplify or purge, which then
+    # delete it uncompared. So a cell that would lose every live pin keeps them.
+    if circuit.has_refs? && ids.size < live[circuit.name].size
+      refs = circuit.each_ref.to_a
+      ids.each do |id|
+        nets = refs.map { |ref| ref.net_for_pin(id) }.compact
+        refs.each { |ref| ref.disconnect_pin(id) }
+        nets.each { |net| net.circuit.remove_net(net) if net.is_floating? }
+        # KLayout 0.30.5 keeps a removed pin on its net, so disconnect it first
+        circuit.disconnect_pin(id)
+        circuit.remove_pin(id)
+        removed += 1
+      end
+    end
+
+    # A net in use takes out all its pins at once, so a supply net is walked only once
+    circuit.each_subcircuit do |subcircuit|
+      unused[subcircuit.circuit_ref.name].keys.each do |id|
+        net = subcircuit.net_for_pin(id)
+        next if net.nil? || (net.pin_count.zero? && dangling.call(net, live) &&
+                             (circuit.has_refs? || !labels[net.name.to_s.downcase]))
+
+        net.each_subcircuit_pin { |ref| unused[ref.subcircuit.circuit_ref.name].delete(ref.pin_id) }
+      end
+    end
+  end
+  logger.info("[#{label}] remove_dangling_pins: #{removed} removed")
+end
+
 if NET_ONLY
   logger.info('NET_ONLY enabled: apply extraction netlist options and skip comparison.')
   if LAYOUT_NETLIST
@@ -488,6 +567,24 @@ else
 
   #=== NETLIST OPTIONS ===
   logger.info('Starting SG13G2 LVS Simplification')
+  if $run_mode == 'deep'
+    layout_tops = netlist.top_circuits
+    top_names = layout_tops.map { |circuit| circuit.name.downcase }
+    schematic_tops = schematic.top_circuits.select { |circuit| top_names.include?(circuit.name.downcase) }
+    layout_live = live_pins.call(netlist)
+    schematic_live = live_pins.call(schematic)
+    labels = top_dangling_names.call(layout_tops, layout_live)
+    # Both netlists drop the same pins only if each such label names such a schematic net and
+    # each such schematic port has a label
+    unmatched = (labels.keys - top_dangling_names.call(schematic_tops, schematic_live).keys) +
+                (top_dangling_names.call(schematic_tops, schematic_live, true).keys - labels.keys)
+    if unmatched.empty?
+      remove_dangling_pins.call(netlist, 'layout_netlist', labels, layout_live)
+      remove_dangling_pins.call(schematic, 'schematic_netlist', labels, schematic_live)
+    else
+      logger.info("WARNING : remove_dangling_pins skipped, no counterpart for #{unmatched.sort.join(', ')}")
+    end
+  end
   apply_netlist_options.call(netlist, 'layout_netlist')
   apply_netlist_options.call(schematic, 'schematic_netlist')
 

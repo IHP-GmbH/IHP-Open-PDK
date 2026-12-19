@@ -53,6 +53,10 @@ jobs:
       - name: 🧪 Run Manual SVS Regression
         run: make test-LVS-SVS PDK=${{ matrix.pdk }}
 
+      - name: 🧪 Run Deep Mode Pin LVS Checks
+        if: matrix.pdk == 'ihp-sg13g2'
+        run: make test-LVS-deep-pins-checks PDK=${{ matrix.pdk }}
+
       - name: 🧪 Run cap_cmomi LVS Checks
         run: make test-LVS-cmomi-checks PDK=${{ matrix.pdk }}
 

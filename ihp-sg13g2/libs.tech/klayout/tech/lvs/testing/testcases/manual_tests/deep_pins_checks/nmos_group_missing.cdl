@@ -1,0 +1,42 @@
+*==========================================================================
+* Copyright 2026 IHP PDK Authors
+*
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+*    https://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+* SPDX-License-Identifier: Apache-2.0
+*==========================================================================
+*
+* sg13_lv_nmos_dummy_hier of the unit tests with one dummy_group more than the
+* layout. Expected FAIL.
+
+.SUBCKT sg13_lv_nmos_dummy_hier D G S B
+X1 D G S B func
+X2 FSUB1 B dummy_group
+X3 FSUB2 B dummy_group
+.ENDS
+
+.SUBCKT func D G S B
+M1 D G S B sg13_lv_pmos w=0.15u l=0.13u ng=1 m=1
+.ENDS
+
+.SUBCKT dummy_group SUB VDD
+X1 SUB VDD dummy_array
+.ENDS
+
+.SUBCKT dummy_array SUB VDD
+X1 SUB VDD dummy
+X2 SUB VDD dummy
+.ENDS
+
+.SUBCKT dummy SUB VDD
+M1 D G S SUB sg13_lv_nmos w=0.15u l=0.13u ng=1 m=1
+.ENDS
