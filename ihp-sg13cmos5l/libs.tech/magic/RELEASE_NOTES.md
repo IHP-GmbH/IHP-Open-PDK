@@ -26,6 +26,7 @@ Included in this pre-release:
 9. Fill generation (`generate_fill.py`) script 
 10. Seal ring generator (`generate_seal.py`) script
 11. Script to configure magic for reading the SRAM macros (`read_sram_gds.tcl`)
+12. Script to configure magic for reading the IO cells (`read_io_gds.tcl`)
 
 All magic technology files and associated scripts in this release:
 
@@ -67,6 +68,7 @@ All magic technology files and associated scripts in this release:
 	* generate_seal.py	Python script to create a seal ring
 	* check_density.py	Python script to run density checks
 	* read_sram_gds.tcl	Tcl script to configure magic for reading SRAM macros
+	* read_io_gds.tcl	Tcl script to configure magic for reading the IO cells
 
 6. Support script data:
 	* sealring_corner.tcl	Seal ring corner subcircuit generator
