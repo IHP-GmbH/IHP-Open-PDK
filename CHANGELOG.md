@@ -109,6 +109,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout RF MOS pin geometry and connectivity properties now follow the device origin shift, fixing stray pins and enlarged bounding boxes (#1354).
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout `MkPin()` no longer creates a duplicate of the API's pin rectangle; pin labels are preserved.
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: RF MOS PCells now create exactly one rectangle per S, D, G and optional TIE pin, removing their remaining overlapping pin copies.
+- `ihp-sg13g2`: KLayout PCell callbacks now also run when KLayout has a non-UTF-8 locale (e.g. `LANG`/`LC_ALL` unset or `C`). Before, no callback ran and `guard_ring` variants got an empty cell name, giving a GDS that could not be read back.
 
 #### LVS / DRC
 - KLayout LVS: `ihp-sg13g2`: `schottky_nbl1` inside a closed p-tap ring around more devices, such as a sealring or a block guard ring, no longer shorts the nets inside, also where p-tap joins its own ring to that ring or to another diode ring. Its substrate region was the extent of that ring, and every contact inside joined the substrate net, on a chip with a sealring into a single net
