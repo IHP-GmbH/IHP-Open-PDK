@@ -1179,7 +1179,9 @@ variants (),(hrhc),(lrhc),(hrlc),(lrlc)
  # Diodes
  device csubcircuit dpantenna *pdiode nwell w=w l=l
  device dsubcircuit dantenna *ndiode pwell,space/w w=w l=l
- device subcircuit schottky_nbl1 *schottky *hvnsd,*hvntap pwell,space/w error w=w l=l
+ # The model's w and l size one unit cell, which Nx and Ny repeat.  The
+ # PCell draws each cell as its own device, so leave both at the default.
+ device subcircuit schottky_nbl1 *schottky *hvnsd,*hvntap pwell,space/w error
  # "isolbox" is a deep nwell structure that extracts as a parasitic diode device
  device msubcircuit isolbox isolbox pwell space/w error w=w l=l
 
