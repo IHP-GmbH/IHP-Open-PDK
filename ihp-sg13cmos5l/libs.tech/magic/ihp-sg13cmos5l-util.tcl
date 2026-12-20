@@ -154,6 +154,7 @@ proc sg13cmos5l::create_wire {npoints width height} {
 #----------------------------------------------------------------
 
 proc sg13cmos5l::getbox {} {
+    if {[lindex [units] 0] == "microns"} {return [box values]}
     set curbox [box values]
     set newbox []
     set oscale [cif scale out]

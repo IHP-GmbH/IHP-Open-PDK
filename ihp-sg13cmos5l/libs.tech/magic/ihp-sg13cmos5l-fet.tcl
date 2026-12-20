@@ -839,6 +839,19 @@ proc sg13cmos5l::mos_device {parameters} {
     box values {*}${gaterect}
     # gate_type need not be defined if poly over diff paints the right type.
     catch {paint ${gate_type}}
+
+    # Mark this as a layout device for extraction
+    pushbox
+    box size 0 0
+    box move ne 1i
+    label pre_layout=0^ ne
+    if {$is_rf == 1} {
+	# Put a gate attribute label on the gate with the parameter to output
+	box move n 1i
+	label rfmode=1^ ne
+    }
+    popbox
+
     # sub_surround_dev, if defined, may create a larger area around the gate
     # than sub_surround creates around the diffusion/poly area.
     if [dict exists $parameters sub_surround_dev] {
@@ -1221,12 +1234,6 @@ proc sg13cmos5l::mos_draw {lvsname parameters} {
     }
     popbox
     popbox
-
-    if {$is_rf == 1} {
-	# Put a gate attribute label on the gate with the parameter to output
-	box size 0 0
-	label rfmode=1^ c $gate_type
-    }
 
     units {*}$curunits
     tech revert
