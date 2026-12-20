@@ -37,6 +37,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 #### Tools / Infrastructure
 - Regression test for `sprintf` utility function ([#1120](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1120))
 - gnucap: statistics reporting ([#998](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/998))
+- SG13G2 Gnucap: align antenna, isolbox, and ESD diode paramsets with the
+  Ngspice model cards.
 - Bug report issue template ([#1019](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1019))
 - KLayout scripts: added copyright header
 - AWS Palace: added `gds2palace` submodule
