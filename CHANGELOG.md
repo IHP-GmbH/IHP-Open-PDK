@@ -67,6 +67,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `pnpMPA` xschem symbol: changed default `w` to align with tech file value
 
 #### LVS / DRC
+- KLayout LVS: `ihp-sg13g2`, `ihp-sg13cmos5l`: a PMOS with a closed n-tap ring in its n-well and a closed p-tap ring around the well is no longer extracted as a `pnpMPA` as well ([#1447](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1447))
 - KLayout LVS: removed unconditional global device purging from rule deck ([#1105](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1105), [#1126](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1126))
 - KLayout LVS: inductor metal stack now configurable per PDK ([#1068](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1068))
 - KLayout LVS: metal resistors mapped to `R` prefix ([#1046](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1046))

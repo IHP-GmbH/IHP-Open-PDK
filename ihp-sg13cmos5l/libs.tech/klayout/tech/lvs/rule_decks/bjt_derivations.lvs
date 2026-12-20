@@ -114,7 +114,8 @@ pnp_mk = ptap_holes.not(pnp_exclude)
 
 # pnp general nodes DERIVATIONS
 # CMOS5L: use nwell_drw instead of nwell_iso (no nBuLay isolation in CMOS5L)
-pnp_e = pactiv.and(pnp_mk).and(nwell_drw)
+# A PMOS source/drain is not an emitter, also with closed tap rings around the PMOS
+pnp_e = pactiv.and(pnp_mk).and(nwell_drw).not(psd_fet)
 pnp_b = nactiv.and(pnp_mk).and(nwell_drw)
 pnp_c = ptap.interacting(pnp_mk).not(pnp_exclude)
 

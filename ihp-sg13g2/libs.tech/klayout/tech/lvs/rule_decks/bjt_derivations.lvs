@@ -113,7 +113,8 @@ pnp_exclude = trans_drw.join(emwind_drw)
 pnp_mk = ptap_holes.not(pnp_exclude)
 
 # pnp general nodes DERIVATIONS
-pnp_e = pactiv.and(pnp_mk).and(nwell_iso)
+# A PMOS source/drain is not an emitter, also with closed tap rings around the PMOS
+pnp_e = pactiv.and(pnp_mk).and(nwell_iso).not(psd_fet)
 pnp_b = nactiv.and(pnp_mk).and(nwell_iso)
 pnp_c = ptap.interacting(pnp_mk).not(pnp_exclude)
 
