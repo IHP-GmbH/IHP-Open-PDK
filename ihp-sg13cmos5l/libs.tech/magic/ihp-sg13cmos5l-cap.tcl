@@ -51,7 +51,7 @@ proc sg13cmos5l::cap_cmomi_defaults {} {
 # (To be completed)
 #----------------------------------------------------------------
 
-proc sg13cmos5l::cap_recalc {field parameters} {
+proc sg13cmos5l::cap_momf_recalc {field parameters} {
     # Set a local variable for each parameter (e.g., $l, $w, etc.)
     foreach key [dict keys $parameters] {
         set $key [dict get $parameters $key]
@@ -65,6 +65,70 @@ proc sg13cmos5l::cap_recalc {field parameters} {
     if {$mminidx == 0} {set areacap 0.372}
     for {set i [expr {$mminidx + 1}]} {$i <= $mmaxidx} {incr i} {
 	set areacap [expr {$areacap + 0.305}]
+    }
+
+    switch  $field {
+	value { 
+	    if {$square == 1} {
+		# If cap is square, then update both w and l.
+		set wlval [expr {sqrt($value / $areacap)}]
+		set w [format "%.3f" $wlval]
+		set l [format "%.3f" $wlval]
+	    } else {
+		# Otherwise, keep w and update l.
+		set area [expr {$value / $areacap}]
+		set lval [expr {$area / $w}]
+		set l [format "%.3f" $lval]
+	    }
+	}
+	mmax -
+	mmin -
+	l -
+	w   {
+	    # Update value based on new width, length, or metal stack
+	    set captotal [expr {$areacap * $w * $l}]
+	    set value [format "%.3f" $captotal]
+	}
+    }
+
+    # Note:  mmin and mmax never get modified automatically.
+    dict set parameters value $value
+    dict set parameters w $w
+    dict set parameters l $l
+
+    return $parameters
+}
+
+proc sg13cmos5l::cap_momi_recalc {field parameters} {
+    # Set a local variable for each parameter (e.g., $l, $w, etc.)
+    foreach key [dict keys $parameters] {
+        set $key [dict get $parameters $key]
+    }
+
+    set metallist {metal1 metal2 metal3 metal4}
+    set mminidx [lsearch $metallist $mmin]
+    set mmaxidx [lsearch $metallist $mmax]
+
+    # Values taken from sg13cmos5l_pycell_lib/ihp/cap_cmomi_code.py
+    set areacap 0.55
+    for {set i [expr {$mminidx + 1}]} {$i <= $mmaxidx} {incr i} {
+	set areacap [expr {$areacap + 0.27}]
+    }
+
+    # Implements _model_C_fF() from cap_cmomi_code.py
+    set uc_x 0.840
+    set uc_y 0.890
+    set t_bar 0.21
+    set nx [expr {max(1, int($l / $uc_x + 1e-6))}]
+    set ny [expr {max(1, int($l / $uc_y + 1e-6))}]
+    set cactive [expr {$areacap * ($nx * $uc_x) * ($ny * $uc_y)}]
+    set pad_len [expr {$ny * $uc_y + 2 * $t_bar}]
+    if {$feed == "double"} {
+	set value [expr {$cactive + 0.152 * $pad_len}]
+    } elseif {$feed == "single"} {
+	set value [expr {$cactive + 0.1625 * $pad_len + 0.0916}]
+    } else {
+	set value $cactive
     }
 
     switch  $field {
@@ -141,7 +205,11 @@ proc sg13cmos5l::cap_convert {device parameters} {
 		dict set pdkparams [string tolower $key] $dvalue
 		# Convert value back to W and L.
 		set pdkparams [dict merge [sg13cmos5l::${device}_defaults] $pdkparams]
-		set pdkparams [sg13cmos5l::cap_recalc value $pdkparams]
+		if {${device} == "cap_cmomf"} {
+		    set pdkparams [sg13cmos5l::cap_momf_recalc value $pdkparams]
+		} else {
+		    set pdkparams [sg13cmos5l::cap_momi_recalc value $pdkparams]
+		}
 	    }
 	    default {
 		# Allow unrecognized parameters to be passed unmodified
@@ -188,7 +256,11 @@ proc sg13cmos5l::cap_dialog {device parameters} {
 	magic::add_selectlist feed "Feedtype" $sellist $parameters double
     }
 
-    magic::add_dependency sg13cmos5l::cap_recalc $device sg13cmos5l l w mmin mmax value
+    if {$device == "cap_cmomf"} {
+	magic::add_dependency sg13cmos5l::cap_momf_recalc $device sg13cmos5l l w mmin mmax value
+    } else {
+	magic::add_dependency sg13cmos5l::cap_momi_recalc $device sg13cmos5l l w mmin mmax value
+    }
 }
 
 proc sg13cmos5l::cap_cmomf_dialog {parameters} {
@@ -228,7 +300,11 @@ proc sg13cmos5l::cap_check {devname parameters} {
     if {$value <= 0.0} {
 	puts stderr "Capacitor value must be strictly positive!"
 	# User entered a bad value;  Recalculate a sane value from W
-	set parameters [sg13cmos5l::cap_recalc w $parameters]
+	if {$devname == "cap_cmomf"} {
+	    set parameters [sg13cmos5l::cap_momf_recalc w $parameters]
+	} else {
+	    set parameters [sg13cmos5l::cap_momi_recalc w $parameters]
+	}
     }
     if {$mminidx < 0} {
 	puts stderr "Invalid capacitor bottom metal selection!"
