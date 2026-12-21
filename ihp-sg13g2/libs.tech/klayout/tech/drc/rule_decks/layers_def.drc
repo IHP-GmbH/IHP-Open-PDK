@@ -28,6 +28,15 @@ def get_polygons(layer, data_type)
   $run_mode == 'deep' ? ps : ps.merged
 end
 
+# Pairs that touch two different polygons of a layer, for rules on the space between lines;
+# notches inside one polygon are left out. sized() moves off-angle edges by up to 2 dbu, so
+# a pair can end short of its polygon: count with a 2 nm oversize, which only closes gaps
+# of up to 4 nm, and only on polygons next to a pair, since sizing a whole metal is slow.
+def between_polygons(pairs, layer)
+  near = layer.interacting(pairs.polygons.sized(0.005.um))
+  pairs.interacting(near.sized(0.002.um), 2)
+end
+
 activ_drw = get_polygons(1, 0)
 count = activ_drw.count
 logger.info("activ_drw has #{count} polygons")
