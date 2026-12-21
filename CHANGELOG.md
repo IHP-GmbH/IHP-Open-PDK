@@ -152,6 +152,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Primitive GDS: rolled back incorrect `idiode*` removal
 
 #### Simulation / Tests
+- SG13G2 and SG13CMOS5L Gnucap: select the mismatch-enabled LV NMOS model
+  unambiguously when diffusion geometry is supplied with `mm_ok=1`.
 - SG13G2 and SG13CMOS5L: repaired Xschem license headers in shared standard-cell schematics.
 - SG13G2: fixed Xschem control block syntax in the varicap testbench.
 - Xschem: `ihp-sg13cmos5l`: `xschemrc` is now the one of `ihp-sg13g2` with the PDK name changed: it lists `libs.tech/xschem` once, takes the PDK symbols from `${PDK_ROOT}/${PDK}` only, starts when `PDK_ROOT` is found by the open_pdks search, and adds the Xschem libraries of the PDK modules and, once they exist, the I/O cell views
