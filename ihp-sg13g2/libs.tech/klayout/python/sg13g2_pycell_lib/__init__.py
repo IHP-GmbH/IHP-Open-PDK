@@ -79,6 +79,7 @@ moduleNames = [
         'schottky_code',
         'chipText_code',
         'guard_ring_code',
+        'lvsres_code'
 ]
 
 def _setup_pythonpath_env() -> None:
@@ -308,4 +309,3 @@ _setup_pythonpath_env()
 # instantiate and register the libraries
 PyCellLib()
 SG13G2_NativePCellLib()
-
