@@ -29,6 +29,8 @@
 
 `include "disciplines.vams"
 
+// TODO: Revisit m parameter once #1454 is resolved
+// TODO: Use $mfactor for multiplicity in HBT paramsets once gnucap-modelgen-verilog #31 is resolved
 (* desc = "SG13G2 npn13G2 HBT module with fixed emitter length" *)
 module npn13G2(c, b, e, bn);
     inout c, b, e, bn;
@@ -47,6 +49,8 @@ module npn13G2(c, b, e, bn);
     parameter integer sw_nqs = 0 from [0:1];
     (* desc = "Enable mismatch" *)
     parameter integer mm_ok = 0 from [0:1];
+    (* desc = "Instance multiplicity" *)
+    parameter real m = 1.0 from (0:inf);
     // TODO: unused
     (* desc = "Number of base fingers" *)
     parameter integer Ny = 1;
@@ -59,6 +63,7 @@ module npn13G2(c, b, e, bn);
     // TODO: connect thermal port
     npn13G2_NX_vbic #(
         .Nx(Nx),
+        .m(m),
         .dtemp(dtemp),
         .selft(selft),
         .sw_nqs(sw_nqs),
@@ -88,6 +93,8 @@ module npn13G2_5t(c, b, e, bn, t);
     parameter integer sw_nqs = 0 from [0:1];
     (* desc = "Enable mismatch" *)
     parameter integer mm_ok = 0 from [0:1];
+    (* desc = "Instance multiplicity" *)
+    parameter real m = 1.0 from (0:inf);
     // TODO: unused
     (* desc = "Number of base fingers" *)
     parameter integer Ny = 1;
@@ -99,6 +106,7 @@ module npn13G2_5t(c, b, e, bn, t);
 
     npn13G2_NX_vbic #(
         .Nx(Nx),
+        .m(m),
         .dtemp(dtemp),
         .selft(selft),
         .sw_nqs(sw_nqs),
@@ -150,6 +158,8 @@ module npn13G2l(c, b, e, bn);
     parameter integer sw_nqs = 0 from [0:1];
     (* desc = "Enable mismatch" *)
     parameter integer mm_ok = 0 from [0:1];
+    (* desc = "Instance multiplicity" *)
+    parameter real m = 1.0 from (0:inf);
     // TODO: unused
     (* desc = "Number of base fingers" *)
     parameter integer Ny = 1;
@@ -163,6 +173,7 @@ module npn13G2l(c, b, e, bn);
     // TODO: connect thermal port
     npn13G2l_NX_vbic #(
         .Nx(Nx),
+        .m(m),
         .El(El),
         .dtemp(dtemp),
         .selft(selft),
@@ -195,6 +206,8 @@ module npn13G2l_5t(c, b, e, bn, t);
     parameter integer sw_nqs = 0 from [0:1];
     (* desc = "Enable mismatch" *)
     parameter integer mm_ok = 0 from [0:1];
+    (* desc = "Instance multiplicity" *)
+    parameter real m = 1.0 from (0:inf);
     // TODO: unused
     (* desc = "Number of base fingers" *)
     parameter integer Ny = 1;
@@ -208,6 +221,7 @@ module npn13G2l_5t(c, b, e, bn, t);
     // TODO: connect thermal port
     npn13G2l_NX_vbic #(
         .Nx(Nx),
+        .m(m),
         .El(El),
         .dtemp(dtemp),
         .selft(selft),
@@ -261,6 +275,8 @@ module npn13G2v(c, b, e, bn);
     parameter integer sw_nqs = 0 from [0:1];
     (* desc = "Enable mismatch" *)
     parameter integer mm_ok = 0 from [0:1];
+    (* desc = "Instance multiplicity" *)
+    parameter real m = 1.0 from (0:inf);
     // TODO: unused
     (* desc = "Number of base fingers" *)
     parameter integer Ny = 1;
@@ -274,6 +290,7 @@ module npn13G2v(c, b, e, bn);
     // TODO: connect thermal port
     npn13G2v_NX_vbic #(
         .Nx(Nx),
+        .m(m),
         .El(El),
         .dtemp(dtemp),
         .selft(selft),
@@ -306,6 +323,8 @@ module npn13G2v_5t(c, b, e, bn, t);
     parameter integer sw_nqs = 0 from [0:1];
     (* desc = "Enable mismatch" *)
     parameter integer mm_ok = 0 from [0:1];
+    (* desc = "Instance multiplicity" *)
+    parameter real m = 1.0 from (0:inf);
     // TODO: unused
     (* desc = "Number of base fingers" *)
     parameter integer Ny = 1;
@@ -318,6 +337,7 @@ module npn13G2v_5t(c, b, e, bn, t);
 
     npn13G2v_NX_vbic #(
         .Nx(Nx),
+        .m(m),
         .El(El),
         .dtemp(dtemp),
         .selft(selft),

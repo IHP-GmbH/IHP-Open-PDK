@@ -2,6 +2,9 @@ verilog
 `include ../../../models/corners/cornerHBT.va
 `include ./tb_dc_mc_hbt_13g2v.va
 
+// Damp updates to help the DC bias point converge for each mismatch sample.
+options dampmax=0.5
+
 hbt_bcs corner_hbt();
 tb_mc_hbt_13g2v #(.mm_ok(1)) tb();
 
