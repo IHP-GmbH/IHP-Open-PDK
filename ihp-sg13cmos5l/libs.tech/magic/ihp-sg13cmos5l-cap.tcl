@@ -835,9 +835,6 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
     set mminidx [+ [lsearch $metallist $mmin] 1]
     set mmaxidx [+ [lsearch $metallist $mmax] 1]
 
-    set subblocklist {false true}
-    set subblockbool [lindex $subblocklist $subblock]
-
     # These values are effectively fixed for all capacitor types
     set mw 0.21		;# metal finger width
     set ms 0.21		;# metal finger spacing
@@ -1061,8 +1058,8 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 
     if {$value != 0} {
 	set propstr "csubckt cap_cmomi 0 0 1 1 "
-	append propstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d feed=%s subblock=%s " \
-		$w $l $mminidx $mmaxidx $feed $subblockbool]
+	append propstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d feed=%s subblock=%d " \
+		$w $l $mminidx $mmaxidx $feed $subblock]
 	append propstr "mm_ok=1 c1 0 0 c2 0 0"
 	property string device $propstr
     }
