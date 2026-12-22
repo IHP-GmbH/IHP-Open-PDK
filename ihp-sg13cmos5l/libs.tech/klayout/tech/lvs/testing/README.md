@@ -43,7 +43,7 @@ difference that matters: this PDK stops at Metal4.
 `custom_mom_extractor.lvs` builds the device on `DeviceCustomMIM`, which adds
 `w` and `l` with `is_primary=false`, so neither is compared. `A` and `P` are
 primary but the extractor never sets them and the CDL never carries them, so
-both sides hold 0. `m` is 1 on both sides. The values the extractor does record
+both sides hold 0. The values the extractor does record
 for `w`/`l` are the `Recog.mom` bounding box **including the feed pads**, so a
 nominal 5x5 um device extracts as `w=5.09u l=6u` and never equalled the
 schematic value in the first place.
@@ -59,15 +59,8 @@ What follows from that:
   metal from routing that happens to cross over it, so it misreports as soon as
   anything is routed above the cap. Doing this properly needs the PCell to
   encode the band in the markup.
-- `m` is not compared either, despite being declared `is_primary=true`, and the
-  reason is a substring test. `CustomReader` intercepts every `C` element
-  (`CUSTOM_READER` in `globals.lvs`), so the default SPICE delegate never runs,
-  and `map_capacitor_params` sets `m` only `if model.downcase.include?('mim')`.
-  `cap_cmomi` does not contain `mim`, so the value is read off the card and
-  dropped, and both sides keep the class default of 1. A netlist declaring `m=2`
-  against a single placement matches. That matters because `m` is the only token
-  beyond `w`/`l` that the xschem symbol's `lvs_format` emits. Anyone fixing this
-  should look at that `'mim'` gate, not at multiplier handling.
+- `m` **is** compared. Parallel caps with the same `w`/`l` are combined into one
+  device and their `m` is summed, so three placements match one line with `m=3`.
 - The capacitance itself comes from the ngspice/Verilog-A model, never from
   extraction, so LVS says nothing about whether the layout realises the C the
   schematic asked for.
@@ -133,8 +126,7 @@ altering what LVS accepts.
 recognition marker, `Recog.momf` (99/40) against `Recog.mom` (99/39). Everything
 the section above says about what the comparison does not check therefore holds
 here too, and `make test-LVS-cmomf-checks` records it case for case: `w` and `l`
-are not compared, `m` is not compared because of the `'mim'` substring gate in
-`map_capacitor_params`, a device declared on the wrong metal band matches
+are not compared, a device declared on the wrong metal band matches
 silently, and a hierarchy with no net crossing a cell boundary extracts nothing
 in deep mode. The band case costs more here than there: `cap_cmomf` runs from
 0.372 fF/um2 on Metal1 alone to 1.287 on the full Metal1-Metal4 stack, so a
@@ -222,7 +214,7 @@ make test-LVS-SVS
 # Run manual tests (ESD ptap, implicit connections, SRAM support, both MoM caps)
 make test-LVS-manual
 
-# Run either cap checks suite on its own (3 FAIL + 2 ERROR + 8 PASS, all expected)
+# Run either cap checks suite on its own (expected verdicts are in the table below)
 make test-LVS-cmomi-checks
 make test-LVS-cmomf-checks
 
@@ -244,17 +236,17 @@ Manual tests validate advanced LVS features using CMOS-compatible testcases
 | esd_ptap | ESD structure with ptap | PASS |
 | implicit_connections | SP6TCClockGenerator with implicit vdd net | PASS |
 | sram_support | SP01 SRAM cell (deep mode, OAS format) | PASS |
-| cap_cmomi_checks | cap_cmomi detection limits, see above | 3 FAIL + 2 ERROR + 8 PASS |
-| cap_cmomf_checks | cap_cmomf detection limits, see above | 3 FAIL + 2 ERROR + 8 PASS |
+| cap_cmomi_checks | cap_cmomi detection limits, see above | 4 FAIL + 2 ERROR + 8 PASS |
+| cap_cmomf_checks | cap_cmomf detection limits, see above | 4 FAIL + 2 ERROR + 7 PASS |
 
-Every one of the 13 cases in each suite declares the verdict it expects, and the
+Every case in each suite declares the verdict it expects, and the
 suite fails if a case stops behaving the way it is recorded to behave. ERROR
 means the extractor rejected the layout and the run aborted before any
-comparison ran. The eight passing cases are as load bearing as the five
-detections: they record what the matching does *not* check, which would
+comparison ran. The passing cases are as load bearing as the
+detections: most of them record what the matching does *not* check, which would
 otherwise only be visible by reading the rule decks.
 
-The two suites carry the same count by coincidence rather than by design. They
+The two suites
 overlap on what the shared extractor decides and diverge where the geometries
 do: cap_cmomi spends three cases on its `feed` variants, cap_cmomf spends them
 on a mirrored placement, its marker split against cap_cmomi, and a shorted

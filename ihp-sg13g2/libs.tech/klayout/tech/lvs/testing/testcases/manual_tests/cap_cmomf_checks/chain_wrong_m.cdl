@@ -16,15 +16,7 @@
 *==========================================================================
 * cmomf_chain.gds with the middle cap declared m=2 against a single placement.
 *
-* m is declared is_primary=true on DeviceCustomMIM, so it looks compared, but
-* CustomReader intercepts every C element and map_capacitor_params only sets m
-* when the model name contains 'mim'. cap_cmomf does not, so the value is read
-* off the card and dropped and both sides keep the class default of 1.
-*
-* Expected to PASS. It matters because m is the only token beyond w and l that
-* the xschem symbol's lvs_format emits, so a designer who arrays the device
-* through m gets no check at all. Anyone fixing this should look at that 'mim'
-* substring gate in the shared custom_reader.lvs, not at multiplier handling.
+* Expected to FAIL: m is compared.
 .SUBCKT cmomf_chain
 C1 A  N1 cap_cmomf w=5e-06 l=5e-06 mmin=1 mmax=5
 C2 N1 N2 cap_cmomf w=5e-06 l=5e-06 mmin=1 mmax=5 m=2

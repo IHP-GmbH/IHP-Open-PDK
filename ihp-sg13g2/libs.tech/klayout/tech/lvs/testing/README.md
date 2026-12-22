@@ -62,8 +62,8 @@ This table summarizes the supported schematic-side device syntax used by the LVS
 | **Capacitor** | `cap_cmim` | `C1 PLUS MINUS cap_cmim w=6.99u l=6.99u m=1 C=74.620f`<br>`or`<br>`C1 PLUS MINUS 74.620f $[cap_cmim] w=6.99u l=6.99u m=1` | `w`, `l`, `m`, `A`, `P` | [`C1`](#note-c1) | [CDL](./testcases/unit/cap_devices/netlist/cap_cmim.cdl) / [GDS](./testcases/unit/cap_devices/layout/cap_cmim.gds) |
 |  | `rfcmim` | `C1 N1 N2 SUB rfcmim w=7u l=7u wfeed=3u m=1 C=74.823f` | `w`, `l`, `m`, `A`, `P`, `wfeed` | [`C3`](#note-c3) | [CDL](./testcases/unit/cap_devices/netlist/rfcmim.cdl) / [GDS](./testcases/unit/cap_devices/layout/rfcmim.gds) |
 |  | `sg13_hv_svaricap` | `C1 G1 W G2 SUB sg13_hv_svaricap l=0.3u w=3.74u Nx=1` | `w`, `l`, `Nx` | - | [CDL](./testcases/unit/cap_devices/netlist/sg13_hv_svaricap.cdl) / [GDS](./testcases/unit/cap_devices/layout/sg13_hv_svaricap.gds) |
-|  | `cap_cmomi` | `C1 PLUS MINUS cap_cmomi w=7u l=7u`<br>`or`<br>`C1 PLUS MINUS 48.8f cap_cmomi w=7u l=7u` | topological (`w`, `l` non-primary) | [`C4`](#note-c4) | [CDL](./testcases/unit/cap_devices/netlist/cap_cmomi.cdl) / [GDS](./testcases/unit/cap_devices/layout/cap_cmomi.gds) |
-|  | `cap_cmomf` | `C1 PLUS MINUS cap_cmomf w=5u l=5u` | topological (`w`, `l` non-primary) | [`C5`](#note-c5) | [CDL](./testcases/unit/cap_devices/netlist/cap_cmomf.cdl) / [GDS](./testcases/unit/cap_devices/layout/cap_cmomf.gds) |
+|  | `cap_cmomi` | `C1 PLUS MINUS cap_cmomi w=7u l=7u`<br>`or`<br>`C1 PLUS MINUS 48.8f cap_cmomi w=7u l=7u` | `m`, otherwise topological (`w`, `l` non-primary) | [`C4`](#note-c4) | [CDL](./testcases/unit/cap_devices/netlist/cap_cmomi.cdl) / [GDS](./testcases/unit/cap_devices/layout/cap_cmomi.gds) |
+|  | `cap_cmomf` | `C1 PLUS MINUS cap_cmomf w=5u l=5u` | `m`, otherwise topological (`w`, `l` non-primary) | [`C5`](#note-c5) | [CDL](./testcases/unit/cap_devices/netlist/cap_cmomf.cdl) / [GDS](./testcases/unit/cap_devices/layout/cap_cmomf.gds) |
 |  | `sg13_moscap_n` | `C1 G SUB sg13_moscap_n w=1u l=1u` | `w`, `l` | - | [CDL](./testcases/unit/cap_devices/netlist/sg13_moscap_n.cdl) / [GDS](./testcases/unit/cap_devices/layout/sg13_moscap_n.gds) |
 |  | `sg13_moscap_p` | `C1 G NW sg13_moscap_p w=1u l=1u` | `w`, `l` | - | [CDL](./testcases/unit/cap_devices/netlist/sg13_moscap_p.cdl) / [GDS](./testcases/unit/cap_devices/layout/sg13_moscap_p.gds) |
 | **ESD** | `diodevdd_2kv` | `D1 N1 N2 SUB diodevdd_2kv m=1` | `m` | [`FD1`](#note-fd1) | [CDL](./testcases/unit/esd_devices/netlist/diodevdd_2kv.cdl) / [GDS](./testcases/unit/esd_devices/layout/diodevdd_2kv.gds) |
@@ -94,7 +94,7 @@ This table summarizes the supported schematic-side device syntax used by the LVS
 - <a id="note-r3"></a>`R3`: Metal-resistor netlists accept either `w/l` or `width/length`. The resistance value is not used for LVS matching.
 - <a id="note-c1"></a>`C1`: `cap_cmim` compares `w/l`, `A/P`, and `m`. If `A/P` are missing they are derived from `W/L`.
 - <a id="note-c3"></a>`C3`: `rfcmim` compares `w/l`, `A/P`, `m`, and `wfeed`. If `A/P` are missing they are derived from `W/L`.
-- <a id="note-c4"></a>`C4`: `cap_cmomi` (interdigitated metal-oxide-metal, Metal1..Metal5) is matched topologically: `w`/`l` are non-primary (not compared, as for `cap_cmim`) and no `A`/`P` are set, so any 2-terminal `cap_cmomi` with the correct connectivity matches. Feed style `same` keeps the two stacked plates on distinct nets via per-metal pin connects. The capacitance value comes from the ngspice/Verilog-A model, not extraction.
+- <a id="note-c4"></a>`C4`: `cap_cmomi` (interdigitated metal-oxide-metal, Metal1..Metal5) is matched topologically: `w`/`l` are non-primary (not compared, as for `cap_cmim`) and no `A`/`P` are set, so any 2-terminal `cap_cmomi` with the correct connectivity and `m` matches. Feed style `same` keeps the two stacked plates on distinct nets via per-metal pin connects. The capacitance value comes from the ngspice/Verilog-A model, not extraction.
 
   The two terminals are **equivalent** for this device, unlike `cap_cmim`. `CapMomExtractor` picks the two ports by geometry and never reads their pin names, so the order it produces is arbitrary: for `double` it follows the instance orientation, and for `same` the metal index decides and puts the PCell's MINUS on pin 1. Enforcing that order only produced false mismatches, notably for a mirrored placement.
 
@@ -102,10 +102,10 @@ This table summarizes the supported schematic-side device syntax used by the LVS
 
   A marker that does not hold exactly two pin ports is reported as an **extraction error**, and the run then aborts before the comparison rather than producing a verdict (a partial extracted netlist is still written). The usual cause is two `cap_cmomi` placed close enough for their `Recog.mom` to touch, which merges them into one cluster with four ports and takes out both devices. This used to be a log line, and if the cell held nothing else the emptied circuit dropped out of the layout netlist and the comparison then matched any schematic at all.
 
-  `m` is not compared either, despite being declared `is_primary=true`: the SPICE reader takes it as the standard device multiplier rather than mapping it onto the class parameter of the same name, so a netlist declaring `m=2` against a single placement still matches. That matters because `m` is the only token beyond `w`/`l` that the xschem symbol's `lvs_format` emits.
+  `m` is compared. Parallel caps with the same `w`/`l` are combined into one device and their `m` is summed, so three placements match one line with `m=3`.
 
   `make test-LVS-cmomi-checks` holds all of the above as executable cases.
-- <a id="note-c5"></a>`C5`: `cap_cmomf` (metal fringe, cross-fingered, Metal1..Metal5) goes through the same `CapMomExtractor` into the same `DeviceCustomMIM` class as `cap_cmomi`, and is told apart from it by nothing but its recognition marker: `Recog.momf` (99/40) against `Recog.mom` (99/39). Everything note [`C4`](#note-c4) says about what the comparison does not check therefore holds here too: `w`/`l` and `m` are not compared, the two terminals are equivalent, a marker without exactly two pin ports is an extraction error, and a device on the wrong metal band matches silently. The band case costs more here: `cap_cmomf` runs from 0.372 fF/um2 on Metal1 alone to 1.592 on the full Metal1..Metal5 stack.
+- <a id="note-c5"></a>`C5`: `cap_cmomf` (metal fringe, cross-fingered, Metal1..Metal5) goes through the same `CapMomExtractor` into the same `DeviceCustomMIM` class as `cap_cmomi`, and is told apart from it by nothing but its recognition marker: `Recog.momf` (99/40) against `Recog.mom` (99/39). Everything note [`C4`](#note-c4) says about what the comparison does not check therefore holds here too: `w`/`l` are not compared, the two terminals are equivalent, a marker without exactly two pin ports is an extraction error, and a device on the wrong metal band matches silently. The band case costs more here: `cap_cmomf` runs from 0.372 fF/um2 on Metal1 alone to 1.592 on the full Metal1..Metal5 stack.
 
   The marker split is what keeps the two devices apart, so it is tested rather than assumed: the checks suite holds a layout with one of each that must extract exactly one of each. Sharing 99/39 would make a single geometry recognised by both extractors and fail on the device count.
 
@@ -153,7 +153,7 @@ fail, and the cases that record a limitation, live in a separate suite:
   make test-LVS-cmomi-checks
 ```
 
-Each of its 11 cases declares the verdict it expects (2 FAIL, 2 ERROR and 7
+Each of its 12 cases declares the verdict it expects (3 FAIL, 2 ERROR and 7
 PASS), and the suite fails if any case stops behaving the way it is recorded to
 behave. ERROR means the extractor rejected the layout and the run aborted before
 any comparison. The seven passing cases are as load bearing as the rest: they
@@ -168,7 +168,7 @@ The same idea for the fringe capacitor:
   make test-LVS-cmomf-checks
 ```
 
-13 cases (2 FAIL, 2 ERROR and 9 PASS). Most of them mirror the cmomi suite,
+13 cases (3 FAIL, 2 ERROR and 8 PASS). Most of them mirror the cmomi suite,
 because both devices go through the same extractor and the same device class.
 Four have no counterpart there: a mirrored placement, which is what the terminal
 equivalence exists for; one cap of each kind side by side, holding the marker

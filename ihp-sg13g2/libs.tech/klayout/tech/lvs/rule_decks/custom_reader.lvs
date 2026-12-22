@@ -626,7 +626,9 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
     device.set_parameter('w', (params['W'] || 0.0) * 1e6)
     device.set_parameter('l', (params['L'] || 0.0) * 1e6)
     device.set_parameter('Nx', params['NX'] || 1.0) if model.downcase.include?('varicap')
-    device.set_parameter('m', params['M'] || params['MF'] || 1.0) if model.downcase.include?('mim')
+    # The MoM capacitors (cap_cmomi, cap_cmomf) take m as well: the layout side sums
+    # it up when it combines parallel units.
+    device.set_parameter('m', params['M'] || params['MF'] || 1.0) if model.downcase.match?(/mim|cmom/)
 
     if model.downcase.include?('mim')
       device.set_parameter('A', (params['A'] || ((params['W'] || 0.0) * (params['L'] || 0.0))) * 1e12)

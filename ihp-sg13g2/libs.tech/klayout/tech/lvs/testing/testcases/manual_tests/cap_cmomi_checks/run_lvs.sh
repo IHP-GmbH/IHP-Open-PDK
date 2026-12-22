@@ -129,12 +129,14 @@ run_case "9_feed_none_accepted" \
 run_case "10_all_devices_dropped" \
   "cmomi_all_dropped.gds" "cmomi_all_dropped" "all_dropped.cdl" "ERROR"
 
-# A multiplier the layout does not have. m is declared is_primary=true on
-# DeviceCustomMIM, so it looks compared, but the SPICE reader takes it as the
-# standard device multiplier instead and a wrong m matches. m is also the only
-# token beyond w/l that the xschem symbol's lvs_format emits.
-run_case "11_wrong_multiplier_accepted" \
-  "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m.cdl" "PASS"
+# A multiplier the layout does not have: m=2 on each cap, one placement each.
+run_case "11_wrong_multiplier" \
+  "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m.cdl" "FAIL"
+
+# Three caps in parallel against one line with m=3. The extractor combines the
+# placements and sums m, so the m of the netlist has to be read for this to pass.
+run_case "12_parallel_multiplier" \
+  "cmomi_parallel.gds" "cmomi_parallel" "parallel_m3.cdl" "PASS"
 
 if [[ "${FAILED}" -ne 0 ]]; then
   echo "cap_cmomi checks FAILED (${FAILED} case(s) did not behave as recorded)."
@@ -142,5 +144,5 @@ if [[ "${FAILED}" -ne 0 ]]; then
   exit 1
 fi
 
-echo "cap_cmomi checks PASSED (11 cases behaved as recorded)."
+echo "cap_cmomi checks PASSED (12 cases behaved as recorded)."
 echo "Logs: ${RUN_ROOT}"

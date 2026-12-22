@@ -125,13 +125,9 @@ run_case "7_wrong_wl_accepted" \
 run_case "8_wrong_metal_band_accepted" \
   "cmomf_chain.gds" "cmomf_chain" "chain_wrong_band.cdl" "PASS"
 
-# A multiplier the layout does not have. m is declared is_primary=true on
-# DeviceCustomMIM, so it looks compared, but map_capacitor_params only sets it
-# when the model name contains 'mim', and cap_cmomf does not, so the value is
-# read off the card and dropped and both sides keep the default of 1. m is also
-# the only token beyond w/l that the xschem symbol's lvs_format emits.
-run_case "9_wrong_multiplier_accepted" \
-  "cmomf_chain.gds" "cmomf_chain" "chain_wrong_m.cdl" "PASS"
+# A multiplier the layout does not have: m=2 on the middle cap, one placement.
+run_case "9_wrong_multiplier" \
+  "cmomf_chain.gds" "cmomf_chain" "chain_wrong_m.cdl" "FAIL"
 
 # --- markers, hierarchy -----------------------------------------------------
 
