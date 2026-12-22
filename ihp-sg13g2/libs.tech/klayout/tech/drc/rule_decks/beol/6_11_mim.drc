@@ -29,7 +29,8 @@ if TABLES.include?('mim') || BEOL
     # Rule MIM.c: Min. Metal5 enclosure of MIM is 0.60 um
     logger.info('Executing rule MIM.c')
     mim_c_value = drc_rules['Mim_c'].to_f
-    mim_c_p1 = mim_drw.enclosed(metal5_drw, mim_c_value.um, euclidian).polygons
+    # 1 dbu: at distance zero the polygon has no area and the marker would be dropped
+    mim_c_p1 = mim_drw.enclosed(metal5_drw, mim_c_value.um, euclidian).polygons(1.dbu)
     mim_c_p2 = mim_drw.not(metal5_drw)
     mim_c = mim_c_p1.join(mim_c_p2)
     mim_c.output('MIM.c', "6.11. MIM.c : Min. Metal5 enclosure of MIM is #{mim_c_value} um")
