@@ -47,7 +47,8 @@ if TABLES.include?('passiv') || BEOL
     logger.info('Executing rule Pas.c')
     pas_c_value = drc_rules['Pas_c'].to_f
     pas_c_l1 = passiv_drw.and(edgeseal_drw.holes)
-    pas_c_l2 = pas_c_l1.enclosed(topmetal1_drw, pas_c_value.um, euclidian).polygons
+    # 1 dbu: at distance zero the polygon has no area and the marker would be dropped
+    pas_c_l2 = pas_c_l1.enclosed(topmetal1_drw, pas_c_value.um, euclidian).polygons(1.dbu)
     pas_c_l3 = pas_c_l1.not(topmetal1_drw)
     pas_c_l = pas_c_l2.join(pas_c_l3)
     pas_c_l.output('Pas.c',

@@ -46,7 +46,8 @@ if TABLES.include?('solderbump') || BEOL
   # Rule Padb.c: Min. TopMetal2 (within dfpad) enclosure of SBumpPad is 10.00 um
   logger.info('Executing rule Padb.c')
   padb_c_value = drc_rules['Padb_c'].to_f
-  padb_c_l1 = sbumppad.enclosed(topmetal2_drw, padb_c_value.um - 2 * drc_tole, projection).polygons
+  # 1 dbu: at distance zero the polygon has no area and the marker would be dropped
+  padb_c_l1 = sbumppad.enclosed(topmetal2_drw, padb_c_value.um - 2 * drc_tole, projection).polygons(1.dbu)
   padb_c_l2 = dfpad_sbump.and(passiv_sbump).not(topmetal2_drw)
   padb_c = padb_c_l1.join(padb_c_l2)
   padb_c.output('Padb.c', "6.9. Padb.c : Min. TopMetal2 (within dfpad) enclosure of SBumpPad is #{padb_c_value} um")

@@ -46,7 +46,8 @@ if TABLES.include?('copperpillar') || BEOL
   # Rule Padc.c: Min. TopMetal2 (within dfpad) enclosure of CuPillarPad is 7.5 um
   logger.info('Executing rule Padc.c')
   padc_c_value = drc_rules['Padc_c'].to_f
-  padc_c_l1 = cu_pillarpad.enclosed(topmetal2_drw, padc_c_value.um, projection).polygons
+  # 1 dbu: at distance zero the polygon has no area and the marker would be dropped
+  padc_c_l1 = cu_pillarpad.enclosed(topmetal2_drw, padc_c_value.um, projection).polygons(1.dbu)
   padc_c_l2 = dfpad_pillar.and(passiv_pillar).not(topmetal2_drw)
   padc_c = padc_c_l1.join(padc_c_l2)
   padc_c.output('Padc.c', "6.9. Padc.c : Min. TopMetal2 (within dfpad) enclosure of CuPillarPad is #{padc_c_value} um")
