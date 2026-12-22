@@ -775,9 +775,16 @@ proc sg13cmos5l::cap_cmomf_device {parameters} {
     # On the top metal, make labels for terminals c1 (left) and c2 (top)
     box size 0 0
     box position 0.01 [/ $l 2.0]
+    box grow n 0.09
+    box grow s 0.09
+    box grow e 0.18
     label c1 c m$mmaxidx
     port make
+    box size 0 0
     box position [/ $w 2.0] [- $l 0.01]
+    box grow e 0.09
+    box grow w 0.09
+    box grow s 0.18
     label c2 c m$mmaxidx
     port make
 
@@ -841,13 +848,11 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
     set fpitch 0.89	;# metal finger pitch
 
     # Number of fingers
-    set nf [expr {1 + floor(($w - $mw) / $fpitch)}]
+    set nf [expr {max(2, int($w / $fpitch + 1e-6)) + 1}]
 
     # Number of comb extensions
-    set nc [expr {1 + floor(($l - (2 * $ms) - $mw) / ($mw + $ms))}]
-
     # Each side gets half of the extensions, which must be integer
-    set ncs [expr {floor($nc / 2)}]
+    set ncs [expr {max(1, int($l / (2 * ($mw + $ms)) + 1e-6))}]
     set cpitch [expr {2 * ($mw + $ms)}]
 
     # Final height and width are based on the integer number of fingers and
