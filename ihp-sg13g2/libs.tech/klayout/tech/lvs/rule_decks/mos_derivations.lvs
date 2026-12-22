@@ -43,13 +43,18 @@ rfnmoshv_patt = glob_to_case_insensitive_glob("rfnmosHV")
 rfpmos_patt = glob_to_case_insensitive_glob("rfpmos")
 rfpmoshv_patt = glob_to_case_insensitive_glob("rfpmosHV")
 
-rfnmos_mk_gen = ptap.join(ptap_holes)
-rfnmos_mk = rfnmos_mk_gen.interacting(text_drw.texts(rfnmos_patt))
-rfnmoshv_mk = rfnmos_mk_gen.interacting(text_drw.texts(rfnmoshv_patt))
+# The RF-FET label sits on the tap ring of its own cell. The marker is that ring
+# and the area it encloses. A larger closed ring around the cell stays out of it,
+# otherwise every other device inside the larger ring becomes an RF-FET as well.
+rfnmos_ring = ptap.interacting(text_drw.texts(rfnmos_patt))
+rfnmos_mk = rfnmos_ring.join(rfnmos_ring.holes)
+rfnmoshv_ring = ptap.interacting(text_drw.texts(rfnmoshv_patt))
+rfnmoshv_mk = rfnmoshv_ring.join(rfnmoshv_ring.holes)
 
-rfpmos_mk_gen = ntap.join(ntap_holes)
-rfpmos_mk = rfpmos_mk_gen.interacting(text_drw.texts(rfpmos_patt))
-rfpmoshv_mk = rfpmos_mk_gen.interacting(text_drw.texts(rfpmoshv_patt))
+rfpmos_ring = ntap.interacting(text_drw.texts(rfpmos_patt))
+rfpmos_mk = rfpmos_ring.join(rfpmos_ring.holes)
+rfpmoshv_ring = ntap.interacting(text_drw.texts(rfpmoshv_patt))
+rfpmoshv_mk = rfpmoshv_ring.join(rfpmoshv_ring.holes)
 
 nmoscap_patt = glob_to_case_insensitive_glob("moscap_n")
 nmoscap_mos_exc = nactiv.and(gatpoly).not(thickgateox_drw)
