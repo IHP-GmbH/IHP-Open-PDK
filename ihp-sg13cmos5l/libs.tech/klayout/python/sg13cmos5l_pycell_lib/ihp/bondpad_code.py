@@ -174,7 +174,7 @@ class bondpad(DloGen):
         tm1ind = 4  # Index where TopVia1 is used (between Metal4 and TopMetal1)
         tm2ind = 0
 
-        stripeWidth = tog(met_over+sqrt(2)*Vn_size*0.5)
+        stripeWidth = tog(met_over+sqrt(2)*TV1_a*0.5)
                 
         pcPurpose = 'drawing'
     
