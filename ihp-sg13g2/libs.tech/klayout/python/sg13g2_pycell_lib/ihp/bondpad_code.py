@@ -412,7 +412,7 @@ class bondpad(DloGen):
                 # draw HRACT over whole bondpad
                 if padType == 'bondpad' :
                     id1 = dbCopyShape(id, Point(0, 0), 'R0')
-                    id1.layer = Layer('dfpad')
+                    id1.layer = padLay
             
                 oradx = radx-met_over_pass
                 orady = rady-met_over_pass
