@@ -111,6 +111,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: RF MOS PCells now create exactly one rectangle per S, D, G and optional TIE pin, removing their remaining overlapping pin copies.
 
 #### LVS / DRC
+- KLayout LVS: `ihp-sg13g2`, `ihp-sg13cmos5l`: a PMOS with a closed n-tap ring in its n-well and a closed p-tap ring around the well is no longer extracted as a `pnpMPA` as well ([#1447](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1447))
 - KLayout LVS: `ihp-sg13g2`: `schottky_nbl1` inside a closed p-tap ring around more devices, such as a sealring or a block guard ring, no longer shorts the nets inside, also where p-tap joins its own ring to that ring or to another diode ring. Its substrate region was the extent of that ring, and every contact inside joined the substrate net, on a chip with a sealring into a single net
 - KLayout DRC: `ihp-sg13cmos5l`: the antenna rules look for the protection diode per layer, so a diode reached only through a higher metal no longer hides a violation on a lower one
 - KLayout DRC: `ihp-sg13cmos5l`: `AFil.c1`, `GFil.d` and `MFil.c` also flag filler that overlaps drawn shapes
