@@ -62,8 +62,8 @@ Install:
 - [OpenVAF](https://openvaf.semimod.de), for the OSDI step below
 
 Tested with:
-- Gnucap: `31528ae`
-- gnucap-modelgen-verilog: `f3758f72`
+- Gnucap: `1988a1de`
+- gnucap-modelgen-verilog: `171af62c`
 - gnucap-models: `f3ac9b1`
 - Ngspice: `ngspice-47`
 - OpenVAF: `openvaf 23.5.0` (`openvaf-r`)
