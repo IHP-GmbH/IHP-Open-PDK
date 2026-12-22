@@ -33,7 +33,9 @@ end
 # a pair can end short of its polygon: count with a 2 nm oversize, which only closes gaps
 # of up to 4 nm, and only on polygons next to a pair, since sizing a whole metal is slow.
 def between_polygons(pairs, layer)
-  near = layer.interacting(pairs.polygons.sized(0.005.um))
+  # Take the polygons at the pair edges only: one lying between them, such as an island in
+  # a slot, is not one of the two lines.
+  near = layer.interacting(pairs.edges.extended(0.002.um, 0.002.um, 0.002.um, 0.002.um))
   pairs.interacting(near.sized(0.002.um), 2)
 end
 
