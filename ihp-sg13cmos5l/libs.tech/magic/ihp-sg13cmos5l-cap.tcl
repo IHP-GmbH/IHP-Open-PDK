@@ -110,53 +110,80 @@ proc sg13cmos5l::cap_momi_recalc {field parameters} {
     set mmaxidx [lsearch $metallist $mmax]
 
     # Values taken from sg13cmos5l_pycell_lib/ihp/cap_cmomi_code.py
-    set areacap 0.55
+    set areacap 0.28
     for {set i [expr {$mminidx + 1}]} {$i <= $mmaxidx} {incr i} {
 	set areacap [expr {$areacap + 0.27}]
     }
 
-    # Implements _model_C_fF() from cap_cmomi_code.py
+    # Parameters for _model_C_fF() from cap_cmomi_code.py
     set uc_x 0.840
     set uc_y 0.890
     set t_bar 0.21
-    set nx [expr {max(1, int($l / $uc_x + 1e-6))}]
-    set ny [expr {max(1, int($l / $uc_y + 1e-6))}]
-    set cactive [expr {$areacap * ($nx * $uc_x) * ($ny * $uc_y)}]
-    set pad_len [expr {$ny * $uc_y + 2 * $t_bar}]
-    if {$feed == "double"} {
-	set value [expr {$cactive + 0.152 * $pad_len}]
-    } elseif {$feed == "single"} {
-	set value [expr {$cactive + 0.1625 * $pad_len + 0.0916}]
-    } else {
-	set value $cactive
-    }
 
     switch  $field {
 	value { 
+	    # Given a new "value", calculate "w" and "l".  Reverse
+	    # calculations provided by Claude Opus 5.5 based on the
+	    # forward calculations.
+
+	    if {$feed == "double"} {
+		set kf 0.152
+		set k0 0.0
+	    } elseif {$feed == "same"} {
+		set kf 0.1625
+		set k0 0.0916
+	    } else {
+		set kf 0.0
+		set k0 0.0
+	    }
+	    # Remove the part of the capacitance independent of L and W
+	    set cnet [expr {max(0.0, $value - $k0 - 2.0 * $kf * $t_bar)}]
+
 	    if {$square == 1} {
 		# If cap is square, then update both w and l.
-		set wlval [expr {sqrt($value / $areacap)}]
-		set w [format "%.3f" $wlval]
-		set l [format "%.3f" $wlval]
+		set s [expr {(sqrt($kf * $kf + 4.0 * $areacap * $cnet) - $kf) \
+				/ (2.0 * $areacap)}]
+		set nx [expr {max(1, round($s / $uc_x))}]
+		set l [expr {$nx * $uc_x}]
+		# Choose ny to best hit the target, given the rounded nx
+		set ny [expr {max(1, round($cnet / ($uc_y * ($areacap * $l + $kf))))}]
+		set w [expr {$ny * $uc_y}]
+
+		set w [format "%.3f" $w]
+		set l [format "%.3f" $l]
 	    } else {
-		# Otherwise, keep w and update l.
-		set area [expr {$value / $areacap}]
-		set lval [expr {$area / $w}]
-		set l [format "%.3f" $lval]
+		# Otherwise, keep l and update w.
+	 	set nx [expr {max(1, int($l / $uc_x + 1e-6))}]
+		set lq [expr {$nx * $uc_x}]
+		set ny [expr {max(1, round($cnet / ($uc_y * ($areacap * $lq + $kf))))}]
+		set w [expr {$ny * $uc_y}]
+
+		set w [format "%.3f" $w]
 	    }
 	}
+	feed -
 	mmax -
 	mmin -
 	l -
 	w   {
-	    # Update value based on new width, length, or metal stack
-	    set captotal [expr {$areacap * $w * $l}]
-	    set value [format "%.3f" $captotal]
+	    # Update value based on new width, length, metal stack, or feed
+	    # Implements _model_C_fF() from cap_cmomi_code.py
+	    set nx [expr {max(1, int($l / $uc_x + 1e-6))}]
+	    set ny [expr {max(1, int($w / $uc_y + 1e-6))}]
+	    set cactive [expr {$areacap * ($nx * $uc_x) * ($ny * $uc_y)}]
+	    set pad_len [expr {$ny * $uc_y + 2 * $t_bar}]
+	    if {$feed == "double"} {
+		set value [expr {$cactive + 0.152 * $pad_len}]
+	    } elseif {$feed == "same"} {
+		set value [expr {$cactive + 0.1625 * $pad_len + 0.0916}]
+	    } else {
+		set value $cactive
+	    }
 	}
     }
 
     # Note:  mmin and mmax never get modified automatically.
-    dict set parameters value $value
+    dict set parameters value [format "%.4f" $value]
     dict set parameters w $w
     dict set parameters l $l
 
@@ -252,14 +279,14 @@ proc sg13cmos5l::cap_dialog {device parameters} {
 	magic::add_checkbox subblock "Add substrate block" $parameters
     }
     if {[dict exists $parameters feed]} {
-	set sellist {double single none}
+	set sellist {double same none}
 	magic::add_selectlist feed "Feedtype" $sellist $parameters double
     }
 
     if {$device == "cap_cmomf"} {
 	magic::add_dependency sg13cmos5l::cap_momf_recalc $device sg13cmos5l l w mmin mmax value
     } else {
-	magic::add_dependency sg13cmos5l::cap_momi_recalc $device sg13cmos5l l w mmin mmax value
+	magic::add_dependency sg13cmos5l::cap_momi_recalc $device sg13cmos5l l w mmin mmax feed value
     }
 }
 
@@ -730,7 +757,10 @@ proc sg13cmos5l::cap_cmomf_device {parameters} {
 	box grow c 0.31
 	paint pwell
     }
+    paint fillblock
     property FIXED_BBOX [box values]
+    property MASKHINTS_CMOMF [box values]
+
     if {$subblock != 0} {
 	box grow c -0.31
 	paint pblock
@@ -751,23 +781,18 @@ proc sg13cmos5l::cap_cmomf_device {parameters} {
     label c2 c m$mmaxidx
     port make
 
-    # Convert length and width to internal units for the extraction record
-    set dl [magic::u2i $l]
-    set dw [magic::u2i $w]
-
     # Set a property on this cell so that the entire cell extracts as a
     # modeled capacitor component using the IHP device model.  Note that
     # handling the capacitor this way loses the parasitic to substrate,
     # since the device model is a 2-terminal device.
 
     if {$value != 0} {
-	set propstr "devcap cap_cmomf 0 0 1 1 "
-	append propstr [format "%d %d mmin=%d mmax=%d subblock=%d " \
-		$dl $dw $mminidx $mmaxidx $subblock]
-	append propstr "c1 0 0 c2 0 0"
+	set propstr "csubckt cap_cmomf 0 0 1 1 "
+	append propstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d subblock=%d " \
+		$w $l $mminidx $mmaxidx $subblock]
+	append propstr "mm_ok=1 c1 0 0 c2 0 0"
 	property string device $propstr
     }
-
 
     # Restore units used prior to calling this procedure
     units {*}$curunits
@@ -810,9 +835,8 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
     set mminidx [+ [lsearch $metallist $mmin] 1]
     set mmaxidx [+ [lsearch $metallist $mmax] 1]
 
-    # "feed" converts to an integer parameter
-    set feedlist {none same double}
-    set feedidx [lsearch $feedlist $feed]
+    set subblocklist {false true}
+    set subblockbool [lindex $subblocklist $subblock]
 
     # These values are effectively fixed for all capacitor types
     set mw 0.21		;# metal finger width
@@ -834,31 +858,33 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
     set nw [expr {$fpitch * ($nf - 1) + $mw}]
     set nh [expr {$cpitch * $ncs + $ms}]
 
-    # Create fingers
+    # Create fingers (note that this design was based off of a rotated
+    # element, so all of the drawing commands swap X and Y)
+
     box values 0 0 0 0
     set xpos 0
     for {set x 0} {$x < (2 * ($nf - 1))} {incr x} {
 	set ypos 0
 	set odd [expr {$x % 2}]
-	box position $xpos $ypos
-	box height $nh
-	box width $mw
+	box position $ypos $xpos
+	box width $nh
+	box height $mw
 	for {set m $mminidx} {$m <= $mmaxidx} {incr m} {paint m$m}
 	# Create comb extensions
 	set ypos $ms
 	if {$odd} {set ypos [expr {$ypos + $mw + $ms}]} 
 	for {set y 0} {$y < $ncs} {incr y} {
-	    box position $xpos $ypos
-	    box width [expr {$fpitch - $ms}]
-	    if {$odd} {box move w [expr {$fpitch - $ms - $mw}]}
-	    box height ${mw}
+	    box position $ypos $xpos
+	    box height [expr {$fpitch - $ms}]
+	    if {$odd} {box move s [expr {$fpitch - $ms - $mw}]}
+	    box width ${mw}
 	    for {set m $mminidx} {$m <= $mmaxidx} {incr m} {paint m$m}
 	    pushbox
 	    box grow c -0.005
-	    if {$odd} {box move e 0.060}
-	    box width 0.2
+	    if {$odd} {box move n 0.060}
+	    box height 0.2
 	    for {set m $mminidx} {$m < $mmaxidx} {incr m} {paint via$m}
-	    box move e 0.41
+	    box move n 0.41
 	    for {set m $mminidx} {$m < $mmaxidx} {incr m} {paint via$m}
 	    popbox
 	    set ypos [expr {$ypos + $cpitch}]
@@ -867,7 +893,7 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
     }
 
     # Set initial bounding box using the capacitor fingers
-    set cext "0 0 $nw $nh"
+    set cext "0 0 $nh $nw"
 
     # Extensions depend on the feed type.  If feed is "none" then we're
     # done.
@@ -878,25 +904,25 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 	for {set x 0} {$x < $nf} {incr x} {
 	    set ypos 0
 	    set odd [expr {$x % 2}]
-	    box position $xpos $ypos
-	    box height $nh
-	    box width $mw
+	    box position $ypos $xpos
+	    box width $nh
+	    box height $mw
 	    set fext [expr {$ms + 0.6}]
 	    if {$odd} {
-		box grow s $fext
+		box grow e $fext
 	    } else {
-		box grow n $fext
+		box grow w $fext
 	    }
 	    for {set m $mminidx} {$m <= $mmaxidx} {incr m} {paint m$m}
 	    pushbox
 	    if {$odd} {
-		box move n 0.19
-		box height 0.22
+		box move e $nh
+		box move e $fext
+		box move w 0.41
+		box width 0.22
 	    } else {
-		box move n $nh
-		box move n $fext
-		box move s 0.41
-		box height 0.22
+		box move e 0.19
+		box width 0.22
 	    }
 	    for {set m $mminidx} {$m < $mmaxidx} {incr m} {paint via$m}
 	    box grow c 0.055
@@ -905,44 +931,44 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 	    popbox
 	    set xpos [expr {$xpos + $fpitch}]
 	}
-	box position -$ms 0
-	box height 0.6
-	box width [expr {$nw + 2 * $ms}]
-	box move s $fext
+	box position 0 -$ms
+	box width 0.6
+	box height [expr {$nw + 2 * $ms}]
+	box move w $fext
 	set m $mmaxidx
 	paint m$m
 	set cext [sg13cmos5l::unionbox $cext [sg13cmos5l::getbox]]
-	box position -$ms $nh
-	box move n $ms
+	box position $nh -$ms
+	box move e $ms
 	paint m$m
 	set cext [sg13cmos5l::unionbox $cext [sg13cmos5l::getbox]]
 
 	# On the top metal, make labels for terminals c1 (bottom) and c2 (top)
 	set hw [expr $nw / 2]
 	box size 0.2 0.2 
-	box position $hw 0.3
-	box move s $fext
+	box position 0.3 $hw
+	box move w $fext
 	box move sw 0.1
 	label c1 c m$mmaxidx
 	port make
-	box position $hw $nh
-	box move n 0.3
-	box move n $ms
+	box position $nh $hw
+	box move e 0.3
+	box move e $ms
 	box move sw 0.1
 	label c2 c m$mmaxidx
 	port make
 
-    } elseif {$feed == "single"} {
+    } elseif {$feed == "same"} {
 	# Extend out by one metal spacing rule plus a 0.9um wide feed
 	set xpos 0
 	for {set x 0} {$x < $nf} {incr x} {
 	    set ypos 0
 	    set odd [expr {$x % 2}]
-	    box position $xpos $ypos
-	    box height $nh
-	    box width $mw
+	    box position $ypos $xpos
+	    box width $nh
+	    box height $mw
 	    set fext [expr {$ms + 0.9}]
-	    box grow s $fext
+	    box grow e $fext
 	    if {$odd} {
 		set m $mmaxidx
 		paint m$m
@@ -952,10 +978,11 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 	    }
 	    set xpos [expr {$xpos + $fpitch}]
 	}
-	box position -$ms 0
-	box height 0.9
-	box width [expr {$nw + 2 * $ms}]
-	box move s $fext
+	box position $nh -$ms
+	box width 0.9
+	box move w 0.9
+	box height [expr {$nw + 2 * $ms}]
+	box move e $fext
 	if {$mmaxidx > $mminidx} {
 	    set m [expr {$mmaxidx - 1}]
 	    paint m$m
@@ -967,9 +994,9 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 	# On the top metal, make labels for terminals c1 (bottom) and c2 (top)
 	set hw [expr {$nw / 2}]
 	box size 0.2 0.2 
-	box position $hw 0.45
-	box move s $fext
-	box move sw 0.1
+	box position $nh $hw
+	box move e 0.45
+	box move se 0.1
 	label c1 c m$mmaxidx
 	port make
 	if {$mmaxidx > $mminidx} {
@@ -983,10 +1010,10 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 	# will be wrong.
 
 	set xpos [expr {$mw / 2}]
-	set hl [expr {$l / 2}]
+	set hl [expr {$nh / 2}]
 	set ypos $hl
 	box size 0 0
-	box position $xpos $ypos
+	box position $ypos $xpos
 	for {set x 0} {$x < $nf} {incr x} {
 	    set odd [expr {$x % 2}]
 	    if {$odd} {
@@ -996,7 +1023,7 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 		label c1 c m$mminidx
 		port make 2
 	    }
-	    box move e $fpitch
+	    box move n $fpitch
 	}
     }
 
@@ -1018,15 +1045,14 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 
 	# On the bottom pwell, make a "sub!" substrate connection pin
 	box size 0 0
-	box move sw 0.05
+	box move se 0.05
 	label sub! c pwell
 	port make
     }
+    box values {*}$cext
+    paint fillblock
     property FIXED_BBOX $cext
-
-    # Convert length and width to internal units for the extraction record
-    set dl [magic::u2i $l]
-    set dw [magic::u2i $w]
+    property MASKHINTS_CMOMI $cext
 
     # Set a property on this cell so that the entire cell extracts as a
     # modeled capacitor component using the IHP device model.  Note that
@@ -1034,10 +1060,10 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
     # since the device model is a 2-terminal device.
 
     if {$value != 0} {
-	set propstr "devcap cap_cmomi 0 0 1 1 "
-	append propstr [format "%d %d mmin=%d mmax=%d feed=%s subblock=%d " \
-		$dl $dw $mminidx $mmaxidx $feedidx $subblock]
-	append propstr "c1 0 0 c2 0 0"
+	set propstr "csubckt cap_cmomi 0 0 1 1 "
+	append propstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d feed=%s subblock=%s " \
+		$w $l $mminidx $mmaxidx $feed $subblockbool]
+	append propstr "mm_ok=1 c1 0 0 c2 0 0"
 	property string device $propstr
     }
 
