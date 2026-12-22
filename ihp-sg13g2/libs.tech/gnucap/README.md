@@ -58,14 +58,14 @@ Install:
 - [Gnucap](https://codeberg.org/gnucap/gnucap)
 - [gnucap-modelgen-verilog](https://codeberg.org/gnucap/gnucap-modelgen-verilog)
 - [gnucap-models](https://codeberg.org/gnucap/gnucap-models)/ngspice46 models
-- [Ngspice](https://sourceforge.net/projects/ngspice/files/ng-spice-rework/46/)
+- [Ngspice](https://sourceforge.net/projects/ngspice/files/ng-spice-rework/47/)
 - [OpenVAF](https://openvaf.semimod.de), for the OSDI step below
 
 Tested with:
 - Gnucap: `31528ae`
 - gnucap-modelgen-verilog: `f3758f72`
 - gnucap-models: `f3ac9b1`
-- Ngspice: `ngspice-46`
+- Ngspice: `ngspice-47`
 - OpenVAF: `openvaf 23.5.0` (`openvaf-r`)
 
 To run Ngspice testbench, add the following environment variables to your  
