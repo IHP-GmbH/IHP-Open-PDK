@@ -1224,8 +1224,8 @@ def bondpadStretchedCircle(self, layer, rx, ry, grid):
         return id
 
     if rx > ry :
-        id1 = dbCreateEllipse(self, layer, Box(-rx, -ry, -rx+ry*2, ry))
-        id2 = dbCreateEllipse(self, layer, Box(rx-ry*2, -ry, rx, ry))
+        id1 = dbConvertEllipseToPolygon(self, dbCreateEllipse(self, layer, Box(-rx, -ry, -rx+ry*2, ry)), 64, grid)
+        id2 = dbConvertEllipseToPolygon(self, dbCreateEllipse(self, layer, Box(rx-ry*2, -ry, rx, ry)), 64, grid)
         id3 = dbCreateRect(self, layer, Box(ry-rx, -ry, rx-ry, ry))
         id = dbLayerOrList(layer, [id1, id2, id3])
         dbDeleteObject(id1)
@@ -1233,8 +1233,8 @@ def bondpadStretchedCircle(self, layer, rx, ry, grid):
         dbDeleteObject(id3)
         return id[0]
 
-    id1 = dbCreateEllipse(self, layer, Box(-rx, -ry, rx, -ry+rx*2))
-    id2 = dbCreateEllipse(self, layer, Box(-rx, ry-rx*2, rx, ry))
+    id1 = dbConvertEllipseToPolygon(self, dbCreateEllipse(self, layer, Box(-rx, -ry, rx, -ry+rx*2)), 64, grid)
+    id2 = dbConvertEllipseToPolygon(self, dbCreateEllipse(self, layer, Box(-rx, ry-rx*2, rx, ry)), 64, grid)
     id3 = dbCreateRect(self, layer, Box(-rx, rx-ry, rx, ry-rx))
     id = dbLayerOrList(layer, [id1, id2, id3])
     dbDeleteObject(id1)
@@ -1242,6 +1242,22 @@ def bondpadStretchedCircle(self, layer, rx, ry, grid):
     dbDeleteObject(id3)
 
     return id[0]
+
+#***********************************************************************************************************************
+# bondpadCircleRing
+#   draws the ring between two circles as one outline. The outline is cut along the horizontal line between the
+#   leftmost corners of both circles, so every corner stays on the grid.
+#***********************************************************************************************************************
+def bondpadCircleRing(self, layer, rx, ry, rxi, ryi, grid):
+    rings = list()
+    for x, y in ((rx, ry), (rxi, ryi)) :
+        id = bondpadStretchedCircle(self, layer, x, y, grid)
+        pnts = list(id.getPoints())
+        dbDeleteObject(id)
+        start = min(range(len(pnts)), key=lambda i: (tog(pnts[i].x), tog(pnts[i].y)))
+        rings.append(pnts[start:]+pnts[:start+1])
+
+    return dbCreatePolygon(self, layer, PointList(rings[0]+rings[1][::-1]))
 
 #***********************************************************************************************************************
 # geoMerge

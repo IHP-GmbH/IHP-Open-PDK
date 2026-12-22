@@ -381,14 +381,7 @@ class bondpad(DloGen):
                             id1 = dbCopyShape(id, Point(0, 0), 'R0')
                             id1.layer = Layer(pcLayer)
                         else :
-                            id1 = dbCopyShape(id, Point(0, 0), 'R0')
-                            id1.layer = Layer(pcLayer)
-                            oradx = radx-stripeWidth
-                            orady = rady-stripeWidth
-                            id2 = bondpadStretchedCircle(self, pcLayer, oradx, orady, grid)
-                            dbLayerXor(pcLayer, id1, id2)
-                            dbDeleteObject(id1)
-                            dbDeleteObject(id2)
+                            bondpadCircleRing(self, pcLayer, radx, rady, radx-stripeWidth, rady-stripeWidth, grid)
                             
                         # determine via size - SG13CMOS5L: Via1-Via3 + TopVia1
                         if metal == 1 :
