@@ -30,7 +30,6 @@ style  sg13cmos5l variants ()
  options ignore-unknown-layer-labels
 
  # May need to handle these layers---ignoring during tech file development
- ignore CAPID
  ignore PADPIN
  ignore INDBOUND
  ignore INDUCTOR
@@ -425,6 +424,13 @@ style  sg13cmos5l variants ()
  # Find SRAMID areas and mark them with SRAMID mask hints
  templayer sramarea SRAMID
  mask-hints SRAMID
+
+ # Find MOM cap areas and mark them with mask hints
+ templayer cmomiarea CMOMI
+ mask-hints CMOMI
+
+ templayer cmomfarea CMOMF
+ mask-hints CMOMF
 
  # Find CONTBAR areas (other than sealc)
  # and mark them with CONT mask hints.
@@ -1118,11 +1124,14 @@ style  sg13cmos5l variants ()
  # Diode ID mark
  calma DIODE 99 31
  # Capacitor ID
- calma CAPID 99 39
+ calma CMOMI 99 39
+ calma CMOMF 99 40
  # ESD area ID
  calma ESDID 99 30
  # SRAM area ID
  calma SRAMID 25 0
+ calma CMOMI 99 39
+ calma CMOMF 99 40
  # DIGITAL area ID
  calma DIGITALID 16 0
  calma HEATRES 52 0
