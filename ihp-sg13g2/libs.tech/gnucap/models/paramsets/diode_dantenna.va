@@ -19,7 +19,7 @@
 //******************************************************************************
 // dantenna diode paramsets
 //
-// Adapted from model declarations in ngspice/models/diode.lib
+// Adapted from model declarations in ngspice/models/diodes.lib
 //******************************************************************************
 
 (* desc = "dantenna diode paramset: area-contribution" *)
@@ -27,6 +27,7 @@ paramset darea sp_diode
     (* desc = "Area scale factor" *)
     parameter real area = 1 from (0:inf);
 
+    .level = 3;
     .area = area;
     .tnom = 27;
     .is   = 2.315E-19;
@@ -39,10 +40,11 @@ paramset darea sp_diode
     .fc   = 0.5;
     .bv   = 11.64;
     .ibv  = 3.458E-7;
-    .tcv  = 0.001;
-    .nbv  = 48.9;
+    .tlev = 1;
+    .tcv  = -0.001;
     .isr  = 7.413E-19;
     .xti  = 5.039;
+    .eg   = 1.20;
     .trs  = 0;
     .trs2 = 0;
     .tt   = 7.009E-7;
@@ -53,6 +55,7 @@ paramset dperim sp_diode
     (* desc = "Area scale factor" *)
     parameter real area = 1 from (0:inf);
 
+    .level = 3;
     .area = area;
     .tnom = 27;
     .is   = 3.851E-21;
@@ -63,10 +66,10 @@ paramset dperim sp_diode
     .xti  = 3;
     .bv   = 31.86;
     .ibv  = 6.115E-14;
-    .nbv  = 112.1;
     .cjo  = 1.821E-17;
     .m    = 0.01923;
     .vj   = 0.598;
+    .eg   = 1.20;
     .tt   = 7.009E-7;
 endparamset
 
@@ -75,6 +78,7 @@ paramset dcorner sp_diode
     (* desc = "Area scale factor" *)
     parameter real area = 1 from (0:inf);
 
+    .level = 3;
     .area = area;
     .tnom = 27;
     .is   = 6.502E-21;
@@ -85,7 +89,8 @@ paramset dcorner sp_diode
     .xti  = 3;
     .bv   = 11.64;
     .ibv  = 3.458E-7;
-    .cjo  = 0;
+    .cjo  = 5e-18;
     .m    = 0.5;
     .vj   = 0.7;
+    .eg   = 1.20;
 endparamset

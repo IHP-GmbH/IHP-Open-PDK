@@ -37,6 +37,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 #### Tools / Infrastructure
 - Regression test for `sprintf` utility function ([#1120](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1120))
 - gnucap: statistics reporting ([#998](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/998))
+- SG13G2 Gnucap: align antenna, isolbox, and ESD diode paramsets with the
+  Ngspice model cards.
 - Bug report issue template ([#1019](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1019))
 - KLayout scripts: added copyright header
 - AWS Palace: added `gds2palace` submodule
@@ -152,6 +154,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Primitive GDS: rolled back incorrect `idiode*` removal
 
 #### Simulation / Tests
+- SG13G2 and SG13CMOS5L Gnucap: select the mismatch-enabled LV NMOS model
+  unambiguously when diffusion geometry is supplied with `mm_ok=1`.
 - SG13G2 and SG13CMOS5L: repaired Xschem license headers in shared standard-cell schematics.
 - SG13G2: fixed Xschem control block syntax in the varicap testbench.
 - Xschem: `ihp-sg13cmos5l`: `xschemrc` is now the one of `ihp-sg13g2` with the PDK name changed: it lists `libs.tech/xschem` once, takes the PDK symbols from `${PDK_ROOT}/${PDK}` only, starts when `PDK_ROOT` is found by the open_pdks search, and adds the Xschem libraries of the PDK modules and, once they exist, the I/O cell views

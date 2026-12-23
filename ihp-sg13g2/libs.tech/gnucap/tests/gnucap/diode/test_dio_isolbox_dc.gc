@@ -1,6 +1,4 @@
-load mgsim
 load models/ngspice46/dio.so
-load ../../../plugins/models/idc.so
 
 spice
 
@@ -10,8 +8,10 @@ spice
 
 .verilog
 
-`include ../../../models/diode_module.va
 `include ./tb_dio_isolbox_dc.va
+
+// Damp Newton updates so Gnucap finds the correct nwell bias.
+options dampmax=0.5
 
 parameter real ib = 0.0;
 

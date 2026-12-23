@@ -24,6 +24,8 @@
  *------------------------------------------------------------------
  * ac analysis with seed sweep support
  */
+#include <cmath>
+#include <limits>
 #include "globals.h"
 #include "u_sim_data.h"
 #include "u_status.h"
@@ -32,6 +34,7 @@
 #include "e_cardlist.h"
 #include "m_random.h"
 #include "s__.h"
+// Gnucap may not export the SIM methods to independently loaded plugins.
 #include "s__init.cc"
 #include "s__out.cc"
 #include "s__solve.cc"
@@ -88,14 +91,13 @@ private:
     _seed_step_in(a._seed_step_in),
     _seed_step(a._seed_step),
     _seed_value(a._seed_value)
-  {untested();}
-  // CARD* clone()const override {return new AC(*this);}
+  {set_label("ac");}
+  CARD* clone()const override {return new AC(*this);}
 public:
   ~AC() {}
 public:
   void	do_it(CS&, CARD_LIST*)override;
   void	setup(CS&)override;
-  void	allocate()override;
   void	sweep()override;
   void	sweep_freq();
   void	first();
@@ -105,19 +107,10 @@ public:
   void	finish()override	{}
 
   void  do_op();
-  void  seed_first();
   bool  seed_next();
   void  set_seed();
 };
 /*--------------------------------------------------------------------------*/
-/*--------------------------------------------------------------------------*/
-void AC::allocate()
-{
-  assert(_sim);
-  _sim->alloc_vectors();
-  _sim->_acx.reallocate();
-  _sim->_acx.set_min_pivot(OPT::pivtol);
-}
 /*--------------------------------------------------------------------------*/
 void AC::do_it(CS& Cmd, CARD_LIST* Scope)
 {
@@ -153,10 +146,9 @@ void AC::setup(CS& Cmd)
 
   bool ploton = IO::plotset  &&  plotlist().size() > 0;
 
-  // consume optional seed sweep:
-  // ac $seed <start> <stop> [<step>] ...
-  if (Cmd.umatch("$seed {=}")) {
-    _seed_sweep = true;
+  // ac $seed <start> [<stop> [<step>]] ...
+  _seed_sweep = Cmd.umatch("$seed {=}");
+  if (_seed_sweep) {
     Cmd >> _seed_start;
 
     if (Cmd.match1("'\"({") || Cmd.is_float()) {
@@ -219,6 +211,20 @@ void AC::setup(CS& Cmd)
   Cmd.check(bWARNING, "what's this??");
 
   assert(_scope);
+  if (_seed_sweep) {
+    _seed_start.e_val(NOT_INPUT, _scope->params());
+    _seed_stop.e_val(NOT_INPUT, _scope->params());
+    _seed_step = _seed_step_in.e_val(1., _scope->params());
+    const double min_seed = std::numeric_limits<int32_t>::min();
+    const double max_seed = std::numeric_limits<int32_t>::max();
+    if (!(_seed_start >= min_seed && _seed_start <= max_seed
+	  && _seed_stop >= min_seed && _seed_stop <= max_seed)) {
+      throw Exception("AC seed range must be within the 32-bit signed integer range");
+    }
+    if (!std::isfinite(_seed_step) || _seed_step == 0.) {
+      throw Exception("AC seed step must be finite and nonzero");
+    }
+  }
   _start.e_val(0., _scope->params());
   _stop.e_val(0., _scope->params());
   _step_in.e_val(0., _scope->params());
@@ -286,7 +292,8 @@ void AC::setup(CS& Cmd)
 void AC::solve()
 {
   _sim->_acx.zero();
-  std::fill_n(_sim->_ac, _sim->_total_nodes+1, 0.);
+  // Include ground, as matrix_nodes() does on newer Gnucap versions.
+  std::fill_n(_sim->_ac, _sim->_total_nodes + 1, 0.);
 
   ::status.load.start();
   _sim->count_iterations(iTOTAL);
@@ -310,8 +317,14 @@ void AC::solve()
 void AC::do_op()
 {
   ::status.set_up.start();
-  int converged = solve_with_homotopy(OPT::DCBIAS, tNONE);
-  if (!converged) {
+  _sim->set_command_op();
+  _sim->_time0 = 0.;
+  _sim->_phase = p_INIT_DC;
+  _sim->_bypass_ok = false;
+  _sim->set_inc_mode_bad();
+  _sim->clear_limit();
+  _scope->tr_begin();
+  if (!solve_with_homotopy(OPT::DCBIAS, tNONE)) {
     error(bWARNING, "OP did not converge\n");
   }
   ::status.accept.start();
@@ -319,32 +332,31 @@ void AC::do_op()
   _scope->tr_accept();
   ::status.accept.stop();
   _sim->_has_op = _sim->_mode;
+  _sim->set_command_ac();
   ::status.set_up.stop();
 }
 /*--------------------------------------------------------------------------*/
 void AC::sweep()
 {
-  head(_start, _stop, "Freq");
-
-  // hack, where does this need to go?
+  // The bundled command_base allocates the vectors and DC matrix only.
   _sim->_acx.reallocate();
   _sim->_acx.set_min_pivot(OPT::pivtol);
+  head(_start, _stop, "Freq");
 
   try {
     if (_seed_sweep) {
-      seed_first();
-
+      _seed_value = _seed_start;
       do {
-        set_seed(); // sets OPT::rndseed, clears random_seeds, precalculates
-        _out << "#seed =" << _seed_value << '\n'; // print seed value
-        AC::do_op(); // AC needs op first
-        sweep_freq();   // run full frequency sweep for this seed
+        set_seed();
+        _out << "#seed =" << _seed_value << '\n';
+        do_op();
+        sweep_freq();
       } while (seed_next());
-
     } else {
-      sweep_freq();     // original behavior
+      sweep_freq();
     }
-  } catch (Exception& e) {untested();
+  }catch (Exception& e) {untested();
+    _sim->set_command_ac();
     error(bDANGER, e.message() + '\n');
   }
 }
@@ -385,20 +397,17 @@ bool AC::next()
     return true;
   }
 }
-}
-/*--------------------------------------------------------------------------*/
-void AC::seed_first()
-{
-  assert(_seed_sweep);
-  _seed_value = _seed_start;
-}
 /*--------------------------------------------------------------------------*/
 bool AC::seed_next()
 {
   assert(_seed_sweep);
   assert(_seed_step != 0.);
 
-  _seed_value += _seed_step;
+  double next_seed = _seed_value + _seed_step;
+  if (next_seed == _seed_value) {
+    throw Exception("AC seed step is too small to advance the sweep");
+  }
+  _seed_value = next_seed;
 
   if (_seed_step > 0.) {
     return _seed_value <= _seed_stop;
@@ -412,7 +421,7 @@ void AC::set_seed()
   assert(_seed_sweep);
   assert(_scope);
 
-  OPT::rndseed = static_cast<int>(_seed_value);
+  OPT::rndseed = static_cast<int32_t>(_seed_value);
 
   // Required so the new seed actually affects randomized values.
   random_seeds.clear();
@@ -424,7 +433,7 @@ void AC::set_seed()
 /*--------------------------------------------------------------------------*/
 static AC p1;
 static DISPATCHER<CMD>::INSTALL d1(&command_dispatcher, "ac|`ac", &p1);
-
+}
 /*--------------------------------------------------------------------------*/
 /*--------------------------------------------------------------------------*/
 // vim:ts=8:sw=2:noet:

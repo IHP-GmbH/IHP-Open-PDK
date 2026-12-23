@@ -61,8 +61,9 @@ private:
   std::string name()const override{untested(); return "sweepval";}
 
 private: // override virtual
-  bool operator==(const COMMON_COMPONENT& p) const override {
-    return dynamic_cast<SWEEPVAL const*>(&p);
+  int compare(const COMMON& p) const override {
+    assert(!has_less());
+    return !dynamic_cast<SWEEPVAL const*>(&p);
   }
   bool has_tr_eval()const override {return true;}
   bool has_ac_eval()const override {untested(); return true;}
@@ -88,56 +89,6 @@ static DISPATCHER<COMMON_COMPONENT>::INSTALL d1(&bm_dispatcher,
 namespace {
 /*--------------------------------------------------------------------------*/
 class DCOP : public SIM {
-protected: // tmp hack
-  double _temp_c;
-protected:
-  void	fix_args(int);
-  void	options(CS&, int);
-private:
-  void	sweep()override;
-  void	precalc();
-  void	sweep_recursive(int);
-  void	first(int);
-  bool	next(int);
-  void	final()override		{_scope->dc_final();}
-  void	finish()override;
-
-  explicit DCOP(const DCOP&): SIM() { untested();unreachable(); incomplete();}
-protected:
-  void set_sweepval(int i, double d){
-    ::status.set_up.start();
-    assert(_sweepval[i]);
-    std::string n = _param_name[i];
-    if(n=="$seed"){
-      OPT::rndseed = d;
-    }else if(n!=""){
-      PARAM_LIST* pl = _scope->params();
-      assert(pl);
-      pl->set(n, d);
-    }else if(_zap[i]){
-      assert(_ctrl[i]);
-      auto c=prechecked_cast<SWEEPVAL*>(_ctrl[i]);
-      assert(c);
-      c->set_value(d);
-    }else{
-    }
-    *_sweepval[i] = d;
-    if(_sweepval[i] == &_temp_c){
-      assert(_scope->params());
-      assert(_temp_c != NOT_INPUT);
-      _scope->params()->set_temperature(_temp_c + P_CELSIUS0);
-    }else{
-    }
-    ::status.set_up.stop();
-  }
-  double get_sweepval(int i) const{
-    assert(_sweepval[i]);
-    return *_sweepval[i];
-  }
-protected:
-  explicit DCOP();
-  ~DCOP() {}
-  
 protected:
   enum {DCNEST = 4};
   int _n_sweeps;
@@ -160,28 +111,85 @@ protected:
   TRACE _trace;			/* enum: show extended diagnostics */
   enum {ONE_PT, LIN_STEP, LIN_PTS, TIMES, OCTAVE, DECADE} _stepmode[DCNEST];
   bool _have_param;             /* sweep a param */
+  double _genout; // dummy.
+protected: // tmp hack
+  double _temp_c;
+protected:
+  explicit DCOP();
+  explicit DCOP(const DCOP& d);
+  ~DCOP() {}
+protected:
+  void	fix_args(int);
+  void	options(CS&, int);
+private:
+  void	sweep()override;
+  void	precalc();
+  void	sweep_recursive(int);
+  void	first(int);
+  bool	next(int);
+  void	final()override		{_scope->dc_final();}
+  void	finish()override;
+
+protected:
+  void set_sweepval(int i, double d){
+    ::status.set_up.start();
+    assert(_sweepval[i]);
+    std::string n = _param_name[i];
+    if(n=="$seed"){
+      OPT::rndseed = d;
+    }else if(n!=""){
+      PARAM_LIST* pl = _scope->params();
+      assert(pl);
+      pl->set(n, d);
+    }else if(_zap[i]){
+      assert(_ctrl[i]);
+      auto c=prechecked_cast<SWEEPVAL*>(_ctrl[i]);
+      assert(c);
+      c->set_value(d);
+    }else if(_sweepval[i] == &_genout){
+      static COMMON_COMPONENT* gen = bm_dispatcher["gen"];
+      assert(gen);
+      gen->set_param_by_name("init", "");
+      gen->set_param_by_name("init", to_string(d));
+      gen->precalc_last(nullptr);
+    }else{
+    }
+    *_sweepval[i] = d;
+    if(_sweepval[i] == &_temp_c){
+      assert(_scope->params());
+      assert(_temp_c != NOT_INPUT);
+      _scope->params()->set_temperature(_temp_c + P_CELSIUS0);
+    }else{
+    }
+    ::status.set_up.stop();
+  }
+  double get_sweepval(int i) const{
+    assert(_sweepval[i]);
+    return *_sweepval[i];
+  }
 };
 /*--------------------------------------------------------------------------*/
 class DC : public DCOP {
 public:
   explicit DC(): DCOP() {}
+  explicit DC(const DC& x): DCOP(x) {set_label("dc");}
   ~DC() {}
+  CARD* clone()const override {return new DC(*this);}
   void	do_it(CS&, CARD_LIST*)override;
 private:
   void	setup(CS&)override;
-  explicit DC(const DC&): DCOP() { untested();unreachable(); incomplete();}
 };
 /*--------------------------------------------------------------------------*/
 class OP : public DCOP {
 public:
   explicit OP(): DCOP() {}
+  explicit OP(const OP& x): DCOP(x) {set_label("op");}
   ~OP() {}
+  CARD* clone()const override {return new OP(*this);}
   void	do_it(CS&, CARD_LIST*)override;
 private:
   void	setup(CS&)override;
-  explicit OP(const OP&): DCOP() { untested();unreachable(); incomplete();}
 };
-/*--------------------------------------------------------------------------*/
 /*--------------------------------------------------------------------------*/
 void DC::do_it(CS& Cmd, CARD_LIST* Scope)
 {
@@ -228,17 +236,50 @@ DCOP::DCOP()
     _reverse[ii] = false;
     _step[ii]=0.;
     _linswp[ii]=true;
-    _sweepval[ii]=&_sim->_genout;
+    _sweepval[ii]=&_genout;
     _zap[ii] = nullptr;
     _ctrl[ii] = nullptr;
     _stepmode[ii] = ONE_PT;
     _param[ii] = NOT_VALID;
   }
   
-  //BUG// in SIM.  should be initialized there.
-  //_sim->_genout=0.;
   _out=IO::mstdout;
   //_sim->_uic=false;
+}
+/*--------------------------------------------------------------------------*/
+DCOP::DCOP(const DCOP& d)
+  :SIM(d),
+   _n_sweeps(d._n_sweeps),
+   _cont(d._cont),
+   _trace(d._trace),
+   _have_param(d._have_param)
+{
+  for (int ii = 0; ii < DCNEST; ++ii) {
+    _start[ii] =      d._start[ii];
+    _stop[ii] =       d._stop[ii];
+    _step_in[ii] =    d._step_in[ii];
+    _step[ii] =       d._step[ii];
+    _linswp[ii] =     d._linswp[ii];
+    _loop[ii] =       d._loop[ii];
+    _reverse_in[ii] = d._reverse_in[ii];
+    _reverse[ii] =    false; // d._reverse[ii];
+
+    _param[ii] = d._param[ii];
+    _sweepval[ii] = d._sweepval[ii];
+
+    if(_sweepval[ii] == &d._param[ii]) {
+      // rebase
+      _sweepval[ii] = &_param[ii];
+    }else{
+    }
+
+    _zap[ii] = d._zap[ii];;
+    assert(!_zap[ii]);
+    _ctrl[ii] = d._ctrl[ii];
+    assert(!_ctrl[ii]);
+
+    _stepmode[ii] = d._stepmode[ii];
+  }
 }
 /*--------------------------------------------------------------------------*/
 void DCOP::finish(void)
@@ -251,7 +292,7 @@ void DCOP::finish(void)
       _zap[ii]->precalc_last();
       _zap[ii] = nullptr;
       _ctrl[ii] = nullptr;
-    }else if (n != "") {
+    }else if (n != "" && n != "$seed") {
       PARAM_LIST* pl = _scope->params();
       assert(pl);
       std::string previous_value = _param_zap[ii].string();
@@ -287,7 +328,6 @@ void OP::setup(CS& Cmd)
   }
   
   _step[0] = 0.;
-  _sim->_genout = 0.;
 
   options(Cmd,0);
 
@@ -327,9 +367,11 @@ void DC::setup(CS& Cmd)
 	}
       }else if (Cmd.is_float()) {		// sweep the generator
 	_zap[_n_sweeps] = nullptr;
-      }else if(Cmd >> "$seed"){
-	  _param_name[_n_sweeps] = "$seed";
-	  _have_param = true;
+	_param_name[_n_sweeps].clear();
+      }else if (Cmd >> "$seed") {
+	_zap[_n_sweeps] = nullptr;
+	_param_name[_n_sweeps] = "$seed";
+	_have_param = true;
       }else if (Cmd.is_alpha()) {
 	std::string pname;
 
@@ -344,7 +386,7 @@ void DC::setup(CS& Cmd)
 	  // possibly not a parameter. go on
 	  Cmd.reset(here);
 	}
-      }else{ untested();
+      }else{ itested();
 	// leave as it was .. repeat Cmd with no args
       }
       
@@ -357,7 +399,6 @@ void DC::setup(CS& Cmd)
 	// leave it as it was .. repeat Cmd with no args
       }
       
-      _sim->_genout = 0.;
       options(Cmd,_n_sweeps);
     }
   }else{
@@ -379,12 +420,10 @@ void DC::setup(CS& Cmd)
       assert(_ctrl[ii]);
       _zap[ii]->attach_common(_ctrl[ii]);	// take control
       _sweepval[ii] = &_param[ii];
-    }else if (_param_name[ii] == "$seed") {
-      _sweepval[ii] = &_param[ii];
     }else if (_param_name[ii] != "") {
       _sweepval[ii] = &_param[ii];
     }else{ // generator
-      _sweepval[ii] = &_sim->_genout;			// point to value to patch
+      _sweepval[ii] = &_genout;			// point to value to patch
     }
   }
   _sim->_freq = 0;
@@ -603,6 +642,7 @@ bool DCOP::next(int Nest)
 {
   double sweepval = NOT_VALID;
   bool ok = false;
+  trace2("DCOP::next", Nest, _step[Nest]);
 
   if (_linswp[Nest]) {
     double fudge = _step[Nest] / 10.;
