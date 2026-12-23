@@ -28,13 +28,6 @@ if TABLES.include?('metalnfiller') || BEOL
 
   # Metaln:filler derivations
 
-  # Enable tiling mode for large designs
-  if en_tiles
-    # Run mode
-    setup_run_mode('tiling')
-    logger.info('Tiling mode is enabled for Metaln:filler table.')
-  end
-
   # metalfiller lists (SG13CMOS5L: M1-M4 only, no M5)
   metalfillers_lay = [metal1_filler, metal2_filler, metal3_filler, metal4_filler]
   metal_lay = [metal1_drw, metal2_drw, metal3_drw, metal4_drw]
@@ -49,8 +42,8 @@ if TABLES.include?('metalnfiller') || BEOL
     # intersection is emitted under the same rule name.
     logger.info("Executing rule M#{metalfiller_no}Fil.c")
     mfil_c_value = drc_rules['MFil_c'].to_f
-    mnfil_c_sep = metal_layer.sep(metalfiller_lay, mfil_c_value.um, euclidian)
-    mnfil_c_ovl = metal_layer.and(metalfiller_lay)
+    mnfil_c_sep = sep_to_few(metal_layer, metalfiller_lay, mfil_c_value.um)
+    mnfil_c_ovl = metalfiller_lay.and(metal_layer)
     mnfil_c_sep.output("M#{metalfiller_no}Fil.c",
                        "5.18. M#{metalfiller_no}Fil.c : Min. Metal#{metalfiller_no}:filler space to Metal#{metalfiller_no} is #{mfil_c_value} um")
     mnfil_c_ovl.output("M#{metalfiller_no}Fil.c",
@@ -67,11 +60,5 @@ if TABLES.include?('metalnfiller') || BEOL
     mnfil_a2_l.output("M#{metalfiller_no}Fil.a2",
                     "5.18. M#{metalfiller_no}Fil.a2 : Max. Metal#{metalfiller_no}:filler width is #{mfil_a2_value} um")
     mnfil_a2_l.forget
-  end
-
-  if en_tiles
-    # Run mode
-    setup_run_mode($run_mode)
-    logger.info("#{$run_mode} mode is enabled after Metaln:filler table.")
   end
 end

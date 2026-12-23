@@ -35,21 +35,14 @@ if TABLES.include?('activfiller') || FEOL
   # Using dup to avoid modifying the original nwell_drw layer
   afil_d_g = nwell_drw.dup  # nbulay_drw removed for CMOS5L
 
-  # Enable tiling mode for large designs
-  if en_tiles
-    # Run mode
-    setup_run_mode('tiling')
-    logger.info('Tiling mode is enabled for Activ:filler table.')
-  end
-
   # Rule AFil.c1: Min. Activ:filler space to Activ is 0.42 um
   # sep() only catches exterior spacing; overlap (filler inside drawing) is
   # geometrically a zero-distance violation of the same rule, so the .and()
   # intersection is emitted under the same rule name.
   logger.info('Executing rule AFil.c1')
   afil_c1_value = drc_rules['AFil_c1'].to_f
-  afil_c1_sep = activ_drw.sep(activ_filler, afil_c1_value.um, euclidian)
-  afil_c1_ovl = activ_drw.and(activ_filler)
+  afil_c1_sep = sep_to_few(activ_drw, activ_filler, afil_c1_value.um)
+  afil_c1_ovl = activ_filler.and(activ_drw)
   afil_c1_sep.output('AFil.c1', "5.6. AFil.c1 Min. Activ:filler space to Activ is #{afil_c1_value} um")
   afil_c1_ovl.output('AFil.c1', "5.6. AFil.c1 Min. Activ:filler space to Activ is #{afil_c1_value} um")
   afil_c1_sep.forget
@@ -59,7 +52,7 @@ if TABLES.include?('activfiller') || FEOL
     # Rule AFil.c: Min. Activ:filler space to Cont, GatPoly is 1.10 um
     logger.info('Executing rule AFil.c')
     afil_c_value = drc_rules['AFil_c'].to_f
-    afil_c_l = afil_c_g.sep(activ_filler, afil_c_value.um, euclidian)
+    afil_c_l = sep_to_few(afil_c_g, activ_filler, afil_c_value.um)
     afil_c_l.output('AFil.c', "5.6. AFil.c Min. Activ:filler space to Cont, GatPoly is #{afil_c_value} um")
     afil_c_g.forget
     afil_c_l.forget
@@ -68,7 +61,7 @@ if TABLES.include?('activfiller') || FEOL
     # CMOS5L: nBuLay removed (forbidden layer per Section 3.2)
     logger.info('Executing rule AFil.d')
     afil_d_value = drc_rules['AFil_d'].to_f
-    afil_d_l1 = afil_d_g.sep(activ_filler, afil_d_value.um, euclidian)
+    afil_d_l1 = sep_to_few(afil_d_g, activ_filler, afil_d_value.um)
     afil_d_l2 = nwell_drw.enclosing(activ_filler, afil_d_value.um, euclidian)
     # afil_d_l3 for nBuLay_gen_nbulay removed for CMOS5L
     afil_d_l = afil_d_l1.join(afil_d_l2)
@@ -97,11 +90,5 @@ if TABLES.include?('activfiller') || FEOL
     afil_j_l3.forget
     afil_j_l4.forget
     afil_j_l.forget
-  end
-
-  if en_tiles
-    # Run mode
-    setup_run_mode($run_mode)
-    logger.info("#{$run_mode} mode is enabled after Activ:filler table.")
   end
 end
