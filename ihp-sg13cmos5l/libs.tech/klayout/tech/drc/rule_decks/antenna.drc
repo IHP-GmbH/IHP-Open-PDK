@@ -420,20 +420,39 @@ antenna_ratios = {}
 # Start with contact -> metal1
 previous = :cont_drw
 
-layers.each do |layer, ratio_name, diode_name, var|
-  logger.info("Evaluating #{layer} ratio")
+# Each new connection makes KLayout extract all nets again. A via inside a metal shape does not change the nets of that
+# metal, so a metal and the via above it share one extraction, unless such a via connects two shapes of the metal.
+layer_groups = []
+layers.each do |entry|
+  layer, _, _, var = entry
+  if var == 'v'
+    via = eval(layer.to_s)
+    metal = eval(layer_groups.last.last[0].to_s)
+    if via.not_inside(metal).interacting(metal, 2).is_empty?
+      layer_groups.last << entry
+      next
+    end
+  end
+  layer_groups << [entry]
+end
 
-  # Connect previous layer to current
-  connect(eval(previous.to_s), eval(layer.to_s))
+layer_groups.each do |group|
+  inputs = { 'd' => diode }
+  expressions = []
 
-  # Compute ratio and store in hash
-  antenna_ratios[ratio_name] = evaluate_nets(
-    gate,
-    { var => eval(layer.to_s), 'd' => diode },
-    "put('#{ratio_name}', area(#{var}) / area); put('#{diode_name}', area(d) > 0.16 ? 1 : 0)"
-  )
+  group.each do |layer, ratio_name, diode_name, var|
+    logger.info("Evaluating #{layer} ratio")
 
-  previous = layer
+    # Connect previous layer to current
+    connect(eval(previous.to_s), eval(layer.to_s))
+
+    inputs[var] = eval(layer.to_s)
+    expressions << "put('#{ratio_name}', area(#{var}) / area); put('#{diode_name}', area(d) > 0.16 ? 1 : 0)"
+    previous = layer
+  end
+
+  # Compute ratios and store in hash
+  antenna_ratios[group.first[1]] = evaluate_nets(gate, inputs, expressions.join('; '))
 end
 
 # Create a base layer with all individual ratios and the diode flag
@@ -459,6 +478,16 @@ steps = [
   { met_name: 'TopMetal1', diode_name: "tm1_has_diode", ratio: "sum_m1_tm1", add: "tm1_ratio" }
 ].freeze
 
+# The sums are part of the select condition. Only selected gates get them as properties, for the report.
+sums = {}
+select_gates = lambda do |diode_name, has_diode, ratio, limit|
+  gates = ar_all_layers.selected_if("(value('#{diode_name}') == #{has_diode} && #{sums[ratio] || "value('#{ratio}')"} >= #{limit})")
+  unless gates.is_empty? || sums.empty?
+    gates.evaluate(sums.map { |name, sum| "put('#{name}', #{sum})" }.join('; '), {}, true)
+  end
+  gates
+end
+
 # Loop through each step
 steps.each_with_index do |step, idx|
   met_name  = step[:met_name]
@@ -468,22 +497,18 @@ steps.each_with_index do |step, idx|
   if step[:add]
     prev_ratio = steps[idx - 1][:ratio]
     logger.info("Evaluating cumulative ratio after #{met_name}")
-    ar_all_layers.evaluate(
-      "put('#{ratio}', value('#{prev_ratio}') + value('#{step[:add]}'))",
-      {},
-      true
-    )
+    sums[ratio] = "(#{sums[prev_ratio] || "value('#{prev_ratio}')"} + value('#{step[:add]}'))"
   end
 
   # Ant.b check (no diode)
   logger.info("Executing Ant.b_#{met_name}")
-  ant_b = ar_all_layers.selected_if("(value('#{diode_name}') == 0 && value('#{ratio}') >= #{ant_b_ratio})")
+  ant_b = select_gates.call(diode_name, 0, ratio, ant_b_ratio)
   ant_b.output("Ant.b_#{met_name}", "7.1 Ant.b_#{met_name}: Max. ratio of cumulative #{met_name} area to connected Gate area (without protection diode) = #{ant_b_ratio}.")
   ant_b.forget
 
   # Ant.e check (with diode)
   logger.info("Executing Ant.e_#{met_name}")
-  ant_e = ar_all_layers.selected_if("(value('#{diode_name}') == 1 && value('#{ratio}') >= #{ant_e_ratio})")
+  ant_e = select_gates.call(diode_name, 1, ratio, ant_e_ratio)
   ant_e.output("Ant.e_#{met_name}", "7.1 Ant.e_#{met_name}: Max. ratio of cumulative #{met_name} area to connected Gate area (with protection diode) = #{ant_e_ratio}.")
   ant_e.forget
 end
@@ -513,30 +538,22 @@ via_steps.each_with_index do |step, idx|
 
   if step[:first]
     logger.info("Evaluating cumulative ratio after #{via_name}")
-    ar_all_layers.evaluate(
-      "put('#{ratio}', value('#{step[:add]}'))",
-      {},
-      true
-    )
+    sums[ratio] = "value('#{step[:add]}')"
   else
     prev_ratio = via_steps[idx - 1][:ratio]
     logger.info("Evaluating cumulative ratio after #{via_name}")
-    ar_all_layers.evaluate(
-      "put('#{ratio}', value('#{prev_ratio}') + value('#{step[:add]}'))",
-      {},
-      true
-    )
+    sums[ratio] = "(#{sums[prev_ratio]} + value('#{step[:add]}'))"
   end
 
   # Ant.d check (no diode)
   logger.info("Executing Ant.d_#{via_name}")
-  ant_d = ar_all_layers.selected_if("(value('#{diode_name}') == 0 && value('#{ratio}') >= #{ant_d_ratio})")
+  ant_d = select_gates.call(diode_name, 0, ratio, ant_d_ratio)
   ant_d.output("Ant.d_#{via_name}", "7.1 Ant.d_#{via_name}: Max. ratio of cumulative #{via_name} area to connected Gate area (without protection diode) = #{ant_d_ratio}.")
   ant_d.forget
 
   # Ant.f check (with diode)
   logger.info("Executing Ant.f_#{via_name}")
-  ant_f = ar_all_layers.selected_if("(value('#{diode_name}') == 1 && value('#{ratio}') >= #{ant_f_ratio})")
+  ant_f = select_gates.call(diode_name, 1, ratio, ant_f_ratio)
   ant_f.output("Ant.f_#{via_name}", "7.1 Ant.f_#{via_name}: Max. ratio of cumulative #{via_name} area to connected Gate area (with protection diode) = #{ant_f_ratio}.")
   ant_f.forget
 end
