@@ -37,7 +37,8 @@ there. Targets act on `$(PDK)`, default `ihp-sg13g2`:
     make test-LVS-main PDK=ihp-sg13cmos5l
 
 Shared targets: `lint`, `test-DRC-main`, `test-DRC-cells`,
-`test-LVS-main`, `test-LVS-cells`, `test-LVS-switch`, `test-SRAM`. A
+`test-LVS-main`, `test-LVS-cells`, `test-LVS-switch`, `test-IO-views`,
+`test-IO-powercuts`, `test-SRAM`. A
 target a PDK does not carry prints a notice and succeeds; check the
 output, a green run may have run nothing. PDK-specific targets are in
 `Makefile.<pdk>`.
