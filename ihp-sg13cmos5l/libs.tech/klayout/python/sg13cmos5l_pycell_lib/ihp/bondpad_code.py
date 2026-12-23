@@ -174,7 +174,7 @@ class bondpad(DloGen):
         tm1ind = 4  # Index where TopVia1 is used (between Metal4 and TopMetal1)
         tm2ind = 0
 
-        stripeWidth = tog(met_over+sqrt(2)*Vn_size*0.5)
+        stripeWidth = tog(met_over+sqrt(2)*TV1_a*0.5)
                 
         pcPurpose = 'drawing'
     
@@ -363,7 +363,7 @@ class bondpad(DloGen):
                 # draw HRACT over whole bondpad
                 if padType == 'bondpad' :
                     id1 = dbCopyShape(id, Point(0, 0), 'R0')
-                    id1.layer = Layer('dfpad')
+                    id1.layer = padLay
             
                 oradx = radx-met_over_pass
                 orady = rady-met_over_pass
@@ -381,14 +381,7 @@ class bondpad(DloGen):
                             id1 = dbCopyShape(id, Point(0, 0), 'R0')
                             id1.layer = Layer(pcLayer)
                         else :
-                            id1 = dbCopyShape(id, Point(0, 0), 'R0')
-                            id1.layer = Layer(pcLayer)
-                            oradx = radx-stripeWidth
-                            orady = rady-stripeWidth
-                            id2 = bondpadStretchedCircle(self, pcLayer, oradx, orady, grid)
-                            dbLayerXor(pcLayer, id1, id2)
-                            dbDeleteObject(id1)
-                            dbDeleteObject(id2)
+                            bondpadCircleRing(self, pcLayer, radx, rady, radx-stripeWidth, rady-stripeWidth, grid)
                             
                         # determine via size - SG13CMOS5L: Via1-Via3 + TopVia1
                         if metal == 1 :
