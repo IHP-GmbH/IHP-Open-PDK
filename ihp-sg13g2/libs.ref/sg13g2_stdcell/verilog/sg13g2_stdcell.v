@@ -1698,7 +1698,7 @@ module sg13g2_ebufn_2 (Z, A, TE_B
     wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
     assign Z = power_good ? raw_Z : 1'bx;
 `else
-    buf (Z, raw_Z);
+    assign Z = raw_Z;
 `endif
 
     specify
@@ -1743,7 +1743,7 @@ module sg13g2_ebufn_4 (Z, A, TE_B
     wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
     assign Z = power_good ? raw_Z : 1'bx;
 `else
-    buf (Z, raw_Z);
+    assign Z = raw_Z;
 `endif
 
     specify
@@ -1788,7 +1788,7 @@ module sg13g2_ebufn_8 (Z, A, TE_B
     wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
     assign Z = power_good ? raw_Z : 1'bx;
 `else
-    buf (Z, raw_Z);
+    assign Z = raw_Z;
 `endif
 
     specify
@@ -1833,7 +1833,7 @@ module sg13g2_einvn_2 (Z, A, TE_B
     wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
     assign Z = power_good ? raw_Z : 1'bx;
 `else
-    buf (Z, raw_Z);
+    assign Z = raw_Z;
 `endif
 
     specify
@@ -1879,7 +1879,7 @@ module sg13g2_einvn_4 (Z, A, TE_B
     wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
     assign Z = power_good ? raw_Z : 1'bx;
 `else
-    buf (Z, raw_Z);
+    assign Z = raw_Z;
 `endif
 
     specify
@@ -1925,7 +1925,7 @@ module sg13g2_einvn_8 (Z, A, TE_B
     wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
     assign Z = power_good ? raw_Z : 1'bx;
 `else
-    buf (Z, raw_Z);
+    assign Z = raw_Z;
 `endif
 
     specify
@@ -4246,6 +4246,1684 @@ module sg13g2_xor2_1 (X, A, B
 		ifnone (B => X) = 0;
 		if ((A == 1'b1))
 			(B => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: a21oi 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_a21oi_4
+//   cell_description : 2-input AND into first input of 2-input NOR.
+//*****************************************************************
+
+module sg13g2_a21oi_4 (Y, A1, A2, B1
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+                      );
+		
+	output Y;
+	input A1, A2, B1;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1;
+
+	and (int_fwire_0, A1, A2);
+	or (int_fwire_1, int_fwire_0, B1);
+	not (raw_Y, int_fwire_1);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A1 => Y) = 0;
+		(A2 => Y) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0))
+			(B1 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b0))
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: a22o 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_a22o_1
+//   cell_description : 2-input AND into first two inputs of 2-input NOR.
+//*****************************************************************
+
+module sg13g2_a22o_1 (X, A1, A2, B1, B2
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+                      );
+		
+	output X;
+	input A1, A2, B1, B2;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_X;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1;
+
+	and (int_fwire_0, A1, A2);
+	and (int_fwire_1, B1, B2);
+	or (raw_X, int_fwire_1, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((A2 == 1'b1 && B1 == 1'b1))
+			(A1 => X) = 0;
+		ifnone (A1 => X) = 0;
+		if ((A1 == 1'b1 && B1 == 1'b1))
+			(A2 => X) = 0;
+		ifnone (A2 => X) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0))
+			(B1 => X) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => X) = 0;
+		ifnone (B1 => X) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0))
+			(B2 => X) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B2 => X) = 0;
+		ifnone (B2 => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: a22o 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_a22o_2
+//   cell_description : 2-input AND into first two inputs of 2-input NOR.
+//*****************************************************************
+
+module sg13g2_a22o_2 (X, A1, A2, B1, B2
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+                      );
+		
+	output X;
+	input A1, A2, B1, B2;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_X;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1;
+
+	and (int_fwire_0, A1, A2);
+	and (int_fwire_1, B1, B2);
+	or (raw_X, int_fwire_1, int_fwire_0);
+	
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((A2 == 1'b1 && B1 == 1'b1))
+			(A1 => X) = 0;
+		ifnone (A1 => X) = 0;
+		if ((A1 == 1'b1 && B1 == 1'b1))
+			(A2 => X) = 0;
+		ifnone (A2 => X) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0))
+			(B1 => X) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => X) = 0;
+		ifnone (B1 => X) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0))
+			(B2 => X) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B2 => X) = 0;
+		ifnone (B2 => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: a22oi 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_a22oi_2
+//   cell_description : 2-input AND into both inputs of 2-input NOR.
+//*****************************************************************
+
+module sg13g2_a22oi_2 (Y, A1, A2, B1, B2
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A1, A2, B1, B2;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1, int_fwire_2;
+
+	and (int_fwire_0, B1, B2);
+	and (int_fwire_1, A1, A2);
+	or (int_fwire_2, int_fwire_1, int_fwire_0);
+	not (raw_Y, int_fwire_2);
+        
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		if (A2 == 1'b1 && B1 == 1'b1)
+			(A1 => Y) = 0;
+		ifnone (A1 => Y) = 0;
+		if (A1 == 1'b1 && B1 == 1'b1)
+			(A2 => Y) = 0;
+		ifnone (A2 => Y) = 0;
+		if (A1 == 1'b1 && A2 == 1'b0)
+			(B1 => Y) = 0;
+		if (A1 == 1'b0 && A2 == 1'b1)
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+		if (A1 == 1'b1 && A2 == 1'b0)
+			(B2 => Y) = 0;
+		if (A1 == 1'b0 && A2 == 1'b1)
+			(B2 => Y) = 0;
+		ifnone (B2 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: a22oi 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_a22oi_4
+//   cell_description : 2-input AND into both inputs of 2-input NOR.
+//*****************************************************************
+
+module sg13g2_a22oi_4 (Y, A1, A2, B1, B2
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A1, A2, B1, B2;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1, int_fwire_2;
+
+	and (int_fwire_0, B1, B2);
+	and (int_fwire_1, A1, A2);
+	or (int_fwire_2, int_fwire_1, int_fwire_0);
+	not (raw_Y, int_fwire_2);
+        
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		if (A2 == 1'b1 && B1 == 1'b1)
+			(A1 => Y) = 0;
+		ifnone (A1 => Y) = 0;
+		if (A1 == 1'b1 && B1 == 1'b1)
+			(A2 => Y) = 0;
+		ifnone (A2 => Y) = 0;
+		if (A1 == 1'b1 && A2 == 1'b0)
+			(B1 => Y) = 0;
+		if (A1 == 1'b0 && A2 == 1'b1)
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+		if (A1 == 1'b1 && A2 == 1'b0)
+			(B2 => Y) = 0;
+		if (A1 == 1'b0 && A2 == 1'b1)
+			(B2 => Y) = 0;
+		ifnone (B2 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: a31oi 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_a31oi_2
+//   cell_description : 3-input AND into first input of 2-input NOR.
+//*****************************************************************
+
+module sg13g2_a31oi_2 (Y, A1, A2, A3, B1
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A1, A2, A3, B1;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1;
+
+	and (int_fwire_0, A1, A2, A3);
+	or (int_fwire_1, int_fwire_0, B1);
+	not (raw_Y, int_fwire_1);
+        
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A1 => Y) = 0;
+		(A2 => Y) = 0;
+		(A3 => Y) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0 && A3 == 1'b1))
+			(B1 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1 && A3 == 1'b1))
+			(B1 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b0 && A3 == 1'b1))
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: buf 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_buf_32
+//   cell_description : Buffer drive strength 2
+//*****************************************************************
+
+module sg13g2_buf_32 (X, A
+		     `ifdef USE_POWER_PINS , VDD, VSS `endif
+		    );
+		
+	output X;
+	input A;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_X;
+
+	// Function
+
+	buf (raw_X, A);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: dlygate4sd4
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_dlygate4sd4_1
+//   cell_description : Delay Cell, typical 0.7 ns
+//*****************************************************************
+
+module sg13g2_dlygate4sd4_1 (X, A
+			     `ifdef USE_POWER_PINS , VDD, VSS `endif
+			    );
+		
+	output X;
+	input A;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_X;
+
+	// Function
+
+	buf (raw_X, A);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: inv 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_inv_32
+//   cell_description : Inverter
+//*****************************************************************
+
+module sg13g2_inv_32 (Y, A
+		     `ifdef USE_POWER_PINS , VDD, VSS `endif
+		    );
+		
+	output Y;
+	input A;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	not (raw_Y, A);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: mux2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_mux2_4
+//   cell_description : Multiplexer from 2 to 1
+//*****************************************************************
+
+module sg13g2_mux2_4 (X, A0, A1, S
+		      `ifdef USE_POWER_PINS , VDD, VSS `endif
+		     );
+		
+	output X;
+	input A0, A1, S;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_X;
+
+	// Function
+
+	ihp_mux2 (raw_X, A0, A1, S);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		(A0 => X) = 0;
+		(A1 => X) = 0;
+		if (A0 == 1'b0 && A1 == 1'b1)
+			(S => X) = 0;
+		ifnone (S => X) = 0;
+		if (A0 == 1'b1 && A1 == 1'b0)
+			(S => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: mux2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_mux2_8
+//   cell_description : Multiplexer from 2 to 1
+//*****************************************************************
+
+module sg13g2_mux2_8 (X, A0, A1, S
+		      `ifdef USE_POWER_PINS , VDD, VSS `endif
+		     );
+		
+	output X;
+	input A0, A1, S;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_X;
+
+	// Function
+
+	ihp_mux2 (raw_X, A0, A1, S);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		(A0 => X) = 0;
+		(A1 => X) = 0;
+		if (A0 == 1'b0 && A1 == 1'b1)
+			(S => X) = 0;
+		ifnone (S => X) = 0;
+		if (A0 == 1'b1 && A1 == 1'b0)
+			(S => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: nand2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_nand2_4
+//   cell_description : 2-input NAND
+//*****************************************************************
+
+module sg13g2_nand2_4 (Y, A, B
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A, B;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	and (int_fwire_0, A, B);
+	not (raw_Y, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+		(B => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: nand2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_nand2_8
+//   cell_description : 2-input NAND
+//*****************************************************************
+
+module sg13g2_nand2_8 (Y, A, B
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A, B;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	and (int_fwire_0, A, B);
+	not (raw_Y, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+		(B => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: nand3 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_nand3_2
+//   cell_description : 3-input NAND
+//*****************************************************************
+
+module sg13g2_nand3_2 (Y, A, B, C
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A, B, C;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	and (int_fwire_0, A, B, C);
+	not (raw_Y, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+		(B => Y) = 0;
+		(C => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: nand3 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_nand3_4
+//   cell_description : 3-input NAND
+//*****************************************************************
+
+module sg13g2_nand3_4 (Y, A, B, C
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A, B, C;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	and (int_fwire_0, A, B, C);
+	not (raw_Y, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+		(B => Y) = 0;
+		(C => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: nand4 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_nand4_2
+//   cell_description : 4-input NAND
+//*****************************************************************
+
+module sg13g2_nand4_2 (Y, A, B, C, D
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A, B, C, D;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	and (int_fwire_0, A, B, C, D);
+	not (raw_Y, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+		(B => Y) = 0;
+		(C => Y) = 0;
+		(D => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: nor2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_nor2_4
+//   cell_description : 2-input NOR
+//*****************************************************************
+
+module sg13g2_nor2_4 (Y, A, B
+		      `ifdef USE_POWER_PINS , VDD, VSS `endif
+		     );
+		
+	output Y;
+	input A, B;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	or (int_fwire_0, A, B);
+	not (raw_Y, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+		(B => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: nor2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_nor2_8
+//   cell_description : 2-input NOR
+//*****************************************************************
+
+module sg13g2_nor2_8 (Y, A, B
+		      `ifdef USE_POWER_PINS , VDD, VSS `endif
+		     );
+		
+	output Y;
+	input A, B;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	or (int_fwire_0, A, B);
+	not (raw_Y, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+		(B => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: nor3 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_nor3_4
+//   cell_description : 3-input NOR
+//*****************************************************************
+
+module sg13g2_nor3_4 (Y, A, B, C
+		      `ifdef USE_POWER_PINS , VDD, VSS `endif
+		     );
+		
+	output Y;
+	input A, B, C;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	or (int_fwire_0, A, B, C);
+	not (raw_Y, int_fwire_0);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => Y) = 0;
+		(B => Y) = 0;
+		(C => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: o21a 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_o21a_1
+//   cell_description : 2-input OR into 2-input AND
+//*****************************************************************
+
+module sg13g2_o21a_1 (X, A1, A2, B1
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output X;
+	input A1, A2, B1;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	or (int_fwire_0, A1, A2);
+	and (raw_X, int_fwire_0, B1);
+	
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((B1 == 1'b1))
+			(A1 => X) = 0;
+		ifnone (A1 => X) = 0;
+		if ((B1 == 1'b1))
+			(A2 => X) = 0;
+		ifnone (A2 => X) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0))
+			(B1 => X) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => X) = 0;
+		ifnone (B1 => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: o21a 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_o21a_2
+//   cell_description : 2-input OR into 2-input AND
+//*****************************************************************
+
+module sg13g2_o21a_2 (X, A1, A2, B1
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output X;
+	input A1, A2, B1;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	or (int_fwire_0, A1, A2);
+	and (raw_X, int_fwire_0, B1);
+	
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((B1 == 1'b1))
+			(A1 => X) = 0;
+		ifnone (A1 => X) = 0;
+		if ((B1 == 1'b1))
+			(A2 => X) = 0;
+		ifnone (A2 => X) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0))
+			(B1 => X) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => X) = 0;
+		ifnone (B1 => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: o21ai 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_o21ai_2
+//   cell_description : 2-input OR into 2-input NAND
+//*****************************************************************
+
+module sg13g2_o21ai_2 (Y, A1, A2, B1
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A1, A2, B1;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1;
+
+	or (int_fwire_0, A1, A2);
+	and (int_fwire_1, int_fwire_0, B1);
+	not (raw_Y, int_fwire_1);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A1 => Y) = 0;
+		(A2 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: o21ai 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_o21ai_4
+//   cell_description : 2-input OR into 2-input NAND
+//*****************************************************************
+
+module sg13g2_o21ai_4 (Y, A1, A2, B1
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A1, A2, B1;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1;
+
+	or (int_fwire_0, A1, A2);
+	and (int_fwire_1, int_fwire_0, B1);
+	not (raw_Y, int_fwire_1);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A1 => Y) = 0;
+		(A2 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: o22ai 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_o22ai_1
+//   cell_description : 2-input OR into two inputs 2-input NAND
+//*****************************************************************
+
+module sg13g2_o22ai_1 (Y, A1, A2, B1, B2
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A1, A2, B1, B2;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1, int_fwire_2;
+
+	or (int_fwire_0, A1, A2);
+	or (int_fwire_1, B1, B2);
+	and (int_fwire_2, int_fwire_1, int_fwire_0);
+	not (raw_Y, int_fwire_2);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((B1 == 1'b0 && B2 == 1'b1))
+			(A1 => Y) = 0;
+		ifnone (A1 => Y) = 0;
+		if ((B1 == 1'b0 && B2 == 1'b1))
+			(A2 => Y) = 0;
+		ifnone (A2 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B2 => Y) = 0;
+		ifnone (B2 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: o22ai 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_o22ai_2
+//   cell_description : 2-input OR into two inputs 2-input NAND
+//*****************************************************************
+
+module sg13g2_o22ai_2 (Y, A1, A2, B1, B2
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A1, A2, B1, B2;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1, int_fwire_2;
+
+	or (int_fwire_0, A1, A2);
+	or (int_fwire_1, B1, B2);
+	and (int_fwire_2, int_fwire_1, int_fwire_0);
+	not (raw_Y, int_fwire_2);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((B1 == 1'b0 && B2 == 1'b1))
+			(A1 => Y) = 0;
+		ifnone (A1 => Y) = 0;
+		if ((B1 == 1'b0 && B2 == 1'b1))
+			(A2 => Y) = 0;
+		ifnone (A2 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+		if ((A1 == 1'b0 && A2 == 1'b1))
+			(B2 => Y) = 0;
+		ifnone (B2 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: o31ai 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_o31ai_2
+//   cell_description : 3-input OR into first inputs 2-input NAND
+//*****************************************************************
+
+module sg13g2_o31ai_2 (Y, A1, A2, A3, B1
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A1, A2, A3, B1;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0, int_fwire_1;
+
+	or (int_fwire_0, A1, A2, A3);
+	and (int_fwire_1, int_fwire_0, B1);
+	not (raw_Y, int_fwire_1);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		(A1 => Y) = 0;
+		(A2 => Y) = 0;
+		(A3 => Y) = 0;
+		if ((A2 == 1'b1 && A3 == 1'b0))
+			(B1 => Y) = 0;
+		if ((A1 == 1'b1 && A2 == 1'b0 && A3 == 1'b0))
+			(B1 => Y) = 0;
+		ifnone (B1 => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: xnor2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_xnor2_2
+//   cell_description : 2-input XNOR
+//*****************************************************************
+
+module sg13g2_xnor2_2 (Y, A, B
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A, B;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	xor (int_fwire_0, A, B);
+	not (raw_Y, int_fwire_0);
+        
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((B == 1'b1))
+			(A => Y) = 0;
+		ifnone (A => Y) = 0;
+		if ((B == 1'b0))
+			(A => Y) = 0;
+		if ((A == 1'b1))
+			(B => Y) = 0;
+		ifnone (B => Y) = 0;
+		if ((A == 1'b0))
+			(B => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: xnor2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_xnor2_4
+//   cell_description : 2-input XNOR
+//*****************************************************************
+
+module sg13g2_xnor2_4 (Y, A, B
+		       `ifdef USE_POWER_PINS , VDD, VSS `endif
+		      );
+		
+	output Y;
+	input A, B;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_Y;
+
+	// Function
+
+	wire int_fwire_0;
+
+	xor (int_fwire_0, A, B);
+	not (raw_Y, int_fwire_0);
+        
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign Y = power_good ? raw_Y : 1'bx;
+`else
+    buf (Y, raw_Y);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((B == 1'b1))
+			(A => Y) = 0;
+		ifnone (A => Y) = 0;
+		if ((B == 1'b0))
+			(A => Y) = 0;
+		if ((A == 1'b1))
+			(B => Y) = 0;
+		ifnone (B => Y) = 0;
+		if ((A == 1'b0))
+			(B => Y) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: xor2 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_xor2_2
+//   cell_description : 2-input XOR
+//*****************************************************************
+
+module sg13g2_xor2_2 (X, A, B
+		      `ifdef USE_POWER_PINS , VDD, VSS `endif
+		     );
+		
+	output X;
+	input A, B;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_X;
+
+	// Function
+
+	xor (raw_X, A, B);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign X = power_good ? raw_X : 1'bx;
+`else
+    buf (X, raw_X);
+`endif
+
+  // Timing
+
+
+	specify
+		if ((B == 1'b0))
+			(A => X) = 0;
+		ifnone (A => X) = 0;
+		if ((B == 1'b1))
+			(A => X) = 0;
+		if ((A == 1'b0))
+			(B => X) = 0;
+		ifnone (B => X) = 0;
+		if ((A == 1'b1))
+			(B => X) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+// type: hadd 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_hadd_1
+//   cell_description : Half-adder
+//*****************************************************************
+
+module sg13g2_hadd_1 (COUT, SUM, A, B
+		      `ifdef USE_POWER_PINS , VDD, VSS `endif
+		     );
+		
+	output COUT, SUM;
+	input A, B;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_COUT;
+    wire raw_SUM;
+
+	// Function
+
+	and (raw_COUT, A, B);
+	xor (raw_SUM, A, B);
+
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign COUT = power_good ? raw_COUT : 1'bx;
+    assign SUM = power_good ? raw_SUM : 1'bx;
+`else
+    buf (COUT, raw_COUT);
+    buf (SUM, raw_SUM);
+`endif
+
+  // Timing
+
+
+	specify
+		(A => COUT) = 0;
+		(B => COUT) = 0;
+		if ((B == 1'b0))
+			(A => SUM) = 0;
+		ifnone (A => SUM) = 0;
+		if ((B == 1'b1))
+			(A => SUM) = 0;
+		if ((A == 1'b0))
+			(B => SUM) = 0;
+		ifnone (B => SUM) = 0;
+		if ((A == 1'b1))
+			(B => SUM) = 0;
+	endspecify
+
+endmodule
+`endcelldefine
+
+
+// type: fadd 
+`timescale 1ns/10ps
+`celldefine
+//*****************************************************************
+//   technology       : SG13G2
+//   module name      : sg13g2_fadd_1
+//   cell_description : Full-adder
+//*****************************************************************
+
+module sg13g2_fadd_1 (COUT, SUM, A, B, CI
+		      `ifdef USE_POWER_PINS , VDD, VSS `endif
+		     );
+		
+	output COUT, SUM;
+	input A, B, CI;
+	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
+
+    wire int_fwire_0, int_fwire_1, int_fwire_2;
+    
+    // Explicit declarations before primitive instantiations (avoid implicit nets).
+    wire raw_COUT;
+    wire raw_SUM;
+
+	// Function
+        and (int_fwire_0, A, B);
+	and (int_fwire_1, A, CI);
+	and (int_fwire_2, B, CI);
+	or (raw_COUT, int_fwire_2, int_fwire_1, int_fwire_0);
+	xor (raw_SUM, A, B, CI);
+        
+    // Power-aware functional output gating (enabled only with USE_POWER_PINS).
+`ifdef USE_POWER_PINS
+    wire power_good = (VDD === 1'b1) && (VSS === 1'b0);
+    assign COUT = power_good ? raw_COUT : 1'bx;
+    assign SUM = power_good ? raw_SUM : 1'bx;
+`else
+    buf (COUT, raw_COUT);
+    buf (SUM, raw_SUM);
+`endif
+
+  // Timing
+
+
+	specify
+		if (B == 1'b1 && CI == 1'b0)
+			(A => COUT) = 0;
+		if (B == 1'b0 && CI == 1'b1)
+			(A => COUT) = 0;
+		ifnone (A => COUT) = 0;
+		if (A == 1'b1 && CI == 1'b0)
+			(B => COUT) = 0;
+		if (A == 1'b0 && CI == 1'b1)
+			(B => COUT) = 0;
+		ifnone (B => COUT) = 0;
+		if (A == 1'b1 && B == 1'b0)
+			(CI => COUT) = 0;
+		if (A == 1'b0 && B == 1'b1)
+			(CI => COUT) = 0;
+		ifnone (CI => COUT) = 0;
+		if (((B == 1'b0 && CI == 1'b0) || (B == 1'b1 && CI == 1'b1)))
+			(A => SUM) = 0;
+		ifnone (A => SUM) = 0;
+		if (((B == 1'b0 && CI == 1'b1) || (B == 1'b1 && CI == 1'b0)))
+			(A => SUM) = 0;
+		if (((A == 1'b0 && CI == 1'b0) || (A == 1'b1 && CI == 1'b1)))
+			(B => SUM) = 0;
+		ifnone (B => SUM) = 0;
+		if (((A == 1'b0 && CI == 1'b1) || (A == 1'b1 && CI == 1'b0)))
+			(B => SUM) = 0;
+		if (((A == 1'b0 && B == 1'b0) || (A == 1'b1 && B == 1'b1)))
+			(CI => SUM) = 0;
+		ifnone (CI => SUM) = 0;
+		if (((A == 1'b0 && B == 1'b1) || (A == 1'b1 && B == 1'b0)))
+			(CI => SUM) = 0;
 	endspecify
 
 endmodule
