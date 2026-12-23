@@ -814,7 +814,10 @@ def draw_polygons(polygon_data, cell, lay_num, lay_dt, path_width):
 
 def check_golden_marker_coverage(golden_layout, rule_data_type_map: list):
     """
-    Warns when a golden fixture was generated against a different rule set.
+    Checks a golden fixture against the rules that violated in this run. Markers
+    that no rule of this run reads raise an error: a rule has stopped reporting,
+    or the fixture is out of date. Any other mismatch is a warning, since it
+    already shows up as a failing rule.
 
     A rule is identified by its position in the marker datatype, and that
     position is assigned by first appearance among the rules that actually
@@ -864,15 +867,18 @@ def check_golden_marker_coverage(golden_layout, rule_data_type_map: list):
             f"datatypes {missing} are read but absent from the fixture, so every violation of the rule in "
             "each of those positions lands in viol_not_golden whether or not it is a real failure"
         )
-    logging.warning(
+    message = (
         f"{Path(golden_layout).name} carries markers on layer {GOLDEN_LAY_NUM} for datatypes "
         f"{sorted(golden_dts)}, while this run produced {len(rule_data_type_map)} violating rules "
         f"({', '.join(rule_data_type_map)}) and reads datatypes {sorted(expected)}: "
         f"{'; '.join(detail)}. A rule is identified only by its position, so this check "
         "cannot see a fixture whose rules were reordered or substituted without changing the count, and "
-        "a matching count is not on its own evidence that the pairing is right. Regenerate the fixture "
-        "with gen_golden.py."
+        "a matching count is not on its own evidence that the pairing is right. If the deck is right, "
+        "regenerate the fixture with gen_golden.py."
     )
+    if unread:
+        raise RuntimeError(message)
+    logging.warning(message)
 
 
 def convert_results_db_to_gds(
@@ -1208,7 +1214,13 @@ def run_regression(drc_dir: Path, output_path: Path, target_table: str, cpu_coun
 
     logging.info("# Failing test cases: \n" + str(failing_results))
 
-    if len(failing_results) > 0:
+    # A testcase that did not complete has no rule results, so its rules only show
+    # up as "Rule Not Tested" above, which passes.
+    not_completed = tc_df[tc_df["run_status"] != "completed"]
+    for _, row in not_completed.iterrows():
+        logging.error(f"# Testcase {row['test_path']} did not complete: {row['run_status']}")
+
+    if len(failing_results) > 0 or len(not_completed) > 0:
         logging.error("# Some test cases failed .....")
         return False
     else:
