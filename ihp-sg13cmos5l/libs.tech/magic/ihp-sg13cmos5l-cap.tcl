@@ -1086,4 +1086,167 @@ proc sg13cmos5l::cap_cmomi_draw {parameters} {
     return [sg13cmos5l::cap_cmomi_device $drawdict]
 }
 
+#----------------------------------------------------------------
+# Extraction methods (magic version 8.3.720 and up;  for earlier
+# versions, the "property device" method works)
+#----------------------------------------------------------------
+
+proc sg13cmos5l::cap_cmomf_extract {parameters} {
+    # Set a local variable for each parameter (e.g., $l, $w, etc.)
+    foreach key [dict keys $parameters] {
+        set $key [dict get $parameters $key]
+    }
+
+    set metallist {metal1 metal2 metal3 metal4}
+    set mminidx [lsearch $metallist $mmin]
+    set mmaxidx [lsearch $metallist $mmax]
+
+    set extstr "csubckt cap_cmomf 0 0 1 1 "
+    append extstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d subblock=%d " \
+		$w $l $mminidx $mmaxidx $subblock]
+    append extstr "mm_ok=1 c1 0 0 c2 0 0"
+
+    # Return the line to add to the .ext file when extracting
+    return $extstr
+}
+
+proc sg13cmos5l::cap_cmomi_extract {parameters} {
+    # Set a local variable for each parameter (e.g., $l, $w, etc.)
+    foreach key [dict keys $parameters] {
+        set $key [dict get $parameters $key]
+    }
+
+    set metallist {metal1 metal2 metal3 metal4}
+    set mminidx [lsearch $metallist $mmin]
+    set mmaxidx [lsearch $metallist $mmax]
+
+    set extstr "csubckt cap_cmomi 0 0 1 1 "
+    append extstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d subblock=%d feed=%s " \
+		$w $l $mminidx $mmaxidx $subblock $feed]
+    append extstr "mm_ok=1 c1 0 0 c2 0 0"
+
+    # Return the line to add to the .ext file when extracting
+    return $extstr
+}
+
 #-----------------------------------------------------------------------
+# Additional support for klayout cap_momi and cap_momf pcells.
+# Only the "_extract" and "_import" procedures are required to get
+# correct extraction from KLayout pcells.  Additional support can be
+# provided by adding the other gencell routines.  The _extract
+# procedure works only with magic version 8.3.720 or later.
+#-----------------------------------------------------------------------
+
+proc SG13_dev::cap_cmomi_import {parameters} {
+    # Set a local variable for each parameter (e.g., $l, $w, etc.)
+    foreach key [dict keys $parameters] {
+        set $key [dict get $parameters $key]
+    }
+    set curunits [units]
+    units microns 
+
+    select top cell
+    set h [box height]
+    set hh [expr {$h / 2}]
+    set w [box width]
+    set hw [expr {$w / 2}]
+
+    # The KLayout pcell has no pin labels, so add them.
+    if {$feed == "double"} {
+	box size 0.1 0.1
+	box position -$hw 0
+	box move e 0.3
+	label c1 c m$mmax
+	port make
+	box position $hw 0
+	box move w 0.3
+	label c2 c m$mmax
+	port make
+    } elseif {$feed == "same"} {
+	box size 0.1 0.1
+	box position -$hw 0
+	box move e 0.3
+	label c1 c m$mmax
+	port make
+	label c2 c m[expr {$mmax - 1}] 
+	port make
+    } else {
+	# This one is inherently problematic because the layout has as many
+	# nets as there are fingers, while the model only takes two pins.
+	# Potentially could recompute the finger pitch and place labels on
+	# each finger.
+	box size 0.05 0.05
+	box position 0 -$hh
+	box move n 0.1
+	label c1 c m$mmax
+	port make
+	box position 0 $hh
+	box move s 0.3
+	label c2 c m$mmax
+	port make
+    }
+    units {*}$curunits
+}
+
+proc SG13_dev::cap_cmomi_extract {parameters} {
+    # Set a local variable for each parameter (e.g., $l, $w, etc.)
+    foreach key [dict keys $parameters] {
+        set $key [dict get $parameters $key]
+    }
+
+    # The "subblock" parameter is defined true/false but the model uses 1/0
+    set subblocklist {false true}
+    set subblockint [lsearch $subblocklist $subblock]
+
+    set extstr "csubckt cap_cmomi 0 0 1 1 "
+    append extstr [format "w=%s l=%s mmin=%s mmax=%s subblock=%d feed=%s " \
+		$w $l $mmin $mmax $subblockint $feed]
+    append extstr "mm_ok=1 c1 0 0 c2 0 0"
+
+    # Return the line to add to the .ext file when extracting
+    return $extstr
+}
+
+proc SG13_dev::cap_cmomf_import {parameters} {
+    # Set a local variable for each parameter (e.g., $l, $w, etc.)
+    foreach key [dict keys $parameters] {
+        set $key [dict get $parameters $key]
+    }
+    set curunits [units]
+    units microns 
+
+    select top cell
+    set h [box height]
+    set hh [expr {$h / 2}]
+    set w [box width]
+    set hw [expr {$w / 2}]
+
+    # The KLayout pcell has no pin labels.  Get the net names of the two 
+    # cap sides.
+    box size 0.05 0.05
+    box position -$hw $hh
+    box move e 0.1
+    label c1 c m$mmax
+    port make
+    box position 0 $hh
+    box move s 0.1
+    label c2 c m$mmax
+    port make
+
+    units {*}$curunits
+}
+
+proc SG13_dev::cap_cmomf_extract {parameters} {
+    # Set a local variable for each parameter (e.g., $l, $w, etc.)
+    foreach key [dict keys $parameters] {
+        set $key [dict get $parameters $key]
+    }
+
+    set extstr "csubckt cap_cmomf 0 0 1 1 "
+    append extstr [format "w=%s l=%s mmin=%s mmax=%s subblock=%d " \
+		$w $l $mmin $mmax $subblock]
+    append extstr "mm_ok=1 c1 0 0 c2 0 0"
+
+    # Return the line to add to the .ext file when extracting
+    return $extstr
+}

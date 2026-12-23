@@ -145,6 +145,9 @@ namespace eval sg13cmos5l {
     dict set ruleset res_diff_spacing 0.18      ;# resistor to guard ring
 }
 
+# KLayout compatibility---KLayout pcells use library name SG13_dev
+namespace eval SG13_dev {}
+
 #-----------------------------------------------------
 # magic::addtechmenu
 #-----------------------------------------------------
