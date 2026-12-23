@@ -49,6 +49,152 @@ proc CbTapCalc {calc r l w cell} {
     return $result
 }
 
+proc CbBoundsedParamMessage {param limit value} {
+
+    CbMessage "$param set to its eff. $limit. value $value"
+}
+
+#******************************************************************************************************
+
+proc CbTapEffectiveBounds {cell calc param r w l A minR maxR minW maxW minL maxL} {
+
+    set r [expr {[Less $r $minR 1] ? $minR : $r}]
+    set r [expr {[Greater $r $maxR 1] ? $maxR : $r}]
+    set w [expr {[Less $w $minW 1u] ? $minW : $w}]
+    set w [expr {[Greater $w $maxW 1u] ? $maxW : $w}]
+    set l [expr {[Less $l $minL 1u] ? $minL : $l}]
+    set l [expr {[Greater $l $maxL 1u] ? $maxL : $l}]
+
+    switch $calc {
+
+        "w,A" {
+            switch $param {
+                "R" {
+                    set effMinR [CbTapCalc R 0.0 $l $maxW $cell]
+                    set effMaxR [CbTapCalc R 0.0 $l $minW $cell]
+
+                    if {[Less $r $effMinR 0]} {
+                        set r $effMinR
+                        CbMessage "r set to its eff. min. value $effMinR"
+                    }
+                    if {[Greater $r $effMaxR 0]} {
+                        set r $effMaxR
+                        CbMessage "r set to its eff. max. value $effMaxR"
+                    }
+                }
+                "l" {
+                    set effMinL [CbTapCalc l $r 0.0 $maxW $cell]
+                    set effMaxL [CbTapCalc l $r 0.0 $minW $cell]
+
+                    set effMinL [expr {$effMinL < $minL ? $minL : $effMinL}]
+                    set effMaxL [expr {$effMaxL > $maxL ? $maxL : $effMaxL}]
+
+                    if {[Less $l $effMinL 0]} {
+                        set l $effMinL
+                        CbMessage "l set to its eff. min. value $effMinL"
+                    }
+                    if {[Greater $l $effMaxL 0]} {
+                        set l $effMaxL
+                        CbMessage "l set to its eff. max. value $effMaxL"
+                    }
+                }
+            }
+        }
+
+        "l,A" {
+            switch $param {
+                "R" {
+                    set effMinR [CbTapCalc R 0.0 $maxL $w $cell]
+                    set effMaxR [CbTapCalc R 0.0 $minL $w $cell]
+
+                    if {[Less $r $effMinR 0]} {
+                        set r $effMinR
+                        CbBoundsedParamMessage r min $effMinR
+                    }
+                    if {[Greater $r $effMaxR 0]} {
+                        set r $effMaxR
+                        CbBoundsedParamMessage r max $effMaxR
+                    }
+                }
+                "w" {
+                    set effMinW [CbTapCalc w $r $maxL 0.0 $cell]
+                    set effMaxW [CbTapCalc w $r $minL 0.0 $cell]
+
+                    set effMinW [expr {$effMinW < $minW ? $minW : $effMinW}]
+                    set effMaxW [expr {$effMaxW > $maxW ? $maxW : $effMaxW}]
+
+                    if {[Less $w $effMinW 0]} {
+                        set w $effMinW
+                        CbBoundsedParamMessage w min $effMinW
+                    }
+                    if {[Greater $w $effMaxW 0]} {
+                        set w $effMaxW
+                        CbBoundsedParamMessage w max $effMaxW
+                    }
+                }
+            }
+        }
+
+        "w,l,A" {
+            switch $param {
+                "R" {
+                    set effMinR [CbTapCalc R 0.0 $maxL $maxW $cell]
+                    set effMaxR [CbTapCalc R 0.0 $minL $minW $cell]
+
+                    if {[Less $r $effMinR 0]} {
+                        set r $effMinR
+                        CbBoundsedParamMessage r min $effMinR
+                    }
+                    if {[Greater $r $effMaxR 0]} {
+                        set r $effMaxR
+                        CbBoundsedParamMessage r max $effMaxR
+                    }
+                }
+            }
+        }
+
+        "w,R" {
+            switch $param {
+                "A" {
+                    set minA [expr $minW * $l]
+                    set maxA [expr $maxW * $l]
+
+                    if {$A < $minA} {
+                        CbBoundsedParamMessage A min $minA
+                        set A $minA
+                    }
+
+                    if {$A > $maxA} {
+                        CbBoundsedParamMessage A max $maxA
+                        set A $maxA
+                    }
+                }
+            }
+        }
+
+        "l,R" {
+            switch $param {
+                "A" {
+                    set minA [expr $minL * $w]
+                    set maxA [expr $maxL * $w]
+
+                    if {$A < $minA} {
+                        CbBoundsedParamMessage A min $minA
+                        set A $minA
+                    }
+
+                    if {$A > $maxA} {
+                        CbBoundsedParamMessage A max $maxA
+                        set A $maxA
+                    }
+                }
+            }
+        }
+    }
+
+    return [list $r $w $l $A]
+}
+
 #******************************************************************************************************
 # Tap callback function
 proc CbTap {param} {
@@ -142,12 +288,6 @@ proc CbTap {param} {
         set Perim [Stof $Perim]
     }
 
-    set wold $w
-    set lold $l
-    set rold $r
-    set Aold $A
-    set Pold $Perim
-
     ## check the entered parameters
     switch $param {
         w {
@@ -159,8 +299,8 @@ proc CbTap {param} {
             if {[Greater $w $maxW 1u]} {
                 CbMessage "w set to its max. value $maxW"
                 set w $maxW
-                iPDK_setParamValue w [Ftos $w 3] $cellId
             }
+            iPDK_setParamValue w [Ftos $w 3] $cellId
         }  ;# 'w
         l {
             set l [CbRoundm $l $SG13_GRID]
@@ -171,19 +311,19 @@ proc CbTap {param} {
             if {[Greater $l $maxL 1u]} {
                 CbMessage "l set to its max. value $maxL"
                 set l $maxL
-                iPDK_setParamValue l [Ftos $l 3] $cellId
             }
+            iPDK_setParamValue l [Ftos $l 3] $cellId
         }  ;# l
         R {
-            if {[Less $r $minR 1]} {
+            if {[Less $r $minR 1] || $r == 0} {
                 CbMessage "r set to its min. value $minR"
                 set r $minR
             }
             if {[Greater $r $maxR 1]} {
                 CbMessage "r set to its max. value $maxR"
                 set r $maxR
-                iPDK_setParamValue R [Ftos $r 3] $cellId
             }
+            iPDK_setParamValue R [Ftos $r 3] $cellId
         }  ;# R
         A {
             if {[Less $A $minA 1p]} {
@@ -193,8 +333,8 @@ proc CbTap {param} {
             if {[Greater $A $maxA 1p]} {
                 CbMessage "A set to its max. value $maxA"
                 set A $maxA
-                iPDK_setParamValue A [Ftos $A 3] $cellId
             }
+            iPDK_setParamValue A [Ftos $A 3] $cellId
         }  ;# A
     }  ;#  switch
 
@@ -202,58 +342,23 @@ proc CbTap {param} {
     set calc [iPDK_getParamValue Calculate $cellId]
     switch $calc {
         "R,A" {
-            if {[Less $l $minL 1u]} {
-                set l $minL
-            }
-            if {[Greater $l $maxL 1u]} {
-                set l $maxL
-            }
-            if {[Less $w $minW 1u]} {
-                set w $minW
-            }
-            if {[Greater $w $maxW 1u]} {
-                set w $maxW
-            }
+            lassign [CbTapEffectiveBounds $cell $calc $param $r $w $l $A $minR $maxR $minW $maxW $minL $maxL] r w l A
         }  ;# "R"
         "w,A" {
-            if {[Less $r $minR 1]} {
-                set r $minR
-            }
-            if {[Greater $r $maxR 1]} {
-                set r $maxR
-            }
-            if {[Less $l $minL 1u]} {
-                set l $minL
-            }
-            if {[Greater $l $maxL 1u]} {
-                set l $maxL
-            }
+            lassign [CbTapEffectiveBounds $cell $calc $param $r $w $l $A $minR $maxR $minW $maxW $minL $maxL] r w l A
+
             set w [CbTapCalc w $r $l 0.0 $cell]
             set w [CbRoundm $w $SG13_GRID]
         }  ;# "w"
         "l,A" {
-            if {[Less $r $minR 1]} {
-                set r $minR
-            }
-            if {[Greater $r $maxR 1]} {
-                set r $maxR
-            }
-            if {[Less $w $minW 1u]} {
-                set w $minW
-            }
-            if {[Greater $w $maxW 1u]} {
-                set w $maxW
-            }
+            lassign [CbTapEffectiveBounds $cell $calc $param $r $w $l $A $minR $maxR $minW $maxW $minL $maxL] r w l A
+
             set l [CbTapCalc l $r 0.0 $w $cell]
             set l [CbRoundm $l $SG13_GRID]
         }  ;# "l"
         "w,l,A" {
-            if {[Less $r $minR 1]} {
-                set r $minR
-            }
-            if {[Greater $r $maxR 1]} {
-                set r $maxR
-            }
+            lassign [CbTapEffectiveBounds $cell $calc $param $r $w $l $A $minR $maxR $minW $maxW $minL $maxL] r w l A
+
             set w [CbTapCalc wl $r 0.0 0.0 $cell]
             set w [CbRoundm $w $SG13_GRID]
             set l $w
@@ -264,41 +369,18 @@ proc CbTap {param} {
             set l $w
         }   ;# "w,l,R"
         "w,R" {
+            lassign [CbTapEffectiveBounds $cell $calc $param $r $w $l $A $minR $maxR $minW $maxW $minL $maxL] r w l A
+
             set w [CbRoundm [expr $A/$l] $SG13_GRID]
-            if {$w > $maxW} {
-                set w $maxW
-                if {$param == A} {
-                    set l [CbRoundm [expr $A/$w] $SG13_GRID]
-                    CbMessage "l >= ${l} required for given area"
-                    return 0
-                }
-            }
-            if {$w < $minW} {
-                set w $minW
-                if {$param == A} {
-                    set l [CbRoundm [expr $A/$w] $SG13_GRID]
-                }
-                if {$param == A} {
-                    set l [CbRoundm [expr $A/$w] $SG13_GRID]
-                    CbMessage "l <= ${l} required for given area"
-                    return 0
-                }
-            }
+            set w [expr {$w < $minW ? $minW : $w}]
+            set w [expr {$w > $maxW ? $maxW : $w}]
         }  ;# "w,R"
         "l,R" {
+            lassign [CbTapEffectiveBounds $cell $calc $param $r $w $l $A $minR $maxR $minW $maxW $minL $maxL] r w l A
+
             set l [CbRoundm [expr $A/$w] $SG13_GRID]
-            if {$l > $maxL} {
-                set l $maxL
-                if {$param == A} {
-                    set w [CbRoundm [expr $A/$l] $SG13_GRID]
-                }
-            }
-            if {$l < $minL} {
-                set l $minL
-                if {$param == A} {
-                    set w [CbRoundm [expr $A/$l] $SG13_GRID]
-                }
-            }
+            set l [expr {$l < $minL ? $minL : $l}]
+            set l [expr {$l > $maxL ? $maxL : $l}]
         }  ;# "l,R"
     }  ;# switch
 
