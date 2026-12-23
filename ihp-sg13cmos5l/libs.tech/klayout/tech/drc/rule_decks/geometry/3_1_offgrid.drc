@@ -33,9 +33,11 @@ if !PRECHECK_DRC && (TABLES.include?('offgrid') || (TABLES.include?('main') && O
     def offgrid_check(layer_polys, base_name, grid = GRID)
         return if layer_polys.nil?
 
-        layer_polys_wo_circles = layer_polys.not(get_circle(layer_polys))
+        # The circle search is slow, so run it only if there are errors it could remove
+        offgrid = layer_polys.ongrid(grid)
+        offgrid = layer_polys.not(get_circle(layer_polys)).ongrid(grid) unless offgrid.is_empty?
 
-        layer_polys_wo_circles.ongrid(grid).output(
+        offgrid.output(
         "#{base_name}_Offgrid",
         "3.1 #{base_name}_Offgrid: #{base_name} layer is Offgrid (All features are on a drawing grid of 5 nm)"
         )

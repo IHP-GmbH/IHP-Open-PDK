@@ -195,8 +195,11 @@ if !PRECHECK_DRC && (TABLES.include?('angle') || (TABLES.include?('main') && ANG
     def acute_angle_check(layer_polys, base_name, acute_limit_deg, circle_cache)
         return if layer_polys.nil?
 
-        non_circular = non_circular_polys(layer_polys, circle_cache)
-        acute_corners = non_circular.with_angle(0.0, acute_limit_deg)
+        # The circle search is slow, so run it only if there are errors it could remove
+        acute_corners = layer_polys.with_angle(0.0, acute_limit_deg)
+        unless acute_corners.is_empty?
+            acute_corners = non_circular_polys(layer_polys, circle_cache).with_angle(0.0, acute_limit_deg)
+        end
         acute_corners.output(
             "#{base_name}_Acute",
             "3.2 #{base_name}_Acute: acute corner angle below #{acute_limit_deg} degree is not allowed."
@@ -206,8 +209,10 @@ if !PRECHECK_DRC && (TABLES.include?('angle') || (TABLES.include?('main') && ANG
     def orthogonal_edge_angle_check(layer_polys, base_name, circle_cache)
         return if layer_polys.nil?
 
-        non_circular = non_circular_polys(layer_polys, circle_cache)
-        invalid_edges = non_circular.edges.without_angle(0, absolute).without_angle(90, absolute)
+        invalid_edges = layer_polys.edges.without_angle(ortho)
+        unless invalid_edges.is_empty?
+            invalid_edges = non_circular_polys(layer_polys, circle_cache).edges.without_angle(ortho)
+        end
         invalid_edges.output(
             "#{base_name}_Angle90",
             "3.2 #{base_name}_Angle90: only orthogonal edges (0/90 degree) are allowed."
@@ -217,8 +222,10 @@ if !PRECHECK_DRC && (TABLES.include?('angle') || (TABLES.include?('main') && ANG
     def orthogonal_45_edge_angle_check(layer_polys, base_name, circle_cache)
         return if layer_polys.nil?
 
-        non_circular = non_circular_polys(layer_polys, circle_cache)
-        invalid_edges = non_circular.edges.without_angle(0, absolute).without_angle(45, absolute).without_angle(90, absolute)
+        invalid_edges = layer_polys.edges.without_angle(diagonal)
+        unless invalid_edges.is_empty?
+            invalid_edges = non_circular_polys(layer_polys, circle_cache).edges.without_angle(diagonal)
+        end
         invalid_edges.output(
             "#{base_name}_Angle45",
             "3.2 #{base_name}_Angle45: only 0/45/90 degree edges are allowed."
