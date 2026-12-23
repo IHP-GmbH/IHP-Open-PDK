@@ -67,7 +67,8 @@ if TABLES.include?('gatpoly') || FEOL
     logger.info('Executing rule Gat.g')
     gat_g_value = drc_rules['Gat_g'].to_f
     gat_g_length = drc_rules['Gat_g_min'].to_f
-    gat_g_p1 = gatpoly_drw.edges.with_angle(45, absolute)
+    # diagonal_only is the same as (45, absolute), but does not split cells by orientation, which would slow down all later rules
+    gat_g_p1 = gatpoly_drw.edges.with_angle(diagonal_only)
     gat_g_p2 = gat_g_p1.with_length(gat_g_length.um, nil)
     gat_g = gat_g_p2.width(gat_g_value.um, euclidian)
     gat_g.output('Gat.g',

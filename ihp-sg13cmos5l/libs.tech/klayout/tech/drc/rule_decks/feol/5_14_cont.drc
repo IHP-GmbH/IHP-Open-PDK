@@ -31,7 +31,8 @@ if TABLES.include?('cont') || FEOL
   # Rule Cnt.a: Min. and max. Cont width is 0.16um
   logger.info('Executing rule Cnt.a')
   cnt_a_value = drc_rules['Cnt_a'].to_f
-  cnt_a_l = cont_sq.without_bbox_width(cnt_a_value.um)
+  # cont_sq holds squares only. without_bbox_max does not split cells by orientation, without_bbox_width does.
+  cnt_a_l = cont_sq.without_bbox_max(cnt_a_value.um)
   cnt_a_l.output('Cnt.a', "5.14. Cnt.a : Min. and max. Cont width: #{cnt_a_value} um")
   cnt_a_l.forget
 

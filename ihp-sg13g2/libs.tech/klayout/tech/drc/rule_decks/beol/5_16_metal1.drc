@@ -77,7 +77,7 @@ if TABLES.include?('metal1') || BEOL
     logger.info('Executing rule M1.g')
     m1_g_value = drc_rules['M1_g'].to_f
     m1_g_length = drc_rules['M1_g_min'].to_f
-    m1_g_l1 = metal1_drw.edges.with_angle(45, absolute)
+    m1_g_l1 = metal1_drw.edges.with_angle(diagonal_only)
     m1_g_l2 = m1_g_l1.with_length(m1_g_length.um + 0.001.um, nil)
     m1_g_l = m1_g_l2.width(m1_g_value.um, euclidian)
     m1_g_l.output('M1.g',
@@ -89,7 +89,7 @@ if TABLES.include?('metal1') || BEOL
     # Rule M1.i: Min. space of Metal1 lines of which at least one is bent by 45-degree is 0.22 um
     logger.info('Executing rule M1.i')
     m1_i_value = drc_rules['M1_i'].to_f
-    m1_i_l1 = metal1_drw.edges.with_angle(45, absolute)
+    m1_i_l1 = metal1_drw.edges.with_angle(diagonal_only)
     m1_i_l = metal1_drw.edges.sep(m1_i_l1, m1_i_value.um, euclidian)
     m1_i_l.output('M1.i',
                 "5.16. M1.i Min. space of Metal1 lines of which at least one is bent by 45-degree is #{m1_i_value} um")
