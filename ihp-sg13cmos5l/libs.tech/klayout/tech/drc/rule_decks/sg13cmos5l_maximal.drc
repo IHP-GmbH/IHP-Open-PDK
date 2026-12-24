@@ -654,8 +654,11 @@ class DRC::DRCLayer
         if consider_overlaps_as_errors
             output_layer = self.enclosed(other, value, metric,
                                          @engine.angle_limit(180), @engine.without_touching_corners)
-            abutting_edges = output_layer.data.processed(AbuttingEdges::new)
-            output_layer.data.process(IntersectingEdgeErrorFilter::new(abutting_edges))
+            # The filter splits cells by orientation, which slows down all later rules, so skip it if there is nothing to filter
+            unless output_layer.is_empty?
+                abutting_edges = output_layer.data.processed(AbuttingEdges::new)
+                output_layer.data.process(IntersectingEdgeErrorFilter::new(abutting_edges))
+            end
         else
             angle_limit = max_angle
             if include_max_angle
@@ -793,8 +796,11 @@ class DRC::DRCLayer
         if consider_overlaps_as_errors
             output_layer = self.separation(other, value, metric,
                                            @engine.angle_limit(180), @engine.without_touching_corners)
-            abutting_edges = output_layer.data.processed(AbuttingEdges::new)
-            output_layer.data.process(IntersectingEdgeErrorFilter::new(abutting_edges))
+            # The filter splits cells by orientation, which slows down all later rules, so skip it if there is nothing to filter
+            unless output_layer.is_empty?
+                abutting_edges = output_layer.data.processed(AbuttingEdges::new)
+                output_layer.data.process(IntersectingEdgeErrorFilter::new(abutting_edges))
+            end
         else
             angle_limit = max_angle
             if include_max_angle
@@ -1073,6 +1079,18 @@ class DRC::DRCLayer
             raise "ext_rectangle: unsupported options"
         end
         square = constraint1 ? true : false
+        if square && !use_bbox && !inverted
+            # Native filters are faster than the generic expression, which is needed for rotated squares only
+            squares, others = self.data.split_squares
+            output_layer = DRC::DRCLayer::new(@engine, squares).with_bbox_max(constraint1[0][1])
+            unless axis_aligned
+                rotated = @engine.if_all((@engine.corners == 270).count == 4, @engine.corners.count == 4,
+                                         (@engine.length == constraint1[0][1]).count == 4)
+                output_layer = output_layer.join(DRC::DRCLayer::new(@engine, others).drc(rotated))
+            end
+            self.data.min_coherence = self_min_coherence_state
+            return output_layer
+        end
         shape_filter =
             if use_bbox
                 @engine.extents
@@ -1275,16 +1293,27 @@ class DRC::DRCLayer
     end
 
     def ext_enlarge_inside(other, distance, step)
-        enlarged_layer = self.dup
         num_steps = (distance / step + 0.5).to_i
-        for i in 1..num_steps
-            enlarged_layer = enlarged_layer.sized(step, @engine.acute_limit) & other
-        end
+        # size_inside runs all size and AND steps in one operation. In deep mode it returns overlapping fragments, and
+        # interacting would then select single fragments, so merge them to whole polygons.
+        enlarged_layer = self.sized(num_steps * step, @engine.acute_limit, @engine.size_inside(other), @engine.steps(num_steps)).merged
         rest = distance - num_steps * step
         if rest > 1.dbu
             enlarged_layer = enlarged_layer.sized(rest, @engine.acute_limit) & other
         end
         return enlarged_layer
+    end
+
+    # Same as ext_enlarge_inside, but complete only in and around the target layer.
+    # A few steps cover most of the target. All steps run only around the parts still open.
+    def ext_enlarge_inside_near(other, distance, step, target)
+        enlarged_layer = self.dup
+        8.times { enlarged_layer = enlarged_layer.sized(step, @engine.acute_limit) & other }
+        open_parts = target.ext_not(enlarged_layer)
+        return enlarged_layer if open_parts.is_empty?
+        # Growth across an acute corner is faster than one step size per step, hence the margin
+        window = open_parts.sized(4 * distance, @engine.acute_limit)
+        return enlarged_layer + (self & window).ext_enlarge_inside(other & window, distance, step)
     end
 
     def ext_touching(other, constraint = [[">", 0]])
@@ -1607,7 +1636,6 @@ SalBlock_not_nSDBlock_not_esd = SalBlock.ext_not(Recog_esd.ext_or(nSD_block))
 TM1_density = TopMetal1.ext_or(TopMetal1_filler).ext_not(TopMetal1_slit)
 GP_mosHV = Gate.not_outside(ThickGateOx)
 GP_out_ThickGateOx = Gate.ext_outside(ThickGateOx)
-size_Cont = Cont.ext_enlarge_inside(Act_connect, 6.um, 0.21.um)
 Cont_GP = Cont_SQ.ext_and(GatPoly)
 Cont_Act = Cont_SQ.ext_and(Activ)
 Cont_not_M1 = Cont_SQ.ext_not(Metal1)
@@ -2580,15 +2608,17 @@ if $latchUpRules
 	    drcErrA_Poly = drcErrA.ext_with_coincident_edges(drcErrA_Edge)
 	    drcErrA_Poly.ext_interacting(Cont_not_outside_PAct, inverted: true)
 	end.().output("LU.c1", "Max. extension of an abutted substrate tie beyond Cont = 6.00")
-	-> (;sizedA, tmp, drcErrA, drcErrA_Edge) do
+	NWell_Tie_LU_d = NAct_NWell.ext_outside(scr1).ext_interacting(Activ.ext_interacting(GatPoly), inverted: true)
+	size_Cont = Cont.ext_enlarge_inside_near(Act_connect, 6.um, 0.21.um,
+	                                         NWell_Tie_LU_d + PWell_Tie_wo_varicap_abut.ext_not(GatPoly))
+	-> (;sizedA, drcErrA, drcErrA_Edge) do
 	    sizedA = size_Cont.dup
-	    tmp = NAct_NWell.ext_outside(scr1).ext_interacting(Activ.ext_interacting(GatPoly), inverted: true)
-	    drcErrA = tmp.ext_not(sizedA)
+	    drcErrA = NWell_Tie_LU_d.ext_not(sizedA)
 	    drcErrA_Edge = drcErrA.ext_coincident_part(sizedA, outside: true)
 	    drcErrA.ext_with_coincident_edges(drcErrA_Edge)
 	end.().output("LU.d", "Max. extension of NWell tie Activ tie beyond Cont = 6.00")
 	-> (;sizedA, drcErrA, drcErrA_Edge) do
-	    sizedA = Cont.ext_enlarge_inside(Act_connect, 6.um, 0.21.um)
+	    sizedA = size_Cont.dup
 	    drcErrA = PWell_Tie_wo_varicap_abut.ext_not(sizedA).ext_not(GatPoly)
 	    drcErrA_Edge = drcErrA.ext_coincident_part(sizedA, outside: true)
 	    drcErrA.ext_with_coincident_edges(drcErrA_Edge)

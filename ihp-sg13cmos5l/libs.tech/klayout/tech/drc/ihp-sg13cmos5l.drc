@@ -389,8 +389,7 @@ if CONNECTIVITY_RULES
   connect(ntap, cont_drw)
   connect(ptap, cont_drw)
   connect(poly_con, cont_drw)
-  connect(nact_fet, cont_drw)
-  connect(pact_fet, cont_drw)
+  # nact_fet and pact_fet are part of nactiv and pactiv, connecting them adds no net
   connect(cont_drw, metal1_con)
   connect(metal1_con, via1_drw)
   connect(via1_drw, metal2_con)
@@ -409,6 +408,15 @@ end
 #================================================
 #------------ PRE-DEFINED FUNCTIONS -------------
 #================================================
+
+# Same result as layer.sep(few, value, euclidian), but fast if "few" has far fewer shapes than "layer" and there are no
+# errors: KLayout collects neighbors for each shape of the first operand. Swapping the operands is exact only without
+# shielding, so the swapped check decides whether there are errors, and the original check reports them.
+def sep_to_few(layer, few, value)
+  errors = few.sep(layer, value, euclidian, transparent)
+  errors = layer.sep(few, value, euclidian) unless errors.is_empty?
+  errors
+end
 
 def get_circle(polygon_check)
   maybe_circle1 = polygon_check.with_bbox_aspect_ratio(1)

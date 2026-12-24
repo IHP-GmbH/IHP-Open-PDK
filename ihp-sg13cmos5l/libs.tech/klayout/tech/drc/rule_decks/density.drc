@@ -419,26 +419,62 @@ drc_rules = get_drc_values(logger)
 
 # Local-density helper with "backup" edge windows.
 class DRC::DRCLayer
-  def with_density_backup(range, tile_size_arg, tile_step_arg, tile_boundary_arg, bbox)
-    merged_layer = is_merged? ? self : merged
-    boundary_layer = DRC::DRCLayer::new(@engine, RBA::Region::new(bbox.to_itype(@engine.dbu)))
+  # Returns the windows with a density of at most min_ratio and those with a density of at least max_ratio.
+  # One scan serves both limits, the tolerance and the zero padding are those of with_density().
+  def density_windows(min_ratio, max_ratio, tile_size, tile_step, tile_origin, tile_count)
+    dbu = @engine.dbu
+    border = [0, 1].map { |i| 0.5 * (tile_size[i] - tile_step[i]) }
+    below = RBA::Region::new
+    above = RBA::Region::new
 
-    tile_width = tile_size_arg.get[0]
-    tile_height = tile_size_arg.get[1]
-    tile_step_x = tile_step_arg.get[0]
-    tile_step_y = tile_step_arg.get[1]
+    tp = RBA::TilingProcessor::new
+    tp.dbu = dbu
+    tp.scale_to_dbu = false
+    tp.tile_size(*tile_step)
+    tp.tile_border(*border)
+    tp.tile_origin(*tile_origin)
+    tp.tiles(*tile_count)
+    tp.threads = (@engine.threads || 1)
+    tp.input('input', data)
+    tp.output('below', below)
+    tp.output('above', above)
+    tp.var('xoverlap', border[0] / dbu)
+    tp.var('yoverlap', border[1] / dbu)
+    tp.var('vmin', min_ratio)
+    tp.var('vmax', max_ratio)
+    tp.queue(<<~TP_SCRIPT)
+      _tile && (
+        var bx = _tile.bbox.enlarged(xoverlap, yoverlap);
+        var d = to_f(input.area(bx)) / to_f(bx.area);
+        d < vmin + 1e-10 && _output(below, bx, false);
+        d > vmax - 1e-10 && _output(above, bx, false)
+      )
+    TP_SCRIPT
+    @engine.run_timed("\"density_windows\" in: #{@engine.src_line}", data) do
+      tp.execute('Tiled "density_windows"')
+      below
+    end
+    tp._destroy
+
+    [below, above]
+  end
+
+  # Returns [windows below min_ratio, windows above max_ratio]
+  def with_density_backup(min_ratio, max_ratio, tile_size_arg, tile_step_arg, bbox)
+    merged_layer = is_merged? ? self : merged
+    boundary = RBA::Region::new(bbox.to_itype(@engine.dbu))
+
+    tile_width, tile_height = tile_size_arg.get
+    tile_step_x, tile_step_y = tile_step_arg.get
 
     base_origin_x = bbox.left + (bbox.width >= tile_width ? (tile_width - tile_step_x) / 2 : 0)
     base_origin_y = bbox.bottom + (bbox.height >= tile_height ? (tile_height - tile_step_y) / 2 : 0)
-    base_tile_origin = DRC::DRCTileOrigin::new(base_origin_x, base_origin_y)
 
     tile_count_x = [1 + ((bbox.width - tile_width) / tile_step_x).floor, 1].max
     tile_count_y = [1 + ((bbox.height - tile_height) / tile_step_y).floor, 1].max
-    base_tile_count = DRC::DRCTileCount::new(tile_count_x, tile_count_y)
 
-    result = merged_layer.with_density(range, tile_size_arg, tile_step_arg,
-                                        base_tile_origin, base_tile_count,
-                                        tile_boundary_arg)
+    # [tile origin, tile count] of the scans
+    scans = [[[base_origin_x, base_origin_y], [tile_count_x, tile_count_y]]]
 
     need_top_row = bbox.height > tile_height + (tile_count_y - 1) * tile_step_y
     need_right_column = bbox.width > tile_width + (tile_count_x - 1) * tile_step_x
@@ -446,32 +482,25 @@ class DRC::DRCLayer
     top_origin_y = base_origin_y + [bbox.height - tile_height, 0].max
     right_origin_x = base_origin_x + [bbox.width - tile_width, 0].max
 
-    if need_top_row
-      top_tile_origin = DRC::DRCTileOrigin::new(base_origin_x, top_origin_y)
-      top_tile_count = DRC::DRCTileCount::new([2, tile_count_x].max, 1)
-      result += merged_layer.with_density(range, tile_size_arg, tile_step_arg,
-                                          top_tile_origin, top_tile_count,
-                                          tile_boundary_arg)
-    end
-
-    if need_right_column
-      right_tile_origin = DRC::DRCTileOrigin::new(right_origin_x, base_origin_y)
-      right_tile_count = DRC::DRCTileCount::new(1, [2, tile_count_y].max)
-      result += merged_layer.with_density(range, tile_size_arg, tile_step_arg,
-                                          right_tile_origin, right_tile_count,
-                                          tile_boundary_arg)
-    end
-
+    scans << [[base_origin_x, top_origin_y], [[2, tile_count_x].max, 1]] if need_top_row
+    scans << [[right_origin_x, base_origin_y], [1, [2, tile_count_y].max]] if need_right_column
     if (need_top_row && bbox.width > tile_width) || (need_right_column && bbox.height > tile_height)
-      corner_tile_origin = DRC::DRCTileOrigin::new(right_origin_x, top_origin_y)
-      corner_tile_count = DRC::DRCTileCount::new(1, 2)
-      result += merged_layer.with_density(range, tile_size_arg, tile_step_arg,
-                                          corner_tile_origin, corner_tile_count,
-                                          tile_boundary_arg)
+      scans << [[right_origin_x, top_origin_y], [1, 2]]
     end
 
-    result.raw.select_inside(boundary_layer)
-    result
+    below = RBA::Region::new
+    above = RBA::Region::new
+    scans.each do |origin, count|
+      scan_below, scan_above = merged_layer.density_windows(min_ratio, max_ratio, tile_size_arg.get, tile_step_arg.get, origin, count)
+      below += scan_below
+      above += scan_above
+    end
+
+    [below, above].map do |windows|
+      windows.merged_semantics = false
+      windows.select_inside(boundary)
+      DRC::DRCLayer::new(@engine, windows)
+    end
   end
 end
 
@@ -540,17 +569,17 @@ if chip_area < extent_area * 0.99
 end
 
 logger.info("Total area of the design is #{chip_area} um^2.")
-density_tile_boundary = tile_boundary(chip_for_density)
 
 # Density derivations
 logger.info('Starting density IHP-SG13CMOS5L derivations.')
 
-activ = activ_drw.join(activ_filler).join(activ_mask)
+# Merge once here: area() and the window scans all need merged polygons, and merged() does not use KLayout's merge cache.
+activ = activ_drw.join(activ_filler).join(activ_mask).merged
 poly = gatpoly_drw.join(gatpoly_filler)
-metal1 = metal1_drw.join(metal1_filler).not(metal1_slit)
-metal2 = metal2_drw.join(metal2_filler).not(metal2_slit)
-metal3 = metal3_drw.join(metal3_filler).not(metal3_slit)
-metal4 = metal4_drw.join(metal4_filler).not(metal4_slit)
+metal1 = metal1_drw.join(metal1_filler).not(metal1_slit).merged
+metal2 = metal2_drw.join(metal2_filler).not(metal2_slit).merged
+metal3 = metal3_drw.join(metal3_filler).not(metal3_slit).merged
+metal4 = metal4_drw.join(metal4_filler).not(metal4_slit).merged
 topmetal1 = topmetal1_drw.join(topmetal1_filler).not(topmetal1_slit)
 # Metal5 and TopMetal2 derivations removed for CMOS5L
 
@@ -635,11 +664,8 @@ act_tile_step = tile_step(act_step)
 # Rule AFil.g2: Min. Activ coverage ratio for any 800 x 800 um2 chip area [%]= 25.00.
 logger.info('Executing rule AFil.g2')
 afil_g2_val = drc_rules['AFil_g2'].to_f
-afilg2_min = activ.with_density_backup(0.0..afil_g2_val,
-                                       act_tile_size,
-                                       act_tile_step,
-                                       density_tile_boundary,
-                                       chip_bbox)
+afil_g3_val = drc_rules['AFil_g3'].to_f
+afilg2_min, afilg3_max = activ.with_density_backup(afil_g2_val, afil_g3_val, act_tile_size, act_tile_step, chip_bbox)
 output_local_density_violations(report_channel,
                                 logger,
                                 'AFil.g2',
@@ -653,12 +679,6 @@ afilg2_min.forget
 
 # Rule AFil.g3: Max. Activ coverage ratio for any 800 x 800 um2 chip area [%]= 65.00.
 logger.info('Executing rule AFil.g3')
-afil_g3_val = drc_rules['AFil_g3'].to_f
-afilg3_max = activ.with_density_backup(afil_g3_val..1.0,
-                                       act_tile_size,
-                                       act_tile_step,
-                                       density_tile_boundary,
-                                       chip_bbox)
 output_local_density_violations(report_channel,
                                 logger,
                                 'AFil.g3',
@@ -814,11 +834,7 @@ mets_lay.each_with_index do |met_lay, index|
 
   # Rule MFil.h: Min. Metal(n) and Metal(n):filler coverage ratio for any 800 x 800 um2 chip area [%]= 25.0.
   logger.info("Executing rule M#{metalfiller_no}Fil.h")
-  mfilh_min = met_lay.with_density_backup(0.0..mfil_h_val,
-                                          met_tile_size,
-                                          met_tile_step,
-                                          density_tile_boundary,
-                                          chip_bbox)
+  mfilh_min, mfilk_max = met_lay.with_density_backup(mfil_h_val, mfil_k_val, met_tile_size, met_tile_step, chip_bbox)
   output_local_density_violations(report_channel,
                                   logger,
                                   "M#{metalfiller_no}Fil.h",
@@ -832,11 +848,6 @@ mets_lay.each_with_index do |met_lay, index|
 
   # Rule MFil.k: Max. Metal(n) and Metal(n):filler coverage ratio for any 800 x 800 um2 chip area [%]= 75.0.
   logger.info("Executing rule M#{metalfiller_no}Fil.k")
-  mfilk_max = met_lay.with_density_backup(mfil_k_val..1.0,
-                                          met_tile_size,
-                                          met_tile_step,
-                                          density_tile_boundary,
-                                          chip_bbox)
   output_local_density_violations(report_channel,
                                   logger,
                                   "M#{metalfiller_no}Fil.k",
@@ -942,7 +953,9 @@ unless PRECHECK_DRC
   # Rule Slt.i: Min. Metal:slit density for any Metal plate bigger than 35 um x 35 um [%] is 6.00 %
   metals_slit_lay.zip(metals_lay, metals_names, metals_abbrev).each do |met_slit, met, met_name, met_abbrev|
     logger.info("Executing rule Slt.i_#{met_abbrev}")
-    slt_i_l1 = met.sized(-slt_i_w_sz).sized(slt_i_w_sz)
+    # The check needs a slit on the plate, so polygons without one are dropped before the expensive sizing.
+    # interacting() returns an empty layer without merging the metal if there are no slits at all.
+    slt_i_l1 = met.interacting(met_slit).sized(-slt_i_w_sz).sized(slt_i_w_sz)
     slt_i_l2 = met_slit.and(slt_i_l1)
     connect(slt_i_l2, slt_i_l1)
     slt_i_l3 = antenna_check(slt_i_l2, slt_i_l1, slt_i_inverse)

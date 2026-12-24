@@ -34,21 +34,14 @@ if TABLES.include?('gatpolyfiller') || FEOL
   # Using dup to avoid modifying the original nwell_drw layer
   gfil_e_g = nwell_drw.dup
 
-  # Enable tiling mode for large designs
-  if en_tiles
-    # Run mode
-    setup_run_mode('tiling')
-    logger.info('Tiling mode is enabled for GatPoly:filler table.')
-  end
-
   # Rule GFil.d: Min. GatPoly:filler space to Activ, GatPoly, Cont, pSD, nSD:block, SalBlock is 1.1 um
   # sep() only catches exterior spacing; overlap with any of the above layers
   # is a zero-distance violation of the same rule, so the .and() intersection
   # is emitted under the same rule name.
   logger.info('Executing rule GFil.d')
   gfil_d_value = drc_rules['GFil_d'].to_f
-  gfil_d_sep = gfil_d_g.sep(gatpoly_filler, gfil_d_value.um, euclidian)
-  gfil_d_ovl = gfil_d_g.and(gatpoly_filler)
+  gfil_d_sep = sep_to_few(gfil_d_g, gatpoly_filler, gfil_d_value.um)
+  gfil_d_ovl = gatpoly_filler.and(gfil_d_g)
   gfil_d_sep.output('GFil.d',
                     "5.9. GFil.d : Min. GatPoly:filler space to Activ, GatPoly, Cont, pSD, nSD:block, SalBlock is #{gfil_d_value} um")
   gfil_d_ovl.output('GFil.d',
@@ -62,7 +55,7 @@ if TABLES.include?('gatpolyfiller') || FEOL
     # CMOS5L: nBuLay removed (forbidden layer per Section 3.2)
     logger.info('Executing rule GFil.e')
     gfil_e_value = drc_rules['GFil_e'].to_f
-    gfil_e_l = gfil_e_g.sep(gatpoly_filler, gfil_e_value.um, euclidian)
+    gfil_e_l = sep_to_few(gfil_e_g, gatpoly_filler, gfil_e_value.um)
     gfil_e_l.output('GFil.e', "5.9. GFil.e Min. GatPoly:filler space to NWell is #{gfil_e_value} um")
     gfil_e_l.forget
 
@@ -72,11 +65,5 @@ if TABLES.include?('gatpolyfiller') || FEOL
     gfil_i = gatpoly_nofill.with_bbox_max(gfil_i_value.um + 0.001.um, nil)
     gfil_i.output('GFil.i', "5.9. GFil.i Max. GatPoly:nofill area (um^2) is #{gfil_i_value} um x #{gfil_i_value} um")
     gfil_i.forget
-  end
-
-  if en_tiles
-    # Run mode
-    setup_run_mode($run_mode)
-    logger.info("#{$run_mode} mode is enabled after GatPoly:filler table.")
   end
 end

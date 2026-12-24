@@ -30,13 +30,6 @@ if TABLES.include?('sealring') || BEOL
 
   # Sealring derivations
 
-  # Enable tiling mode for large designs
-  if en_tiles
-    # Run mode
-    setup_run_mode('tiling')
-    logger.info('Tiling mode is enabled for Seal.l rule.')
-  end
-
   # Get the layers from the layer definition file
   def sructures_outside(layer_def_file, binding_context, boundary)
     layer_names = []
@@ -57,8 +50,13 @@ if TABLES.include?('sealring') || BEOL
       end
     end
 
+    # The area outside the boundary is cut into trapezoids, so that only shapes close to it are looked at
+    outside = polygon_layer
+    outside.data = CHIP.not(boundary).data.decompose_trapezoids_to_region
+
     layers.each do |layer|
-      seal_l = layer.not(boundary)
+      seal_l = outside.and(layer)
+      seal_l = layer.not(boundary) unless seal_l.is_empty?
       seal_l.output('Seal.l', '6.10. Seal.l : No structures outside sealring boundary allowed')
       seal_l.forget
     end
@@ -71,12 +69,6 @@ if TABLES.include?('sealring') || BEOL
   seal_l_l1 = edgeseal_bound.interacting(CHIP)
   seal_l = sructures_outside(layers_def_path, binding, seal_l_l1) unless seal_l_l1.is_empty?
   seal_l_l1.forget
-
-  if en_tiles
-    # Run mode
-    setup_run_mode($run_mode)
-    logger.info("#{$run_mode} mode is enabled after Seal.l rule.")
-  end
 
   # Rule Seal.n : Sealring must be enclosed by an unbroken Passiv ring
   logger.info('Executing rule Seal.n')
@@ -98,7 +90,7 @@ if TABLES.include?('sealring') || BEOL
     seal_b_names.zip(seal_b_lays).each do |seal_b_lay, lay|
       logger.info("Executing rule seal.b_#{seal_b_lay}")
       seal_b_l1 = lay.and(edgeseal_drw)
-      seal_b_l = activ_drw.sep(seal_b_l1, seal_b_value.um, euclidian)
+      seal_b_l = sep_to_few(activ_drw, seal_b_l1, seal_b_value.um)
       seal_b_l.output("Seal.b_#{seal_b_lay}",
                     "6.10. Seal.b_#{seal_b_lay} : Min. Activ space to EdgeSeal-#{seal_b_lay} is #{seal_b_value} um")
       seal_b_l1.forget
@@ -108,7 +100,7 @@ if TABLES.include?('sealring') || BEOL
     # Rule Seal.k: Min. EdgeSeal 45-degree corner length is 21.00 um
     logger.info('Executing rule Seal.k')
     seal_k_value = drc_rules['Seal_k'].to_f
-    seal_k_l1 = edgeseal_drw.edges.with_angle(45, absolute)
+    seal_k_l1 = edgeseal_drw.edges.with_angle(diagonal_only)
     seal_k_l = seal_k_l1.with_length(nil, seal_k_value.um)
     seal_k_l.output('Seal.k', "6.10. Seal.k : Min. EdgeSeal 45-degree corner length is #{seal_k_value} um")
     seal_k_l1.forget
