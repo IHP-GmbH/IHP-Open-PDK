@@ -1098,8 +1098,8 @@ proc sg13cmos5l::cap_cmomf_extract {parameters} {
     }
 
     set metallist {metal1 metal2 metal3 metal4}
-    set mminidx [lsearch $metallist $mmin]
-    set mmaxidx [lsearch $metallist $mmax]
+    set mminidx [+ [lsearch $metallist $mmin] 1]
+    set mmaxidx [+ [lsearch $metallist $mmax] 1]
 
     set extstr "csubckt cap_cmomf 0 0 1 1 "
     append extstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d subblock=%d " \
@@ -1117,8 +1117,8 @@ proc sg13cmos5l::cap_cmomi_extract {parameters} {
     }
 
     set metallist {metal1 metal2 metal3 metal4}
-    set mminidx [lsearch $metallist $mmin]
-    set mmaxidx [lsearch $metallist $mmax]
+    set mminidx [+ [lsearch $metallist $mmin] 1]
+    set mmaxidx [+ [lsearch $metallist $mmax] 1]
 
     set extstr "csubckt cap_cmomi 0 0 1 1 "
     append extstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d subblock=%d feed=%s " \
@@ -1216,20 +1216,18 @@ proc SG13_dev::cap_cmomf_import {parameters} {
     units microns 
 
     select top cell
-    set h [box height]
-    set hh [expr {$h / 2}]
-    set w [box width]
-    set hw [expr {$w / 2}]
+    lassign [box values] llx lly urx ury
+    set cx [expr {($llx + $urx) / 2}]
+    set cy [expr {($lly + $ury) / 2}]
 
-    # The KLayout pcell has no pin labels.  Get the net names of the two 
-    # cap sides.
+    # The KLayout pcell has no pin labels.  Its origin is the lower
+    # left corner, PLUS is the left edge, and MINUS is the top edge
+    # on the top metal.
     box size 0.05 0.05
-    box position -$hw $hh
-    box move e 0.1
+    box position [expr {$llx + 0.05}] $cy
     label c1 c m$mmax
     port make
-    box position 0 $hh
-    box move s 0.1
+    box position $cx [expr {$ury - 0.1}]
     label c2 c m$mmax
     port make
 
