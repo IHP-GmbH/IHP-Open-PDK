@@ -980,10 +980,11 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
 	    }
 	    set xpos [expr {$xpos + $fpitch}]
 	}
-	box position $nh -$ms
+	set msh [expr {$ms / 2}]
+	box position $nh -$msh
 	box width 0.9
 	box move w 0.9
-	box height [expr {$nw + 2 * $ms}]
+	box height [expr {$nw + $ms}]
 	box move e $fext
 	if {$mmaxidx > $mminidx} {
 	    set m [expr {$mmaxidx - 1}]
@@ -1054,7 +1055,25 @@ proc sg13cmos5l::cap_cmomi_device {parameters} {
     box values {*}$cext
     paint fillblock
     property FIXED_BBOX $cext
-    property MASKHINTS_CMOMI $cext
+
+    # Correct for slight differences in the way klayout draws the layout
+    # to generate the cap identifier layer, which klayout uses to calculate
+    # the cap size.
+
+    if {$feed == "double"} {
+	box grow e -0.015
+	box grow w -0.015
+	box grow n 0.005
+	box grow s 0.005
+    } elseif {$feed == "same"} {
+	box grow e -0.035
+	box grow w -0.035
+    } else {
+	box grow c -0.055
+	box grow n -0.05
+	box grow s -0.05
+    }
+    property MASKHINTS_CMOMI [sg13cmos5l::getbox]
 
     # Set a property on this cell so that the entire cell extracts as a
     # modeled capacitor component using the IHP device model.  Note that
