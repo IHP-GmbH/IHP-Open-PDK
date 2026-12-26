@@ -160,6 +160,17 @@ any comparison. The seven passing cases are as load bearing as the rest: they
 record what `cap_cmomi` matching does *not* check, which would otherwise only be
 visible by reading the rule decks. See note [`C4`](#note-c4).
 
+### Series resistor tap checks
+
+Resistors in series are not merged over a node that also feeds a sub-circuit,
+otherwise a divider with a wrong or an open tap would match its schematic:
+
+```bash
+  make test-LVS-res-tap-checks
+```
+
+5 cases (3 PASS and 2 FAIL).
+
 ### cap_cmomf checks
 
 The same idea for the fringe capacitor:

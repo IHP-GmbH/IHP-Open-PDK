@@ -56,6 +56,16 @@ test-LVS-SVS:
 	@echo "========== SG13G2 Manual SVS Regression =========="
 	@bash testcases/manual_tests/svs_testss/run_lvs.sh
 
+#===================================
+# ----- test-LVS-res-tap-checks ----
+#===================================
+
+# Explicit target, see test-LVS-cmomi-checks below.
+.ONESHELL:
+test-LVS-res-tap-checks:
+	@echo "========== SG13G2 Series Resistor Tap LVS Checks =========="
+	@bash testcases/manual_tests/series_res_tap_checks/run_lvs.sh
+
 #=================================
 # ----- test-LVS-cmomi-checks ----
 #=================================
@@ -116,6 +126,7 @@ help:
 	@echo "... test-LVS-main              (To run LVS for all devices                       )"
 	@echo "... test-LVS-stdcells          (To run LVS for all standard cells                )"
 	@echo "... test-LVS-SVS               (To run manual SVS regression: 1 PASS + 2 FAIL     )"
+	@echo "... test-LVS-res-tap-checks    (To run the series resistor tap checks            )"
 	@echo "... test-LVS-cmomi-checks      (To run the cap_cmomi detection-limit checks      )"
 	@echo "... test-LVS-cmomf-checks      (To run the cap_cmomf detection-limit checks      )"
 	@echo "... test-LVS-switch            (To run simple LVS switching test                 )"

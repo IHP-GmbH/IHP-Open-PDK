@@ -78,6 +78,11 @@ module DeviceCombinerMethods
 
     # Re-route the matched terminal in device A to the unmatched terminal in B.
     a_term, _b_term, target_net = shared[0]
+
+    # A shared node that also feeds a sub-circuit is a tap, not a series connection.
+    shared_net = a_term.zero? ? a_net1 : a_net2
+    return false if shared_net.subcircuit_pin_count.positive?
+
     a.connect_terminal(a_term, target_net)
     true
   end
