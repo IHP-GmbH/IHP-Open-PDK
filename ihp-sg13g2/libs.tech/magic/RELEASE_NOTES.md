@@ -44,7 +44,7 @@ All magic technology files and associated scripts in this release:
 	* ihp-sg13g2.tcl	Device generator top level
 	* ihp-sg13g2-fet.tcl	MOSFET device generators
 	* ihp-sg13g2-bjt.tcl	Bipolar device generators
-	* ihp-sg13g2-cap.tcl	MiM capacitor device generators
+	* ihp-sg13g2-cap.tcl	MiM and MoM capacitor device generators
 	* ihp-sg13g2-res.tcl	Resistor device generators
 	* ihp-sg13g2-var.tcl	Varactor device generator
 	* ihp-sg13g2-dio.tcl	Diode device generators

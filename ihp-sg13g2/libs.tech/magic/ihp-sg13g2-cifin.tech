@@ -30,7 +30,6 @@ style  sg13g2 variants ()
  options ignore-unknown-layer-labels
 
  # May need to handle these layers---ignoring during tech file development
- ignore CAPID
  ignore PADPIN
  ignore DEEPNBLK
  ignore EMITPOLY
@@ -603,6 +602,13 @@ style  sg13g2 variants ()
  # Find SRAMID areas and mark them with SRAMID mask hints
  templayer sramarea SRAMID
  mask-hints SRAMID
+
+ # Find MOM cap areas and mark them with mask hints
+ templayer cmomiarea CMOMI
+ mask-hints CMOMI
+
+ templayer cmomfarea CMOMF
+ mask-hints CMOMF
 
  # Find CONTBAR areas (other than pbc, sdic, or sealc)
  # and mark them with CONT mask hints.
@@ -1382,7 +1388,8 @@ style  sg13g2 variants ()
  # NPN and PNP poly regions (unused)
  calma EMITPOLY 55 0
  # Capacitor ID
- calma CAPID 99 39
+ calma CMOMI 99 39
+ calma CMOMF 99 40
  # ESD area ID
  calma ESDID 99 30
  # SRAM area ID

@@ -30,6 +30,8 @@
 #
 # cap_cmim	(basic MiM cap, L and W, contact options)
 # cap_rfcmim	(cmim with RF option; draws guard ring under the device, feed width)
+# cap_cmomi	(interdigitated MoM cap, L and W, metal stack, feed type)
+# cap_cmomf	(fringe MoM cap, L and W, metal stack)
 #
 # Diodes:
 #
@@ -155,6 +157,9 @@ namespace eval sg13g2 {
     dict set ruleset res_diff_spacing 0.18      ;# resistor to guard ring
 }
 
+# KLayout compatibility---KLayout pcells use library name SG13_dev
+namespace eval SG13_dev {}
+
 #-----------------------------------------------------
 # magic::addtechmenu
 #-----------------------------------------------------
@@ -208,6 +213,10 @@ proc sg13g2::addtechmenu {framename} {
 
    magic::add_toolkit_command $layoutframe "MiM cap - 1.5fF/um^2" \
 	    "magic::gencell sg13g2::cap_cmim" pdk1
+   magic::add_toolkit_command $layoutframe "cap_cmomf" \
+	    "magic::gencell sg13g2::cap_cmomf" pdk1
+   magic::add_toolkit_command $layoutframe "cap_cmomi" \
+	    "magic::gencell sg13g2::cap_cmomi" pdk1
    magic::add_toolkit_separator	$layoutframe pdk1
 
    magic::add_toolkit_command $layoutframe "substrate contact (1.8V)" \
