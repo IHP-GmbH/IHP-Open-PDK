@@ -139,6 +139,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Magic: fixed mimcap extraction ([#851](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/851), [#853](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/853))
 - Magic: fixed metal fill generation ([#881](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/881), [#908](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/908))
 - Magic: fixed LibreLane startup script incompatibility
+- Magic: `ihp-sg13cmos5l`: bond pads no longer fail `Slt.c` on TopMetal1, which now exempts `glass` as the `ihp-sg13g2` deck does on its top metal
 
 #### PyCells
 - Isolbox PyCell: fixed `diode_layer` parameter evaluation ([#1071](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1071))
