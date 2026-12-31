@@ -309,6 +309,24 @@ style gdsii
 # THKOX (ThickGateOx)
 #----------------------------------------------------------------
 
+ # Antenna diodes that were read under thick oxide (mask hint DIODEOX):
+ # 0.27um oxide around the diode (TGO.a), closed with the oxide of the devices
+ # next to it (TGO.e, TGO.f). It is clipped to the rectangles of the hint and
+ # cut at low-voltage devices, so that they stay low-voltage.
+ templayer diodehint
+	mask-hints DIODEOX
+
+ templayer diodeox *ndiode,*pdiode
+	grow 270
+	and diodehint
+	bloat-or alldiffhv,var,pvar * 270 alldifflv 0
+	grow-min 860
+	bridge 860 860
+	grow 430
+	shrink 430
+	and diodehint
+	and-not *ndif,*pdif,nfet,pfet
+
  layer THKOX varactorarea
 	grow 100
 	or alldiffhv,var,pvar
@@ -318,6 +336,7 @@ style gdsii
 	grow	430
 	shrink	430
 	mask-hints THKOX
+	or diodeox
  	calma 	44 0
 
  # If PWELLBLK is needed, it can be defined with mask hints.
