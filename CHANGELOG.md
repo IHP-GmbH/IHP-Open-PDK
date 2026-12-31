@@ -152,6 +152,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Primitive GDS: rolled back incorrect `idiode*` removal
 
 #### Simulation / Tests
+- `ihp-sg13g2`: ngspice: `m` of the `npn13G2`, `npn13G2l` and `npn13G2v` subcircuits (also `_5t`) now reaches the VBIC transistor and the substrate network. Before, it only reduced the mismatch and the device current stayed that of one transistor ([#1454](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1454))
 - SG13G2 and SG13CMOS5L: repaired Xschem license headers in shared standard-cell schematics.
 - SG13G2: fixed Xschem control block syntax in the varicap testbench.
 - Xschem: `ihp-sg13cmos5l`: `xschemrc` is now the one of `ihp-sg13g2` with the PDK name changed: it lists `libs.tech/xschem` once, takes the PDK symbols from `${PDK_ROOT}/${PDK}` only, starts when `PDK_ROOT` is found by the open_pdks search, and adds the Xschem libraries of the PDK modules and, once they exist, the I/O cell views
