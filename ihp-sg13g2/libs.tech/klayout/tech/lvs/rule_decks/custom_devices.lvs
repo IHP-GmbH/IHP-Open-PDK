@@ -126,6 +126,11 @@ class DeviceCustomVaractor < RBA::DeviceClassCapacitorWithBulk
     sub = add_terminal(RBA::DeviceTerminalDefinition.new('SUB'))
     sub.name = 'SUB'
 
+    # The two gates are interchangeable: the finger pattern and the ngspice model are the same
+    # for both, and Netgen permutes them too. The extractor tells them apart by position only,
+    # so without this a rotated or mirrored varactor would be reported as a mismatch.
+    equivalent_terminal_id(terminal_id('G2'), terminal_id('G1'))
+
     self.combiner = nil
     self.supports_serial_combination = false
     self.supports_parallel_combination = false
