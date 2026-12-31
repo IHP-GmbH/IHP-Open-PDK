@@ -578,6 +578,26 @@ else
   else
     logger.info('Starting SG13CMOS5L LVS Comparison in strict port mode.')
     logger.info('flag_missing_ports enabled: missing/mislabeled top-level ports are treated as errors.')
+
+    # The xschem substrate symbol writes ".GLOBAL sub!", which the reader turns into a pin of
+    # every circuit. The substrate has no label layer, so its layout net has no name and the
+    # port check would always fail. Name the net sub! if it is the only substrate net and no
+    # label in the top cell uses this name. Otherwise the port check decides without help.
+    sch_top = schematic.circuit_by_name(source.cell_name)
+    if !LAYOUT_NETLIST && sch_top&.each_pin&.any? { |pin| pin.name.casecmp?('sub!') }
+      lay_top = l2n_data.netlist.each_circuit.find { |c| c.name.casecmp?(source.cell_name) }
+      sub_nets = pwell_sub.data.merged.each.map { |p| l2n_data.probe_net(pwell_sub.data, p.point_hull(0)) }
+      sub_nets = sub_nets.compact.uniq { |net| [net.circuit.name, net.cluster_id] }
+      labelled = lay_top&.each_net&.find { |net| net.name.split(',').any? { |n| n.casecmp?('sub!') } }
+      if labelled
+        logger.info("Global net sub!: the layout has a label with this name on net #{labelled.name}.")
+      elsif sub_nets.size != 1
+        logger.warn("Global net sub!: the layout has #{sub_nets.size} separate substrate nets, none is named sub!.")
+      elsif sub_nets[0].name.empty? && sub_nets[0].circuit.name.casecmp?(source.cell_name)
+        sub_nets[0].name = 'sub!'
+      end
+    end
+
     success = compare && flag_missing_ports
   end
 
