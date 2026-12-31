@@ -51,3 +51,12 @@ cap_cmomf_m2_ports = metal2_pin.and(cap_cmomf_marker)
 cap_cmomf_m3_ports = metal3_pin.and(cap_cmomf_marker)
 cap_cmomf_m4_ports = metal4_pin.and(cap_cmomf_marker)
 cap_cmomf_m5_ports = metal5_pin.and(cap_cmomf_marker)
+
+# The pins as drawn, also if they reach beyond the marker. In deep mode the layers above
+# merge the pins of one cell, so a pin strap hides the pins that are drawn in its cell. A
+# pin on two markers is left out, because it would connect the two devices.
+cap_cmomf_m1_drawn = metal1_pin.raw.interacting(cap_cmomf_marker, 1, 1)
+cap_cmomf_m2_drawn = metal2_pin.raw.interacting(cap_cmomf_marker, 1, 1)
+cap_cmomf_m3_drawn = metal3_pin.raw.interacting(cap_cmomf_marker, 1, 1)
+cap_cmomf_m4_drawn = metal4_pin.raw.interacting(cap_cmomf_marker, 1, 1)
+cap_cmomf_m5_drawn = metal5_pin.raw.interacting(cap_cmomf_marker, 1, 1)

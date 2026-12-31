@@ -40,10 +40,12 @@
 #
 #   testcases/manual_tests/cap_cmomi_checks/
 #       cmomi_chain.gds        3 caps in series, asymmetric, the golden layout
+#       cmomi_parallel.gds     3 caps in parallel, one m=3 device
 #       cmomi_short_same.gds   'same' feed with the two stacked plates shorted
 #       cmomi_merged.gds       two caps under one merged Recog.mom marker
 #       cmomi_all_dropped.gds  a cell whose every device is dropped
 #       cmomi_feed_none.gds    'none' feed, an array with no feed structure
+#       cmomi_one_marker_wide.gds  two caps under one marker, pins reach out of it
 #       cmomi_hier_wired.gds   the hierarchy of cap_cmomi_hier, but wired to the top
 #
 # The malformed layouts carry a well formed cap alongside the broken one, so that
@@ -324,6 +326,29 @@ def build_chain():
     _write(layout, os.path.join(CHECKS_DIR, "cmomi_chain.gds"))
 
 
+def build_parallel():
+    """Three identical double-feed caps in parallel between A and B.
+
+    The extractor combines them into one device with m=3, so the matching
+    schematic is a single cap_cmomi line with m=3.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomi_parallel")
+
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=4, feed="double")
+    pitch = cell.dbbox().height() + MARKER_GAP
+    for i in range(3):
+        top.insert(pya.DCellInstArray(cell, pya.DTrans(pya.DVector(0.0, i * pitch))))
+
+    # One bar over the left pins, one over the right pins.
+    for pin in _pin_boxes(layout, cell, TOP_METAL):
+        bar = pya.DBox(pin.left, pin.bottom, pin.right, pin.top + 2 * pitch)
+        top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 0)).insert(bar)
+
+    top.flatten(-1, True)
+    _write(layout, os.path.join(CHECKS_DIR, "cmomi_parallel.gds"))
+
+
 def build_short_same():
     """A 'same' feed cap whose two stacked plates are shorted by a via.
 
@@ -433,6 +458,45 @@ def build_feed_none():
     _write(layout, os.path.join(CHECKS_DIR, "cmomi_feed_none.gds"))
 
 
+def build_one_marker_wide(reach=0.005):
+    """Two touching caps under one marker drawn by hand, strapped in parallel.
+
+    The PCells lose their own markers, and the parent cell draws one over both.
+    The straps of the parent cell are also pins, so merging them with the pins of
+    the caps would leave two ports and one device. The first cap is drawn in the
+    parent cell itself, and its two pins reach beyond the marker. They are the only
+    sign of the first cap, so they must be seen although they are not inside.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomi_parent_strap")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=4, feed="double")
+    recog = layout.layer(*RECOG_MOM)
+    cell = layout.cell(layout.convert_cell_to_static(cell.cell_index()))
+    marker = cell.dbbox(recog)
+    cell.shapes(recog).clear()
+    first = top.insert(pya.DCellInstArray(cell, pya.DTrans()))
+    top.insert(pya.DCellInstArray(cell, pya.DTrans(0, True, 0, 2 * marker.top)))
+    top.shapes(recog).insert(
+        pya.DBox(marker.left, marker.bottom, marker.right, 2 * marker.top - marker.bottom)
+    )
+
+    left, right = _pin_boxes(layout, cell, TOP_METAL)
+    for box in (left, right):
+        strap = pya.DBox(box.left, box.bottom, box.right, 2 * marker.top - box.bottom)
+        for purpose in (0, 2):
+            top.shapes(layout.layer(METAL_LAYER[TOP_METAL], purpose)).insert(strap)
+
+    first.flatten()
+    for shape in list(top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 2)).each()):
+        box = shape.dbbox()
+        if box == left:
+            shape.dbox = pya.DBox(marker.left - reach, box.bottom, box.right, box.top)
+        elif box == right:
+            shape.dbox = pya.DBox(box.left, box.bottom, marker.right + reach, box.top)
+
+    _write(layout, os.path.join(CHECKS_DIR, "cmomi_one_marker_wide.gds"))
+
+
 def main():
     print("Generating cap_cmomi LVS testcase layouts")
     build_original()
@@ -440,10 +504,12 @@ def main():
     build_hier()
     build_hier_wired()
     build_chain()
+    build_parallel()
     build_short_same()
     build_merged()
     build_all_dropped()
     build_feed_none()
+    build_one_marker_wide()
     print("Done.")
 
 

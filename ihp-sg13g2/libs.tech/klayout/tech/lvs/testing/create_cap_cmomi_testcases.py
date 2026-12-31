@@ -39,10 +39,17 @@
 #
 #   testcases/manual_tests/cap_cmomi_checks/
 #       cmomi_chain.gds        3 caps in series, asymmetric, the golden layout
+#       cmomi_parallel.gds     3 caps in parallel, one m=3 device
 #       cmomi_short_same.gds   'same' feed with the two stacked plates shorted
 #       cmomi_merged.gds       two caps under one merged Recog.mom marker
 #       cmomi_all_dropped.gds  a cell whose every device is dropped
 #       cmomi_feed_none.gds    'none' feed, an array with no feed structure
+#       cmomi_parent_pins.gds  a cap with pins of the parent cell on its ports
+#       cmomi_parent_strap.gds two touching caps, strapped by pins of the parent cell
+#       cmomi_one_marker.gds   the same two caps under one marker drawn by hand
+#       cmomi_one_marker_flat1.gds, cmomi_one_marker_flat2.gds
+#                              the same, one of the two caps drawn in the strap cell
+#       cmomi_one_marker_wide.gds  as flat1, the own pins of the cap reach out of the marker
 #
 # The malformed layouts carry a well formed cap alongside the broken one, so that
 # each one exercises a comparison rather than an empty cell. cmomi_all_dropped.gds
@@ -259,6 +266,29 @@ def build_chain():
     _write(layout, os.path.join(CHECKS_DIR, "cmomi_chain.gds"))
 
 
+def build_parallel():
+    """Three identical double-feed caps in parallel between A and B.
+
+    The extractor combines them into one device with m=3, so the matching
+    schematic is a single cap_cmomi line with m=3.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomi_parallel")
+
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5, feed="double")
+    pitch = cell.dbbox().height() + MARKER_GAP
+    for i in range(3):
+        top.insert(pya.DCellInstArray(cell, pya.DTrans(pya.DVector(0.0, i * pitch))))
+
+    # One bar over the left pins, one over the right pins.
+    for pin in _pin_boxes(layout, cell, TOP_METAL):
+        bar = pya.DBox(pin.left, pin.bottom, pin.right, pin.top + 2 * pitch)
+        top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 0)).insert(bar)
+
+    top.flatten(-1, True)
+    _write(layout, os.path.join(CHECKS_DIR, "cmomi_parallel.gds"))
+
+
 def build_short_same():
     """A 'same' feed cap whose two stacked plates are shorted by a via.
 
@@ -359,16 +389,112 @@ def build_feed_none():
     _write(layout, os.path.join(CHECKS_DIR, "cmomi_feed_none.gds"))
 
 
+def build_parent_pins():
+    """A cap whose two ports are also pins of the parent cell.
+
+    A cell whose ports are the terminals of the cap draws its own pin shapes on
+    top of the ones of the PCell. One of them has the same size, the other one
+    is smaller. Both must be seen as the port they lie on and not as extra ones.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomi_parent_pins")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5, feed="double")
+    top.insert(pya.DCellInstArray(cell, pya.DTrans()))
+
+    pins = top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 2))
+    first, second = _pin_boxes(layout, cell, TOP_METAL)
+    pins.insert(first)
+    pins.insert(second.enlarged(-0.05, -0.05))
+
+    _write(layout, os.path.join(CHECKS_DIR, "cmomi_parent_pins.gds"))
+
+
+def build_parent_strap():
+    """Two caps with touching markers and their ports strapped in parallel.
+
+    The second cap is mirrored at the top edge of the first one. Each strap of
+    the parent cell is also drawn as a pin, so it covers one port of both caps.
+    Merging the pins would leave two ports and one device, so this layout must
+    end in the port count error and not in a match with a single cap.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomi_parent_strap")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5, feed="double")
+    marker = cell.dbbox(layout.layer(*RECOG_MOM))
+    top.insert(pya.DCellInstArray(cell, pya.DTrans()))
+    top.insert(pya.DCellInstArray(cell, pya.DTrans(0, True, 0, 2 * marker.top)))
+
+    for box in _pin_boxes(layout, cell, TOP_METAL):
+        strap = pya.DBox(box.left, box.bottom, box.right, 2 * marker.top - box.bottom)
+        for purpose in (0, 2):
+            top.shapes(layout.layer(METAL_LAYER[TOP_METAL], purpose)).insert(strap)
+
+    _write(layout, os.path.join(CHECKS_DIR, "cmomi_parent_strap.gds"))
+
+
+def build_one_marker(file_name="cmomi_one_marker.gds", flat=None, reach=0.0):
+    """The caps and straps of build_parent_strap under one marker drawn by hand.
+
+    The PCells lose their own markers, and the parent cell draws one over both.
+    The straps touch the pins of both caps, so merging them would again leave two
+    ports and one device. The top cell name is the one of build_parent_strap, to
+    share its netlist.
+
+    With `flat` the first (0) or the second (1) cap is drawn in the parent cell
+    itself, so its pins lie in the same cell as the straps that cover them.
+    With `reach` the two pins of the first cap are drawn that far beyond the marker.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomi_parent_strap")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5, feed="double")
+    recog = layout.layer(*RECOG_MOM)
+    cell = layout.cell(layout.convert_cell_to_static(cell.cell_index()))
+    marker = cell.dbbox(recog)
+    cell.shapes(recog).clear()
+    caps = [
+        top.insert(pya.DCellInstArray(cell, pya.DTrans())),
+        top.insert(pya.DCellInstArray(cell, pya.DTrans(0, True, 0, 2 * marker.top))),
+    ]
+    top.shapes(recog).insert(
+        pya.DBox(marker.left, marker.bottom, marker.right, 2 * marker.top - marker.bottom)
+    )
+
+    for box in _pin_boxes(layout, cell, TOP_METAL):
+        strap = pya.DBox(box.left, box.bottom, box.right, 2 * marker.top - box.bottom)
+        for purpose in (0, 2):
+            top.shapes(layout.layer(METAL_LAYER[TOP_METAL], purpose)).insert(strap)
+
+    if flat is not None:
+        caps[flat].flatten()
+    if reach:
+        left, right = _pin_boxes(layout, cell, TOP_METAL)
+        for shape in list(top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 2)).each()):
+            box = shape.dbbox()
+            if box == left:
+                shape.dbox = pya.DBox(marker.left - reach, box.bottom, box.right, box.top)
+            elif box == right:
+                shape.dbox = pya.DBox(box.left, box.bottom, marker.right + reach, box.top)
+
+    _write(layout, os.path.join(CHECKS_DIR, file_name))
+
+
 def main():
     print("Generating cap_cmomi LVS testcase layouts")
     build_original()
     build_config()
     build_hier()
     build_chain()
+    build_parallel()
     build_short_same()
     build_merged()
     build_all_dropped()
     build_feed_none()
+    build_parent_pins()
+    build_parent_strap()
+    build_one_marker()
+    build_one_marker("cmomi_one_marker_flat1.gds", flat=0)
+    build_one_marker("cmomi_one_marker_flat2.gds", flat=1)
+    build_one_marker("cmomi_one_marker_wide.gds", flat=0, reach=0.005)
     print("Done.")
 
 
