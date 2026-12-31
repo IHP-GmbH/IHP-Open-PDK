@@ -132,6 +132,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 #### Extraction / Magic
 - Magic: fixed `cap_rfcmim` missing substrate terminal extraction ([#1111](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1111))
 - Magic: corrected metal surround around `contbar` contacts in resistors; simplified `Cntb` DRC checks ([#973](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/973))
+- `ihp-sg13g2`: Magic: the emitter of `npn13G2` is now connected to the Metal1 above it instead of ending in a floating net ([#994](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/994))
 - Magic: fixed incorrect GDS read-in of devices marked by text tags ([#970](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/970))
 - Magic: fixed SPICE import for subcell references ([#889](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/889))
 - Magic: fixed SCR1 DRC errors ([#867](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/867))
