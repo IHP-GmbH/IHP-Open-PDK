@@ -25,7 +25,7 @@
 *                        |  |  |  Substrate
 *                        |  |  |  |
 .subckt sg13_hv_svaricap G1 W G2 bn
-.params l=600e-9  w=3e-6  mm_ok=0  Nx=1  Ny=1  trise=0  ic_=1e10
+.params l=600e-9  w=3e-6  mm_ok=0  Nx=1  Ny=1  m=1  trise=0  ic_=1e10
 
 *LowL  paramtest warnif = (l<300n)  message="Channel length must be >=300n."
 *HiL  paramtest warnif = (l>800n)  message="Channel length must be <=800n."
@@ -55,32 +55,32 @@
 *
 * add tiny element to allow passing an IC value
 .if (ic_>1e9)
-   Cic1 G1 W0 c=cic0
-   Cic2 G2 W0 c=cic0
+   Cic1 G1 W0 c=cic0 m=m
+   Cic2 G2 W0 c=cic0 m=m
 .else
-   Cic1 G1 W0 c=cic0 ic=ic_
-   Cic2 G2 W0 c=cic0 ic=ic_
+   Cic1 G1 W0 c=cic0 ic=ic_ m=m
+   Cic2 G2 W0 c=cic0 ic=ic_ m=m
 .endif
 
 *-- dummy nodes
-rdummy1  W 2 r = 0.0001
-rdummy2 bn 4 r = 0.0001
+rdummy1  W 2 r = 0.0001 m=m
+rdummy2 bn 4 r = 0.0001 m=m
 
 * --------- MOS Varactor 1 ------------------------------
-nmvcap1 G1 bi1 W0 sg13_hv_svaricap l = l w = w m = 'Nx*Ny' dta = trise
+nmvcap1 G1 bi1 W0 sg13_hv_svaricap l = l w = w m = 'm*Nx*Ny' dta = trise
 
 * --------- MOS Varactor 2 ------------------------------
-nmvcap2 G2 bi2 W0 sg13_hv_svaricap l = l w = w m = 'Nx*Ny' dta = trise
+nmvcap2 G2 bi2 W0 sg13_hv_svaricap l = l w = w m = 'm*Nx*Ny' dta = trise
 
 * --------- Well Parasitic --------------------
-rww   W  W0 r = '(((rwell0+(rwellw*w))+((rwellnx*w)/(Nx*Ny)))*Nx)*Ny'
-dsubw W1  W dsubw off area = '(((Nx*0.38u)+(Nx*l))+1.11u)*(Ny*(w+0.97u))' pj = '2*((((Nx*0.38u)+(Nx*l))+1.11u)+(Ny*(w+0.97u)))'
-rsubw W1 bn r = '(rsubw0/(sqrt(pow(Nx, rsubwexp))))/(w+rsubwf)'
+rww   W  W0 r = '(((rwell0+(rwellw*w))+((rwellnx*w)/(Nx*Ny)))*Nx)*Ny' m=m
+dsubw W1  W dsubw off area = '(((Nx*0.38u)+(Nx*l))+1.11u)*(Ny*(w+0.97u))' pj = '2*((((Nx*0.38u)+(Nx*l))+1.11u)+(Ny*(w+0.97u)))' m=m
+rsubw W1 bn r = '(rsubw0/(sqrt(pow(Nx, rsubwexp))))/(w+rsubwf)' m=m
 .model dsubw d is = 2.45E-17 jsw = 5.959E-10 n = 4 ns = 1.029 cjo = 1.444E-15 vj = 0.3357 m = 0.1052 cjp = 1.117E-09 php = 0.457 mjsw = 0.2595 fc = 0.95 cta = 1E-06
 
 * --------- Coupling G1 G2 capacitance with serial resistor ---------
-ck_g12 G1 G2a c = '(((ck0+(ckw*w))+((ckwnx*w)/(Nx*Ny)))*Nx)*Ny'
-rk G2a G2 r = '(rk0+(rkwnx/w))/(Nx*Ny)'
+ck_g12 G1 G2a c = '(((ck0+(ckw*w))+((ckwnx*w)/(Nx*Ny)))*Nx)*Ny' m=m
+rk G2a G2 r = '(rk0+(rkwnx/w))/(Nx*Ny)' m=m
 
 .model sg13_hv_svaricap mosvar
 + version = 1.3
