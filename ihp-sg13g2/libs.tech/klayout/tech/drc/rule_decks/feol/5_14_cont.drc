@@ -70,12 +70,28 @@ if TABLES.include?('cont') || FEOL
     cnt_c_l_sram.output('Cnt.c.SRAM', "8.3. Cnt.c.SRAM Min. Activ enclosure of Cont (Inside SRAM) is #{cnt_c_sram_value} um")
     cnt_c_l_sram.forget
 
+    # enclosed() does not see the part of a Cont that lies outside the Activ. Use all of Activ here,
+    # so that a Cont on the edge of DigiBnd or SRAM is not cut. Only a Cont that an edge of the Activ
+    # crosses can lie partly outside, and selecting these first is much faster.
+    cnt_c_act_all = activ_drw.join(activ_mask)
+    cnt_c_miss = cont_sq.interacting(cnt_c_act_all.edges).not(svaricap)
+    cnt_c_miss = cnt_c_miss.overlapping(cnt_c_act_all).not(cnt_c_act_all)
+    cnt_c_miss.not(digibnd_drw).not(sram_drw).output('Cnt.c', "5.14. Cnt.c Min. Activ enclosure of Cont is #{cnt_c_value} um")
+    cnt_c_miss.and(digibnd_drw).not(sram_drw).output('Cnt.c.digibnd', "8.1.2. Cnt.c.digibnd Min. Activ enclosure of Cont (Inside DigiBnd) is #{cnt_c_digibnd_value} um")
+    cnt_c_miss.and(sram_drw).output('Cnt.c.SRAM', "8.3. Cnt.c.SRAM Min. Activ enclosure of Cont (Inside SRAM) is #{cnt_c_sram_value} um")
+    cnt_c_act_all.forget
+    cnt_c_miss.forget
+
     # Rule Cnt.d: Min. GatPoly enclosure of Cont is 0.07 um
     logger.info('Executing rule Cnt.d')
     cnt_d_value = drc_rules['Cnt_d'].to_f
     cnt_d_l = cont_sq.enclosed(gatpoly_drw, cnt_d_value.um, euclidian)
     cnt_d_l.output('Cnt.d', "5.14. Cnt.d Min. GatPoly enclosure of Cont is #{cnt_d_value} um")
+    # enclosed() does not see the part of a Cont that lies outside the GatPoly
+    cnt_d_miss = cont_sq.interacting(gatpoly_drw.edges).overlapping(gatpoly_drw).not(gatpoly_drw)
+    cnt_d_miss.output('Cnt.d', "5.14. Cnt.d Min. GatPoly enclosure of Cont is #{cnt_d_value} um")
     cnt_d_l.forget
+    cnt_d_miss.forget
 
     # Rule Cnt.e: Min. Cont on GatPoly space to Activ is 0.14 um
     logger.info('Executing rule Cnt.e')

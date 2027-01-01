@@ -91,6 +91,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout tech file: added comprehensive list of grid values ([#1044](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1044))
 - LEF tech: fixed pitch values ([#890](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/890))
 - KLayout version centralized in `versions.txt` ([#983](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/983))
+- KLayout DRC of `ihp-sg13g2` and `ihp-sg13cmos5l`: `V1.c`, `V2.c` to `V4.c` (`ihp-sg13cmos5l`: to `V3.c`) and `CntB.h1` also report the part of a cut outside its metal, `Cnt.c` and `Cnt.d` the part of a contact that lies partly on Activ or GatPoly
 - KLayout PCells: tech association fix ([#930](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/930), [#943](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/943))
 - Xschem path: appended `xschem/` to `XSCHEM_LIBRARY_PATH`
 - Qucs-S: individual XMLs for standard cells ([#904](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/904))
