@@ -63,6 +63,11 @@ if TABLES.include?('vian') || BEOL
     vn_c_l = via_lay.enclosed(metal_lay, vn_c_value.um, euclidian)
     vn_c_l.output("V#{via_no}.c",
                  "5.20. V#{via_no}.c : Min. Metal#{via_no} enclosure of Via#{via_no} is #{vn_c_value} um")
+    # enclosed() does not see the part of a cut that lies outside the metal
+    vn_c_miss = vian_nseal.not(metal_lay)
+    vn_c_miss.output("V#{via_no}.c",
+                 "5.20. V#{via_no}.c : Min. Metal#{via_no} enclosure of Via#{via_no} is #{vn_c_value} um")
     vn_c_l.forget
+    vn_c_miss.forget
   end
 end

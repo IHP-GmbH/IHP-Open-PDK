@@ -47,6 +47,10 @@ if TABLES.include?('contbar') || FEOL
     cntb_h1_value = drc_rules['CntB_h1'].to_f
     cntb_h1_l = contbar.enclosed(metal1_drw, cntb_h1_value.um, euclidian)
     cntb_h1_l.output('CntB.h1', "5.15. CntB.h1 Min. Metal1 enclosure of ContBar is #{cntb_h1_value} um")
+    # enclosed() does not see the part of a cut that lies outside the metal
+    cntb_h1_miss = contbar.not(metal1_drw)
+    cntb_h1_miss.output('CntB.h1', "5.15. CntB.h1 Min. Metal1 enclosure of ContBar is #{cntb_h1_value} um")
     cntb_h1_l.forget
+    cntb_h1_miss.forget
   end
 end

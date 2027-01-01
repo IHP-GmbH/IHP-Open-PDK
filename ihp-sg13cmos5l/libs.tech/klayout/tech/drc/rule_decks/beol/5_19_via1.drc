@@ -58,6 +58,10 @@ if TABLES.include?('via1') || BEOL
     v1_c_value = drc_rules['V1_c'].to_f
     v1_c_l = via1_nseal.enclosed(metal1_drw, v1_c_value.um, euclidian)
     v1_c_l.output('V1.c', "5.19.  V1.c Min. Metal1 enclosure of Via1 is #{v1_c_value} um")
+    # enclosed() does not see the part of a cut that lies outside the metal
+    v1_c_miss = via1_nseal.not(metal1_drw)
+    v1_c_miss.output('V1.c', "5.19.  V1.c Min. Metal1 enclosure of Via1 is #{v1_c_value} um")
     v1_c_l.forget
+    v1_c_miss.forget
   end
 end
