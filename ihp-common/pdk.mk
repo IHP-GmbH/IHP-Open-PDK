@@ -111,6 +111,15 @@ test-LVS-main: env
 	  $(LVS_MAKE) test-LVS-main)
 
 #=================================
+# ---- test-DRC-maximal-beol -----
+#=================================
+
+# run_regression.py leaves the maximal deck out.
+.PHONY: test-DRC-maximal-beol
+test-DRC-maximal-beol: env
+	@. $(VENV); python3 "$(TOP_DIR)/ihp-common/tests/klayout_drc_maximal_beol_test.py" "$(PDK_DIR)"
+
+#=================================
 # -------- test-LVS-cells --------
 #=================================
 
@@ -174,6 +183,7 @@ help::
 	@echo "... test-DRC-main              (Run DRC regression for all unit tests         )"
 	@echo "... test-DRC-cells             (Run DRC regression for all cells              )"
 	@echo "... test-LVS-main              (Run LVS for all devices                       )"
+	@echo "... test-DRC-maximal-beol      (Run tests for BEOL rules of the maximal deck  )"
 	@echo "... test-LVS-<device>          (Run LVS for specific device group             )"
 	@echo "... test-LVS-cells             (Run LVS for all standard cells                )"
 	@echo "... test-LVS-switch            (Run simple LVS switching test                 )"
