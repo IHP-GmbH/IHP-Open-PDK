@@ -1,0 +1,57 @@
+*******************************************************************************
+* cap_cmomi - interdigitated MoM capacitor (Metal1..Metal5) for Xyce
+*
+* Copyright 2026 IHP PDK Authors
+* Licensed under the Apache License, Version 2.0 (the "License").
+*
+* Subcircuit with the equations and coefficients of the Verilog-A model
+* libs.tech/verilog-a/cap_cmomi/cap_cmomi.va. Keep both in step. The header of
+* that file has the source and the validity of every value. No plugin is needed.
+*
+*   PLUS --(Lskin||Rskin)-- Cmain -- Lcore -- Rser -- MINUS
+*                                                 |
+*                                                Cox -- (Rsub||Csub) -- 0
+*
+* feed is a number: 0 none, 1 same, 2 double. The ngspice file has the names as
+* global parameters. Here they are left out, they would change other parameters
+* of a netlist with the same name. The Xschem symbol writes the number.
+* subblock and mm_ok have no effect on the model.
+* There is no corner and no mismatch model.
+*
+* AC runs of netlists with 5000 unknowns or more need this line, the default
+* solver of Xyce 7.10 can give a wrong loss there:
+*   .options linsol-ac type=klu
+*******************************************************************************
+
+.subckt cap_cmomi PLUS MINUS w=5e-6 l=5e-6 mmin=1 mmax=5 feed=2 subblock=0 mm_ok=1 m=1
+.param lu={l*1e6} wu={w*1e6}
+.param lw={wu+lu} ratio={lu/wu}
+.param nlay={max(mmax-mmin+1,1)}
+* drawn cells: active area and height of the feed pads
+.param nx={max(floor(lu/0.84+1e-6),1)} ny={max(floor(wu/0.89+1e-6),2)}
+.param aact={nx*ny*0.84*0.89} padlen={ny*0.89+0.42}
+.param dens={nlay<3 ? 0.55 : (nlay<4 ? 0.82 : (nlay<5 ? 1.09 : 1.36))}
+.param cfeed={feed==1 ? 0.1625*padlen+0.0916 : (feed==2 ? 0.152*padlen : 0)}
+.param cmain={(dens*aact+cfeed)*1e-15}
+.param rser={max(feed==1 ? 0.22+0.40*ratio : (nlay<4 ? 0.10+0.31*ratio : (nlay<5 ? 0.14+0.27*ratio : 0.15+0.26*ratio)),1e-3)}
+.param wsrf={2*3.14159265358979*1e9/(nlay<4 ? 7.68e-5+6.64e-5*lu : (nlay<5 ? 8.82e-4+4.72e-5*lu : 2.85e-4+6.87e-5*lu))}
+.param lcore={max(feed==2 ? (4.886+3.117*ratio+0.510*lu-2.526*sqrt(lu))*1e-12 : 1/(wsrf*wsrf*cmain),1e-18)}
+.param rskin={max((nlay<4 ? 0.031 : 0.035)*lu,1e-3)}
+.param lskin={(nlay<4 ? 0.214+0.02256*lu : 0.010+0.0626*lu)*1e-12}
+* the oxide capacitance depends on the bottom metal
+.param cox={(mmin==1 ? 1.725+0.1192*lw+0.019406*wu*lu : (mmin==2 ? 1.240+0.1139*lw+0.011417*wu*lu : 1.052+0.09867*lw+0.011364*wu*lu))*1e-15}
+.param rsub={max(3144.0-9.6942*lw+0.0207848*wu*lu,1e-2)}
+.param csub={(9.8833+0.089195*lw+0.000675931*wu*lu)*1e-15}
+
+Lskin PLUS  nsk   {lskin/m}
+Rskin PLUS  nsk   {rskin/m}
+Cmain nsk   ncap  {cmain*m}
+Lcore ncap  nl    {lcore/m}
+Rser  nl    MINUS {rser/m}
+Cox   nl    nox   {cox*m}
+Rsub  nox   0     {rsub/m}
+Csub  nox   0     {csub*m}
+* weak DC path for floating ports
+Rlkp  PLUS  0     {1e12/m}
+Rlkm  MINUS 0     {1e12/m}
+.ends cap_cmomi

@@ -204,6 +204,13 @@ branch (bi,  b )  b_bx, s_bx;   // resistance outside cap branch (extrinsic)
 `IPIcc( NGCON    , 1         , ""         , 1       , 2       , "number of gate contacts")
 `IPRnb( DTA      , 0.0       , "degC"                         , "local temperature delta to ambient")
 aliasparam TRISE = DTA;
+`ifdef __XYCE__
+// Xyce has no implicit $mfactor scaling, other simulators scale the contributions themselves
+`IPRoo( MULT     , 1.0       , ""         , 0.0     , inf     , "number of devices in parallel")
+`define MDEV MULT
+`else
+`define MDEV 1.0
+`endif
 
 //
 //  Special model parameters, some may be simulator global parameters
@@ -785,20 +792,20 @@ analog begin : analogBlock
     //
 
     begin : loadStatic
-        I(b_cn)  <+  V(b_cn);
+        I(b_cn)  <+  `MDEV * V(b_cn);
 
         // resistances or shorts
         if (SWRES) begin
-            I(b_rgs) <+  V(b_rgs) *  ggsal;
-            I(b_rgc) <+  V(b_rgc) *  ggpv;
-            I(b_bi)  <+  V(b_bi)  *  (gsub+gac);
-            I(b_bx)  <+  V(b_bx)  *  gend;
+            I(b_rgs) <+  `MDEV * V(b_rgs) *  ggsal;
+            I(b_rgc) <+  `MDEV * V(b_rgc) *  ggpv;
+            I(b_bi)  <+  `MDEV * V(b_bi)  *  (gsub+gac);
+            I(b_bx)  <+  `MDEV * V(b_bx)  *  gend;
         end else begin
 `ifdef __XYCE__
-            I(s_rgs) <+  V(s_rgs) / `MIN_R;
-            I(s_rgc) <+  V(s_rgc) / `MIN_R;
-            I(s_bi)  <+  V(s_bi)  / `MIN_R;
-            I(s_bx)  <+  V(s_bx)  / `MIN_R;
+            I(s_rgs) <+  `MDEV * V(s_rgs) / `MIN_R;
+            I(s_rgc) <+  `MDEV * V(s_rgc) / `MIN_R;
+            I(s_bi)  <+  `MDEV * V(s_bi)  / `MIN_R;
+            I(s_bx)  <+  `MDEV * V(s_bx)  / `MIN_R;
 `else
             V(s_rgs) <+  0.0;
             V(s_rgc) <+  0.0;
@@ -808,8 +815,8 @@ analog begin : analogBlock
         end
 
         // gate tunneling current
-        I(b_ci)  <+ TYPE * Igc;
-        I(b_ov)  <+ TYPE * Igov;
+        I(b_ci)  <+ `MDEV * TYPE * Igc;
+        I(b_ov)  <+ `MDEV * TYPE * Igov;
 //        if (abs(I(b_rgs)) > IGMAX) begin
 //            $strobe("WARNING: either extracted magnitude of gate tunneling current or resistance(s) might be unphysical since the total gate tunneling current is larger than allowed maximum IGMAX (A) = ", IGMAX);
 //        end
@@ -821,10 +828,10 @@ analog begin : analogBlock
     //
 
     begin : loadDynamic
-        I(b_ci)  <+  ddt(Qg);
-        I(b_nc)  <+ -Qi0;
-        I(b_cn)  <+  ddt(Qi);
-        I(b_cf)  <+  ddt(Qfr);
+        I(b_ci)  <+  `MDEV * ddt(Qg);
+        I(b_nc)  <+ `MDEV * -Qi0;
+        I(b_cn)  <+  `MDEV * ddt(Qi);
+        I(b_cf)  <+  `MDEV * ddt(Qfr);
     end // loadDynamic
 
     //
@@ -833,15 +840,15 @@ analog begin : analogBlock
 
     begin : noise
         if (SWIGATE) begin
-            I(b_ci)   <+  white_noise( 2.0 * `QELE * abs(Igc), "Igc");
-            I(b_ov)   <+  white_noise( 2.0 * `QELE * abs(Igov),"Igov");
+            I(b_ci)   <+  white_noise( `MDEV * 2.0 * `QELE * abs(Igc), "Igc");
+            I(b_ov)   <+  white_noise( `MDEV * 2.0 * `QELE * abs(Igov),"Igov");
         end
         if (SWRES) begin
-            I(b_rgs)  <+  white_noise( rgsalnoise, "rgsal");
-            I(b_rgc)  <+  white_noise( rgpvnoise, "rgpv");
-            I(b_bx)   <+  white_noise( rendnoise, "rend");
-            I(b_bi)   <+  white_noise( rsubnoise, "rsub");
-            I(b_bi)   <+  white_noise( rac0noise, "rac");
+            I(b_rgs)  <+  white_noise( `MDEV * rgsalnoise, "rgsal");
+            I(b_rgc)  <+  white_noise( `MDEV * rgpvnoise, "rgpv");
+            I(b_bx)   <+  white_noise( `MDEV * rendnoise, "rend");
+            I(b_bi)   <+  white_noise( `MDEV * rsubnoise, "rsub");
+            I(b_bi)   <+  white_noise( `MDEV * rac0noise, "rac");
         end
     end // noise
 

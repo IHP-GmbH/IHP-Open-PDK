@@ -15,7 +15,7 @@ v {xschem version=3.4.8RC file_version=1.3
 }
 G {}
 K {type=capacitor
-format="@spiceprefix@name @pinlist @model w=@w l=@l mmin=@mmin mmax=@mmax feed=@feed subblock=@subblock m=@m mm_ok=@mm_ok"
+format="tcleval([concat \{@spiceprefix@name @pinlist \}] @model w=@w l=@l mmin=@mmin mmax=@mmax feed=[switch -nocase -- [concat \{@feed \}] none \{list 0\} same \{list 1\} double \{list 2\} default \{concat \{@feed \}\}] subblock=@subblock m=@m mm_ok=@mm_ok )"
 lvs_format="C@name @pinlist @model w=@w l=@l m=@m"
 template="name=C1
 model=cap_cmomi
