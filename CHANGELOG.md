@@ -85,6 +85,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - LibreLane: `PAD_SPICE_MODELS` points to correct `sg13g2_io.spice` path ([#1095](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1095))
 - LibreLane: updated tracks configuration ([#892](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/892))
 - LibreLane: Magic filler flow added ([#883](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/883))
+- `ihp-sg13cmos5l`: LibreLane: the default core ring follows the rules of TopMetal1 and gets its vias to Metal4, so the power grid of a chip is connected
 - Standard cell symlinks changed from absolute to relative paths ([#1097](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1097))
 - Standard cells relocated into `libs.ref` with updated Xschem view selection ([#1031](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1031))
 - PCell preprocessor: each process gets its own preprocessing directory ([#1090](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1090))

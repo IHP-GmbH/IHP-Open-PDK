@@ -119,12 +119,12 @@ set ::env(FP_PDN_HPITCH) 50.0
 set ::env(FP_PDN_HOFFSET) 10.0
 
 # Core Ring PDN defaults
-set ::env(FP_PDN_CORE_RING_VWIDTH) 2.0
-set ::env(FP_PDN_CORE_RING_HWIDTH) 2.0
-set ::env(FP_PDN_CORE_RING_VSPACING) 1.0
-set ::env(FP_PDN_CORE_RING_HSPACING) 1.0
-set ::env(FP_PDN_CORE_RING_VOFFSET) 2.0
-set ::env(FP_PDN_CORE_RING_HOFFSET) 2.0
+set ::env(FP_PDN_CORE_RING_VWIDTH) 5.0
+set ::env(FP_PDN_CORE_RING_HWIDTH) 5.0
+set ::env(FP_PDN_CORE_RING_VSPACING) 2.0
+set ::env(FP_PDN_CORE_RING_HSPACING) 2.0
+set ::env(FP_PDN_CORE_RING_VOFFSET) 4.5
+set ::env(FP_PDN_CORE_RING_HOFFSET) 4.5
 
 # PDN Macro blockages list - no Metal5/TopMetal2
 set ::env(MACRO_BLOCKAGES_LAYER) "Metal1 Metal2 Metal3 Metal4 TopMetal1"
