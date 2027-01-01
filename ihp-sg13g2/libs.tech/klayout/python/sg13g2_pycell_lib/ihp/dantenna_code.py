@@ -79,6 +79,7 @@ class dantenna(DeviceBase):
         cont_size = self.techparams['Cnt_a']
         cont_dist = self.techparams['Cnt_b']
         cont_diff_over = self.techparams['Cnt_c']
+        metal_cont_over = self.techparams['M1_c1']
         pdiffx_over = self.techparams['pSD_c']
         wmin = Numeric(self.techparams['dantenna_minW']) * 1e6
         lmin = Numeric(self.techparams['dantenna_minL']) * 1e6
@@ -99,6 +100,8 @@ class dantenna(DeviceBase):
         dbCreateLabel(self, textlayer, Point(w / 2, l / 2), 'dant', 'centerCenter', 'R0', Font.EURO_STYLE, 0.2)
 
         bBox = DrawContArray(self, cont_layer, Box(0, 0, w, l), cont_size, cont_dist, cont_diff_over)
+        # the contacts at the corners need the endcap enclosure M1.c1 on two opposite sides
+        bBox = Box(bBox.left, bBox.bottom - metal_cont_over, bBox.right, bBox.top + metal_cont_over)
 
         dbCreateRect(self, metall_layer, bBox)
 

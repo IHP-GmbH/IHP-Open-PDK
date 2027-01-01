@@ -16,7 +16,7 @@
 #
 ########################################################################
 
-"""PCell pin regression. Run from the repository root with make test-pycell-pins."""
+"""PCell regression, mainly for pins. Run from the repository root with make test-pycell-pins."""
 
 import argparse
 import importlib
@@ -88,6 +88,18 @@ def run_tests(pdk_dir):
                 labels = [s.text.string for s in cell.shapes(Layer('TEXT', 'drawing').number).each()
                           if s.is_text()]
                 self.assertEqual(labels, ['S'])
+
+        def test_antenna_diode_contact_enclosure(self):
+            # M1.c1, 0.05 um on two opposite sides of every contact
+            for device in ('dantenna', 'dpantenna'):
+                for params in ({}, {'w': '0.48u', 'l': '5u'}, {'w': '3.3u', 'l': '0.48u'}):
+                    with self.subTest(device=device, params=params):
+                        cell = self.create_cell(device, params)
+                        contacts = cell.dbbox(self.layout.layer(6, 0))
+                        metal = cell.dbbox(self.layout.layer(8, 0))
+                        enclosed = min(contacts.bottom - metal.bottom, metal.top - contacts.top)
+                        self.assertGreaterEqual(round(enclosed, 4), 0.05)
+                        self.assertTrue(metal.inside(cell.dbbox(self.layout.layer(1, 0))))
 
         def test_rfmos_pins(self):
             devices = ('rfnmos', 'rfnmosHV', 'rfpmos', 'rfpmosHV')
