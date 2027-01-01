@@ -186,6 +186,13 @@ DISABLE_TAP_EXTRACTION = bool_check?($disable_tap_extraction)
 
 logger.info("Selected DISABLE_TAP_EXTRACTION option: #{DISABLE_TAP_EXTRACTION}")
 
+# ALLOW_INDUCTOR_LOOP
+# false (default): stop with an error, if the metals of an inductor have a closed loop.
+# true: only warn, for a coil that has one on purpose, such as two parallel crossings.
+ALLOW_INDUCTOR_LOOP = bool_check?($allow_inductor_loop)
+
+logger.info("Selected ALLOW_INDUCTOR_LOOP option: #{ALLOW_INDUCTOR_LOOP}")
+
 # === RUN MODE ===
 case $run_mode
 when 'deep'
@@ -332,6 +339,9 @@ else
   # already carry the exclusion; Metal3 and Metal4 do not, since on that stack
   # they are ordinary routing.
   ind_cross_con = [metal4_con.not(ind_drw), metal3_con.not(ind_drw)]
+  ind_metals    = [topmetal1_drw, metal4_drw, metal3_drw, metal2_drw, metal1_drw]
+  ind_vias      = [topvia1_drw, via3_drw, via2_drw, via1_drw]
+  ind_coil_metals = 3
 
   #==================================
   # ------ MOSFET DERIVATIONS -------

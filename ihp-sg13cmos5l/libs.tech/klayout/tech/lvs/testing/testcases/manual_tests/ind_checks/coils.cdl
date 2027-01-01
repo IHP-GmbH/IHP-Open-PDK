@@ -1,0 +1,22 @@
+* Two-turn inductors, the same netlist for the right and the open layouts
+.SUBCKT ind2 LA LB sub
+L1 LA LB sub inductor w=2u s=2.1u d=25.85u nr_r=2
+.ENDS
+
+* Single-turn inductor
+.SUBCKT ind1 LA LB sub
+L1 LA LB sub inductor w=2u s=2.1u d=25.35u nr_r=1
+.ENDS
+
+* Single-ended coils, the second port is not connected or tied to the substrate
+.SUBCKT ind2_single LA sub
+L1 LA open sub inductor w=2u s=2.1u d=25.85u nr_r=2
+.ENDS
+
+.SUBCKT ind1_ground LA sub
+L1 LA sub sub inductor w=2u s=2.1u d=25.35u nr_r=1
+.ENDS
+
+.SUBCKT ind3 LA LC LB sub
+L1 LA LC LB sub inductor3 w=2u s=2.1u d=25.85u nr_r=2
+.ENDS

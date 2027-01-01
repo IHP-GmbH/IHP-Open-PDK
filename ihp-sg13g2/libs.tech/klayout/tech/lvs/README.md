@@ -60,7 +60,7 @@ run_lvs.py [--layout=<layout_path>]
            [--topcell=<topcell_name>] [--run_mode=<run_mode>]
            [--no_net_names] [--spice_comments] [--net_only] [--no_simplify]
            [--no_series_res] [--no_parallel_res] [--combine_devices] [--top_lvl_pins]
-           [--disable_tap_extraction]
+           [--disable_tap_extraction] [--allow_inductor_loop]
            [--purge] [--purge_nets] [--ignore_top_ports_mismatch]
            [--implicit_nets=<nets>]
 ```
@@ -96,6 +96,8 @@ run_lvs.py [--layout=<layout_path>]
 - `--combine_devices`                 Enables device combination for both layout and schematic netlists.
 
 - `--disable_tap_extraction`          Skips `ntap1`/`ptap1` device extraction so taps are not required in the schematic, matching Magic+Netgen LVS behavior. Extraction is enabled by default.
+
+- `--allow_inductor_loop`             Only warns, if the metals of an inductor have a closed loop, and compares the inductor. For a coil that has a loop on purpose, such as a crossing of two parallel strips, each with its own vias. By default LVS stops with an error.
 
 - `--top_lvl_pins`                    Creates pins for top-level circuits in both layout and schematic netlists.
 

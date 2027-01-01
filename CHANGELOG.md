@@ -123,6 +123,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - LVS: fixed SBD under CMIM issue; added testcase ([#1030](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1030))
 - KLayout DRC: fixed CNT-A modular detection ([#887](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/887))
 - KLayout DRC: fixed filler space/notch violations ([#924](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/924))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout LVS: an `inductor` or `inductor3` with open turns, because a crossing or its vias are missing, or with turns shorted in the metals of the coil now stops LVS with an error. Before, it matched. The same holds for a lead that is open or does not meet the metal outside the marker on its own metal. A loop through a metal below the coil, loose winding metal and a coil that is connected to other metal outside the marker or to a contact give a warning. For a coil that has a loop on purpose, the new option `--allow_inductor_loop` of `run_lvs.py` turns this error into a warning
 - KLayout DRC: fixed Metal density min/max values
 - KLayout LVS: fixed swapped `we`/`le` parameters on rotated `npn13G2`, `npn13G2l` and `npn13G2v` (HBT) devices ([#1427](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1427))
 
