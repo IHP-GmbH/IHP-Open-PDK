@@ -154,7 +154,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 #### Simulation / Tests
 - SG13G2 and SG13CMOS5L: repaired Xschem license headers in shared standard-cell schematics.
 - SG13G2: fixed Xschem control block syntax in the varicap testbench.
-- `ihp-sg13g2`, `ihp-sg13cmos5l`: Xyce: the process sections of the LV and HV MOS load again, the LV PMOS has its own values there ([#248](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/248)).
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: Xyce: the process sections of the LV and HV MOS load again, the LV PMOS has its own values there ([#248](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/248)). In the process sections of the MOS, the MOS capacitors, the HBT, the `pnpMPA` of `ihp-sg13g2` and `cparasitic` every device of a type now gets the same process values in a run. `mc_ok` no longer changes the spread there.
 - Xschem: `ihp-sg13cmos5l`: `xschemrc` is now the one of `ihp-sg13g2` with the PDK name changed: it lists `libs.tech/xschem` once, takes the PDK symbols from `${PDK_ROOT}/${PDK}` only, starts when `PDK_ROOT` is found by the open_pdks search, and adds the Xschem libraries of the PDK modules and, once they exist, the I/O cell views
 - Ngspice Monte Carlo tests fix ([#1061](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1061))
 - Fixed tkinter requirements ([#1015](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1015))
