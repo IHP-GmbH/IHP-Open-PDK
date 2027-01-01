@@ -125,6 +125,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout DRC: fixed CNT-A modular detection ([#887](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/887))
 - KLayout DRC: fixed filler space/notch violations ([#924](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/924))
 - KLayout DRC: fixed Metal density min/max values
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout LVS: `m` of `sg13_moscap_n`, `sg13_moscap_p`, `sg13_hv_svaricap`, `inductor`, `inductor3` and `isolbox` (`ihp-sg13g2` only) is now compared. A device with `m=4` matches four parallel devices in the layout. Before, it matched one device. An `m` that is not a positive whole number stops LVS with an error. The Xschem symbols of the MOS caps now write `m` for LVS.
 - KLayout LVS: fixed swapped `we`/`le` parameters on rotated `npn13G2`, `npn13G2l` and `npn13G2v` (HBT) devices ([#1427](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1427))
 
 #### IO cells

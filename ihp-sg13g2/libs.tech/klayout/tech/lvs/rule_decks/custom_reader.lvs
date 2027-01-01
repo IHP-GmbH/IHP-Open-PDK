@@ -335,9 +335,26 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
       device_class_cache(circuit.netlist, model, cls)
     end
 
-    device = circuit.create_device(cls, name)
-    connect_terminals(ele, device, model, nets)
-    map_params(ele, device, model, params)
+    device_count(model, params).times do |index|
+      device = circuit.create_device(cls, index.zero? ? name : "#{name}_#{index + 1}")
+      connect_terminals(ele, device, model, nets)
+      map_params(ele, device, model, params)
+    end
+  end
+
+  # The classes of these devices have no 'm', and the layout is not combined. So a device
+  # with m=4 is read as four devices. Everything else would be ignored without a message,
+  # so it stops the run.
+  def device_count(model, params)
+    return 1 unless model.downcase.match?(/varicap|moscap|isolbox|\Ainductor/)
+
+    ny = params['NY'] || 1
+    raise ArgumentError, "#{model} with Ny=#{ny} is not supported, Ny must be 1" unless ny == 1
+
+    m = params['M'] || 1
+    return m.round if m.is_a?(Numeric) && m.round.positive? && (m - m.round).abs < 1e-6
+
+    raise ArgumentError, "#{model} with m=#{m} is not supported, m must be a positive whole number"
   end
 
   # prevents accidental duplicate class definitions.
