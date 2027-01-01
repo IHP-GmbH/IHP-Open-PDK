@@ -57,7 +57,15 @@ module RM_IHPSG13_1P_8192x32_c4 (
     end
 `endif
 
-`ifdef FUNCTIONAL  //  functional //
+// Synthesis tools get the model without timing: specify blocks have no
+// meaning there, and Yosys cannot read the $setuphold arguments.
+`ifdef SYNTHESIS
+    `define RM_IHPSG13_NO_TIMING
+`elsif FUNCTIONAL
+    `define RM_IHPSG13_NO_TIMING
+`endif
+
+`ifdef RM_IHPSG13_NO_TIMING  //  functional //
 
 
     SRAM_1P_behavioral #(
@@ -125,6 +133,7 @@ module RM_IHPSG13_1P_8192x32_c4 (
     endspecify
 
 `endif
+`undef RM_IHPSG13_NO_TIMING
 
 endmodule
 `endcelldefine

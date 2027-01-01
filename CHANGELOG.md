@@ -155,6 +155,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: IO Liberty: `sg13*_IOPadAnalog` no longer has the placeholder timing arc of 1000 ns in the six corner files, so this arc causes no false setup violation in a chip with an analog pad
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: standard cell LEF: `VDD` and `VSS` of `sg13*_sdfbbp_1` are `INOUT` like in all other cells
+- `ihp-sg13g2`: SRAM Verilog: the 30 macro files can be read by Yosys, because synthesis takes the model without the specify block
 
 #### Simulation / Tests
 - SG13G2 and SG13CMOS5L: repaired Xschem license headers in shared standard-cell schematics.
