@@ -180,10 +180,10 @@ variants *
 # models.  Thus, active and poly definitions ignore all "fet" types.
 # fet types are excluded when computing parasitic capacitance to
 # active from layers above them because poly is a shield; fet types are
-# included for parasitics from layers above to poly.  Resistor types
-# should be removed from all parasitic capacitance calculations, or else
-# they just create floating caps.  Technically, the capacitance probably
-# should be split between the two terminals.  Unsure of the correct model.
+# included for parasitics from layers above to poly.  Poly resistor types
+# are left out of the capacitance to the substrate and the wells
+# (allpolynonres), because the models rsil, rppd and rhigh contain it.
+# Keep this when the values are generated again.
 #-------------------------------------------------------------------------
 
 variants ()
@@ -197,16 +197,16 @@ variants ()
 
 # gatpoly
  defaultsidewall    allpoly active 11.459 -0.038
- defaultareacap     allpoly active 87.433
- defaultperimeter   allpoly active 44.372
+ defaultareacap     allpolynonres active 87.433
+ defaultperimeter   allpolynonres active 44.372
 
 # gatpoly->subs
- defaultoverlap     allpoly active pwell well  87.433
- defaultsideoverlap allpoly active pwell well  44.372
+ defaultoverlap     allpolynonres active pwell well  87.433
+ defaultsideoverlap allpolynonres active pwell well  44.372
 
 # gatpoly->nwell
- defaultoverlap     allpoly active nwell well  87.433
- defaultsideoverlap allpoly active nwell well  44.372
+ defaultoverlap     allpolynonres active nwell well  87.433
+ defaultsideoverlap allpolynonres active nwell well  44.372
 
 # metal1
  defaultsidewall    allm1 metal1 27.155 0.031
@@ -507,16 +507,16 @@ variants (hrhc),(lrhc)
 
 # gatpoly
  defaultsidewall    allpoly active 12.361 -0.032
- defaultareacap     allpoly active 87.433
- defaultperimeter   allpoly active 45.967
+ defaultareacap     allpolynonres active 87.433
+ defaultperimeter   allpolynonres active 45.967
 
 # gatpoly->subs
- defaultoverlap     allpoly active pwell well  87.433
- defaultsideoverlap allpoly active pwell well  45.967
+ defaultoverlap     allpolynonres active pwell well  87.433
+ defaultsideoverlap allpolynonres active pwell well  45.967
 
 # gatpoly->nwell
- defaultoverlap     allpoly active nwell well  87.433
- defaultsideoverlap allpoly active nwell well  45.967
+ defaultoverlap     allpolynonres active nwell well  87.433
+ defaultsideoverlap allpolynonres active nwell well  45.967
 
 # metal1
  defaultsidewall    allm1 metal1 30.362 0.034
@@ -817,16 +817,16 @@ variants (hrlc),(lrlc)
 
 # gatpoly
  defaultsidewall    allpoly active 10.555 -0.044
- defaultareacap     allpoly active 87.433
- defaultperimeter   allpoly active 42.723
+ defaultareacap     allpolynonres active 87.433
+ defaultperimeter   allpolynonres active 42.723
 
 # gatpoly->subs
- defaultoverlap     allpoly active pwell well  87.433
- defaultsideoverlap allpoly active pwell well  42.723
+ defaultoverlap     allpolynonres active pwell well  87.433
+ defaultsideoverlap allpolynonres active pwell well  42.723
 
 # gatpoly->nwell
- defaultoverlap     allpoly active nwell well  87.433
- defaultsideoverlap allpoly active nwell well  42.723
+ defaultoverlap     allpolynonres active nwell well  87.433
+ defaultsideoverlap allpolynonres active nwell well  42.723
 
 # metal1
  defaultsidewall    allm1 metal1 24.021 0.028
