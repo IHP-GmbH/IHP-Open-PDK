@@ -863,20 +863,14 @@ style drc
 	and *pdiff
 
  # Check for 50nm metal surround of ContBar.  ContBar is
- # generated only for certain devices such as resistors,
- # where it can only be distinguished from Cont by
- # detecting the resistor area.
-
- templayer resistors
-	bloat-all nres,pres,xres (*poly)/a
+ # marked by the CONTBAR mask hint.  The contacts of poly
+ # resistors are square (layer CONT above).
 
  templayer contbar
 	mask-hints CONTBAR
 	and allcont
 
- templayer contbar_enclosure_error pc
-	and resistors
-	or contbar
+ templayer contbar_enclosure_error contbar
 	grow 50
 	and-not *m1
 
