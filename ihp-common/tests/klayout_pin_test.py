@@ -114,6 +114,13 @@ def run_tests(pdk_dir):
                 with self.subTest(device=device):
                     self.check_pins(self.create_cell(device, {}), {'S', 'D', 'G'})
 
+        def test_square_flip_chip_bondpad_is_octagon(self):
+            pads = [self.create_cell('bondpad', {'FlipChip': 'yes', 'shape': shape})
+                    for shape in ('octagon', 'square')]
+            for layer in self.layout.layer_indexes():
+                octagon, square = (pya.Region(pad.begin_shapes_rec(layer)) for pad in pads)
+                self.assertTrue((octagon ^ square).is_empty(), str(self.layout.get_info(layer)))
+
         @unittest.skipUnless(technology == 'sg13g2', 'CMIM is only available in SG13G2')
         def test_direct_addpin_cmim(self):
             self.check_pins(self.create_cell('cmim', {}), {'PLUS', 'MINUS'})

@@ -114,7 +114,7 @@ class bondpad(DloGen):
         
         if FlipChip and (shape == 'square') :
             print('Flip Chip requires octagon or circle shape')
-            shape = octagon
+            shape = 'octagon'
             
         padLay = Layer('dfpad', 'drawing')
         if FlipChip :
