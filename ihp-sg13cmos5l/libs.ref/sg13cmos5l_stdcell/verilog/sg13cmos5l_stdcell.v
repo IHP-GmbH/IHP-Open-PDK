@@ -957,6 +957,11 @@ module sg13cmos5l_dfrbp_1 (Q, Q_N, CLK, D, RESET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_RESET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -1027,6 +1032,11 @@ module sg13cmos5l_dfrbp_2 (Q, Q_N, CLK, D, RESET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_RESET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -1097,6 +1107,11 @@ module sg13cmos5l_dfrbpq_1 (Q, CLK, D, RESET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_RESET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -1159,6 +1174,11 @@ module sg13cmos5l_dfrbpq_2 (Q, CLK, D, RESET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_RESET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -1221,6 +1241,10 @@ module sg13cmos5l_dlhq_1 (Q, D, GATE
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_GATE;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_GATE = GATE;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -1279,6 +1303,11 @@ module sg13cmos5l_dlhr_1 (Q, Q_N, D, GATE, RESET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_RESET_B, delayed_GATE;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_GATE = GATE;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -1350,6 +1379,11 @@ module sg13cmos5l_dlhrq_1 (Q, D, GATE, RESET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_RESET_B, delayed_GATE;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_GATE = GATE;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -1413,6 +1447,11 @@ module sg13cmos5l_dllr_1 (Q, Q_N, D, GATE_N, RESET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_RESET_B, delayed_GATE_N;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_GATE_N = GATE_N;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -1486,6 +1525,11 @@ module sg13cmos5l_dllrq_1 (Q, D, GATE_N, RESET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_RESET_B, delayed_GATE_N;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_GATE_N = GATE_N;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -2264,6 +2308,10 @@ module sg13cmos5l_lgcp_1 (GCLK, CLK, GATE
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_GATE, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_GATE = GATE;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -3553,6 +3601,14 @@ module sg13cmos5l_sdfbbp_1 (Q, Q_N, CLK, D, RESET_B, SCD, SCE, SET_B
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_SCD, delayed_SCE, delayed_RESET_B, delayed_SET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_SCD = SCD;
+	assign delayed_SCE = SCE;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_SET_B = SET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -3639,6 +3695,13 @@ module sg13cmos5l_sdfrbp_1 (Q, Q_N, CLK, D, RESET_B, SCD, SCE
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_SCD, delayed_SCE, delayed_RESET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_SCD = SCD;
+	assign delayed_SCE = SCE;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -3718,6 +3781,13 @@ module sg13cmos5l_sdfrbp_2 (Q, Q_N, CLK, D, RESET_B, SCD, SCE
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_SCD, delayed_SCE, delayed_RESET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_SCD = SCD;
+	assign delayed_SCE = SCE;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -3797,6 +3867,13 @@ module sg13cmos5l_sdfrbpq_1 (Q, CLK, D, RESET_B, SCD, SCE
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_SCD, delayed_SCE, delayed_RESET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_SCD = SCD;
+	assign delayed_SCE = SCE;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -3870,6 +3947,13 @@ module sg13cmos5l_sdfrbpq_2 (Q, CLK, D, RESET_B, SCD, SCE
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_D, delayed_SCD, delayed_SCE, delayed_RESET_B, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_D = D;
+	assign delayed_SCD = SCD;
+	assign delayed_SCE = SCE;
+	assign delayed_RESET_B = RESET_B;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
@@ -3943,6 +4027,11 @@ module sg13cmos5l_slgcp_1 (GCLK, GATE, CLK, SCE
 	`ifdef USE_POWER_PINS inout VDD, VSS; `endif
 	reg notifier;
 	wire delayed_GATE, delayed_SCE, delayed_CLK;
+`ifdef VERILATOR // does not drive the delayed nets of $recrem
+	assign delayed_GATE = GATE;
+	assign delayed_SCE = SCE;
+	assign delayed_CLK = CLK;
+`endif
 
 
     // Explicit declarations before primitive instantiations (avoid implicit nets).
