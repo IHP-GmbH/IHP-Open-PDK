@@ -614,3 +614,6 @@ end
 exec_end_time = Time.now
 run_time = exec_end_time - exec_start_time
 logger.info(format('LVS Total Run time %f seconds', run_time))
+
+# run_lvs.py takes the result from this line. An error before it stops the run.
+logger.info("LVS_STATUS: #{if NET_ONLY then 'NET_ONLY' else success ? 'MATCH' : 'MISMATCH' end}")

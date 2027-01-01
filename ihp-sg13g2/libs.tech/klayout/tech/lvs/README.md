@@ -62,7 +62,7 @@ run_lvs.py [--layout=<layout_path>]
            [--no_series_res] [--no_parallel_res] [--combine_devices] [--top_lvl_pins]
            [--disable_tap_extraction]
            [--purge] [--purge_nets] [--ignore_top_ports_mismatch]
-           [--implicit_nets=<nets>]
+           [--implicit_nets=<nets>] [--fail_on_mismatch]
 ```
 
 **Options:**
@@ -80,6 +80,8 @@ run_lvs.py [--layout=<layout_path>]
 - `--topcell=<topcell_name>`          Specifies the name of the top cell to be used.
 
 - `--run_mode=<run_mode>`             Selects the allowed KLayout mode (`flat`, `deep`). [default: flat]
+
+- `--fail_on_mismatch`                 Exits with status 1 if the netlists do not match. Without it only a run that stops with an error does.
 
 - `--no_net_names`                    Omits net names in the extracted netlist.
 
