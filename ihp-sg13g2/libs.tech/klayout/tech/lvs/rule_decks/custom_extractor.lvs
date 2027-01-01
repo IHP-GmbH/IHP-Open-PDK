@@ -237,14 +237,19 @@ class GeneralNTerminalExtractor < RBA::GenericDeviceExtractor
     #   no_turns = 1 + no_turns_pre2.ceil
     # end
 
-    # Default values. These must be applied before the diameter arithmetic
-    # below: get_width_val / get_space_val return nil on an empty region, and
-    # nil would raise a TypeError there rather than fall back to a default.
+    # Without winding metal nothing can be measured. Stop, a device with default
+    # sizes could match.
     if meas_sel.is_empty?
-      $logger.error("No winding metal found for #{@name}: w, s and nr_r " \
-                    'cannot be measured. Check that the winding is on the ' \
-                    "metal this PDK's ind_wind points at.")
+      msg = "No winding metal found for #{@name}: w, s and nr_r " \
+            'cannot be measured. Check that the winding is on the ' \
+            "metal this PDK's ind_wind points at."
+      $logger.error("ERROR : #{msg}")
+      raise msg
     end
+
+    # Default values. These must be applied before the diameter arithmetic
+    # below: get_width_val / get_space_val return nil if there is no such value,
+    # as the space of a coil with one turn.
     width ||= 0
     space ||= 0
     no_turns = 1 if no_turns < 1

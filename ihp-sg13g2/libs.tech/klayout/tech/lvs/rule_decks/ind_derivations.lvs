@@ -67,15 +67,36 @@ ind3_sub2 = pwell_block.and(ind_drw).interacting(ind3_core).sized(1.nm)
 ind3_well = nwell_drw.and(ind_drw).interacting(ind3_core).sized(-1.nm)
 ind3_sub = ind3_sub1.join(ind3_sub2).join(ind3_well)
 
+# Markers of two coils that touch are one marker, and a dropped coil would hide
+# behind the other one. So stop if a marker holds more than one name. A coil that
+# is drawn twice at the same place has its name twice at this place and is right.
+ind_names = { 'inductor2' => ind2_patt, 'inductor3' => ind3_patt }.flat_map do |name, patt|
+  text_drw.texts(patt).data.each.map { |text| [name, text.x, text.y] }
+end.uniq
+ind_ambiguous = ind2_mk_.join(ind3_mk_).merged.data.each.select do |marker|
+  ind_names.count { |_, x, y| marker.inside?(RBA::Point.new(x, y)) } > 1
+end
+ind_ambiguous.each do |marker|
+  logger.error("ERROR : more than one inductor name in one marker at #{marker.bbox.to_dtype(dbu)} um: " \
+               'each coil needs one name and a marker of its own that does not touch another one')
+end
+raise "#{ind_ambiguous.size} marker(s) with more than one inductor name, see the log" unless ind_ambiguous.empty?
+
 # A marker that names a device but fails the core/port predicates is dropped
-# before extraction, so the extractor's own diagnostics never fire. Say so,
-# otherwise the whole inductor silently disappears from the netlist.
-if !ind2_mk_.is_empty? && ind2_mk.is_empty?
-  logger.error('inductor2 marker found but no device recognised: check that ' \
-               'the IND:pin rectangles sit on the winding metal, touch the ' \
-               'IND edge, and carry LA/LB labels on IND:text')
+# before extraction, so the extractor's own diagnostics never fire, and the
+# extractor drops one with a wrong number of ports. Either way the inductor
+# silently disappears from the netlist, which then can match a schematic without
+# it. Check each marker and stop.
+ind_dropped = {
+  'inductor2' => [ind2_mk_.not_interacting(ind2_mk.interacting(ind2_ports.merged, 2, 2)),
+                  'touch the IND edge, and carry LA/LB labels on IND:text'],
+  'inductor3' => [ind3_mk_.not_interacting(ind3_mk.interacting(ind3_ports.merged, 3, 3)),
+                  'touch the IND edge, and that LA/LB land on the crossing metal and LC on the winding metal']
+}.flat_map do |name, (markers, hint)|
+  markers.merged.data.each.map do |marker|
+    logger.error("ERROR : #{name} marker found but no device recognised at #{marker.bbox.to_dtype(dbu)} um: " \
+                 "check that the IND:pin rectangles sit on the coil, #{hint}")
+    name
+  end
 end
-if !ind3_mk_.is_empty? && ind3_mk.is_empty?
-  logger.error('inductor3 marker found but no device recognised: check that ' \
-               'LA/LB land on the crossing metal and LC on the winding metal')
-end
+raise "#{ind_dropped.size} inductor marker(s) without a recognised device, see the log" unless ind_dropped.empty?

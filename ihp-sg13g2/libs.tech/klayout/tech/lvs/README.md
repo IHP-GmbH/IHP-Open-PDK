@@ -206,6 +206,15 @@ At the end of each CLI run, `run_lvs.py` prints an **Important Summary** table t
 - results directory path
 - warning/error counts and key messages
 
+#### Inductor markers
+
+Each coil needs an `IND` marker of its own with one name, the text `inductor2` or
+`inductor3`, as the PCell draws it. Markers of two coils must not touch, LVS
+would take them for one. LVS stops with an error that gives the place, if a
+marker holds more than one name or if no inductor is recognized in it. Any text
+that starts with `inductor2` or `inductor3` counts as a name, but the same name
+twice at one place, as in a coil that is drawn twice, counts once.
+
 ### GUI
 
 The SG13G2 also facilitates LVS execution via Klayout menus as depicted below:

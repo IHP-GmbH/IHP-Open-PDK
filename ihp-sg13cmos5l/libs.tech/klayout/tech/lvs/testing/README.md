@@ -200,6 +200,15 @@ CMOS5L uses M1-M4-TM1 metal stack:
 
 Excluded layers: Metal5, Via4, TopMetal2, TopVia2
 
+## Inductor Markers
+
+Each coil needs an `IND` marker of its own with one name, the text `inductor2` or
+`inductor3`, as the PCell draws it. Markers of two coils must not touch, LVS
+would take them for one. LVS stops with an error that gives the place, if a
+marker holds more than one name or if no inductor is recognized in it. Any text
+that starts with `inductor2` or `inductor3` counts as a name, but the same name
+twice at one place, as in a coil that is drawn twice, counts once.
+
 ## Running Tests
 
 ```bash
