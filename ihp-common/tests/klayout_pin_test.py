@@ -19,7 +19,9 @@
 """PCell regression, mainly for pins. Run from the repository root with make test-pycell-pins."""
 
 import argparse
+import contextlib
 import importlib
+import io
 import itertools
 import os
 from pathlib import Path
@@ -100,6 +102,30 @@ def run_tests(pdk_dir):
                         enclosed = min(contacts.bottom - metal.bottom, metal.top - contacts.top)
                         self.assertGreaterEqual(round(enclosed, 4), 0.05)
                         self.assertTrue(metal.inside(cell.dbbox(self.layout.layer(1, 0))))
+
+        def test_via_stack_order(self):
+            def draw(bottom, top):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    cell = self.layout.create_cell(
+                        'via_stack', 'SG13_dev', {'b_layer': bottom, 't_layer': top})
+                return cell, output.getvalue()
+
+            metals = ['Metal1', 'Metal2', 'Metal3', 'Metal4', 'TopMetal1']
+            layers = [8, 10, 30, 50, 126]
+            if technology == 'sg13g2':
+                metals[4:] = ['Metal5', 'TopMetal1', 'TopMetal2']
+                layers[4:] = [67, 126, 134]
+            for (low, bottom), (high, top) in itertools.product(enumerate(metals), repeat=2):
+                with self.subTest(bottom=bottom, top=top):
+                    cell, output = draw(bottom, top)
+                    if low < high:
+                        drawn = [number for number in layers
+                                 if not cell.dbbox(self.layout.layer(number, 0)).empty()]
+                        self.assertEqual(drawn, layers[low:high + 1])
+                    else:
+                        self.assertIn('must be above the bottom layer', output)
+                        self.assertTrue(cell.is_empty())
 
         def test_rfmos_pins(self):
             devices = ('rfnmos', 'rfnmosHV', 'rfpmos', 'rfpmosHV')

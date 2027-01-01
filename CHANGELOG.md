@@ -109,6 +109,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout RF MOS pin geometry and connectivity properties now follow the device origin shift, fixing stray pins and enlarged bounding boxes (#1354).
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout `MkPin()` no longer creates a duplicate of the API's pin rectangle; pin labels are preserved.
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout `dantenna` and `dpantenna` PCells: Metal1 now has the endcap enclosure `M1.c1` of the contacts
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout `via_stack` PCell stops with a clear message if the top layer is not above the bottom layer. Before, it drew a stack up to the highest metal or stopped with an `AttributeError`
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: RF MOS PCells now create exactly one rectangle per S, D, G and optional TIE pin, removing their remaining overlapping pin copies.
 
 #### LVS / DRC
