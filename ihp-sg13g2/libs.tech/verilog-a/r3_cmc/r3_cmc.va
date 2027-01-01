@@ -740,14 +740,15 @@ analog begin : analog_block
     end // evaluateDynamic
 
     begin : loadStatic
-        I(b_rb)    <+  Irb;
-        I(b_pc1)   <+  Ip1;
-        I(b_pc2)   <+  Ip2;
-        Pwr(b_rth) <+  Irth;
-        Pwr(b_rth) <+  Ith;
+        I(b_rb)    <+  `MDEV*Irb;
+        I(b_pc1)   <+  `MDEV*Ip1;
+        I(b_pc2)   <+  `MDEV*Ip2;
+        Pwr(b_rth) <+  `MDEV*Irth;
+        Pwr(b_rth) <+  `MDEV*Ith;
 `ifdef __XYCE__
-        I(b_re1) <+  V(b_re1)/(rc1_tnom*tcrc);
-        I(b_re2) <+  V(b_re2)/(rc2_tnom*tcrc);
+        // I=G*V formulation only, rthresh is the lower limit of the resistance
+        I(b_re1) <+  mMod*V(b_re1)/max(rc1_tnom*tcrc,rthresh*mMod);
+        I(b_re2) <+  mMod*V(b_re2)/max(rc2_tnom*tcrc,rthresh*mMod);
 `else
         if ((rc1_tnom/mMod)<=rthresh) begin    // V=R*I formulation
             V(b_re1) <+  I(b_re1)*rc1_tnom*tcrc;
@@ -763,9 +764,9 @@ analog begin : analog_block
     end // loadStatic
 
     begin : loadDynamic
-        I(b_pc1)   <+  ddt(Qcp1);
-        I(b_pc2)   <+  ddt(Qcp2);
-        Pwr(b_rth) <+  ddt(Qcth);
+        I(b_pc1)   <+  `MDEV*ddt(Qcp1);
+        I(b_pc2)   <+  `MDEV*ddt(Qcp2);
+        Pwr(b_rth) <+  `MDEV*ddt(Qcth);
     end // loadDynamic
 
 //
@@ -786,20 +787,20 @@ analog begin : analog_block
             if (Irb < 0) begin
                 fn       = -fn;
             end
-            I(b_rb)  <+ white_noise(wn,"body thermal noise");
-            I(b_rb)  <+ flicker_noise(fn,bfn,"body 1/f noise");
+            I(b_rb)  <+ white_noise(`MDEV*wn,"body thermal noise");
+            I(b_rb)  <+ flicker_noise(`MDEV*fn,bfn,"body 1/f noise");
             if (rc1_tnom>0) begin
                 gc       =  1.0/(rc1_tnom*tcrc);
             end else begin
                 gc       =  0.0;
             end
-            I(b_ne1) <+ white_noise(4.0*`KB_NIST2004*tdevK*gc,"end 1 resistance thermal noise");
+            I(b_ne1) <+ white_noise(`MDEV*4.0*`KB_NIST2004*tdevK*gc,"end 1 resistance thermal noise");
             if (rc2_tnom>0) begin
                 gc       =  1.0/(rc2_tnom*tcrc);
             end else begin
                 gc       =  0.0;
             end
-            I(b_ne2) <+ white_noise(4.0*`KB_NIST2004*tdevK*gc,"end 2 resistance thermal noise");
+            I(b_ne2) <+ white_noise(`MDEV*4.0*`KB_NIST2004*tdevK*gc,"end 2 resistance thermal noise");
             if (Is1>0.0) begin
                 `pnjShotNoise(b_pc1,Is1,Id1,Ib1,"end 1 parasitic shot noise")
             end

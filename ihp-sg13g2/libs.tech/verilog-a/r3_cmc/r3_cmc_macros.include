@@ -54,6 +54,17 @@ http://www.si2.org/cmc
 `define TABS_NIST2004     273.15                 // (NIST2004) 0C in K
 `define QQ_NIST2004       1.60217653e-19         // (NIST2004) mag. of electronic charge (C)
 `define KB_NIST2004       1.3806505e-23          // (NIST2004) Boltzmann constant (J/K)
+
+//
+// Number of parallel devices for all contributions: Xyce has no implicit
+// $mfactor scaling, other simulators scale the contributions themselves
+//
+
+`ifdef __XYCE__
+`define MDEV mMod
+`else
+`define MDEV 1.0
+`endif
 `define EPS0_NIST2004     8.854187817e-12        // (NIST2004) Electric constant (F/m)
 `define EPS_OX            3.45313324863e-11      // EPS0_NIST2004*3.90 (F/m)
 `define EPS_SI            1.035939974589e-10     // EPS0_NIST2004*11.7 (F/m)
@@ -580,7 +591,7 @@ http://www.si2.org/cmc
 //
 
 `define pnjShotNoise(b_j,iSat,iIdeal,iNonideal,label) \
-    I(b_j) <+ white_noise(2.0*`QQ_NIST2004*(abs(iIdeal+2.0*iSat)+abs(iNonideal)),label);
+    I(b_j) <+ white_noise(`MDEV*2.0*`QQ_NIST2004*(abs(iIdeal+2.0*iSat)+abs(iNonideal)),label);
 
 
 //
