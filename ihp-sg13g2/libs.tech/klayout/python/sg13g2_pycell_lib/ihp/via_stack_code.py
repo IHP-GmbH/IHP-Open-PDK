@@ -123,6 +123,9 @@ class via_stack(DloGen):
                 return self.vn_columns, self.vn_rows
         
         vias = self.tech_info.get_vias(b_layer, t_layer)
+        if not vias or vias[-1].top != t_layer:
+            raise ValueError(f"via_stack: the top layer ({t_layer_name}) must be above "
+                             f"the bottom layer ({b_layer_name})")
         prev_via_array: Optional[ViaArrayInfo] = None
         
         for i, via in enumerate(vias):
