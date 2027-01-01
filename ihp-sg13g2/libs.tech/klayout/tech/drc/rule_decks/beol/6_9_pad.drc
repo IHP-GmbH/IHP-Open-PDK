@@ -65,8 +65,12 @@ if TABLES.include?('pad') || BEOL
 
     # Rule Pad.i: dfpad without TopMetal2 not allowed
     logger.info('Executing rule Pad.i')
-    pad_i_l = dfpad_drw.not(topmetal2_drw)
+    # The rule also applies to solder bump and copper pillar pads. Their dfpad
+    # may be larger than the metal, so only one without any metal is reported.
+    pad_i_l1 = dfpad_sbump.join(dfpad_pillar).not_overlapping(topmetal2_drw)
+    pad_i_l = dfpad_drw.not(topmetal2_drw).join(pad_i_l1)
     pad_i_l.output('Pad.i', '6.9. Pad.i : dfpad without TopMetal2 not allowed')
+    pad_i_l1.forget
     pad_i_l.forget
   end
 end
