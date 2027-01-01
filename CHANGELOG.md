@@ -149,6 +149,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - rfcmim Qucs-S symbol fix ([#992](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/992))
 - Sealring PCell: fixed corruption caused by compound scaling factor in NLCB ([#1064](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1064))
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: a square `bondpad` PCell with `FlipChip=yes` is drawn as an octagon instead of stopping
+- `ihp-sg13cmos5l`: `bondpad.py` writes a LEF that fits its GDS, with the class `COVER`
 - nmos clamp: fix applied ([#600](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/600))
 - Primitive GDS: rolled back incorrect `idiode*` removal
 

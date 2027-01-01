@@ -28,12 +28,16 @@ klayout -n sg13cmos5l -zz -r bondpad.py \
         -rd lef_output=macros/bondpad_70x70.lef
 
 # LEF output features:
-# - MACRO with CLASS COVER BUMP for bondpad identification
+# - MACRO with CLASS COVER, the class that OpenROAD accepts for a bondpad
 # - PIN PAD on TopMetal1 (bondable surface)
-# - OBS (obstructions) for Metal1-Metal4 routing blockage
+# - OBS (obstructions) over the whole bondpad from bottom_metal (default Metal1) to TopMetal1
 # - Proper SG13CMOS5L layer names matching tech.lef
+#
+# The PCell is drawn around its center. With a LEF the lower left corner of the GDS is moved to the
+# origin, where the LEF has it. Without a LEF the GDS stays centered.
 """
 # pylint: disable=import-error
+import math
 import pathlib
 import sys
 import pya
@@ -44,35 +48,31 @@ PCELL = 'bondpad'
 
 # SG13CMOS5L metal stack layer names (must match sg13cmos5l_tech.lef)
 METAL_LAYERS = ['Metal1', 'Metal2', 'Metal3', 'Metal4', 'TopMetal1']
+# Lowest metal that the PCell draws by default
+PCELL_BOTTOM_METAL = 3
 
 
-def generate_lef(cell_name: str, diameter: float, shape: str, lef_path: str,
-                 passiv_enclosure: float = 2.1, bottom_metal: int = 1):
+def generate_lef(cell_name: str, width: float, height: float, shape: str, lef_path: str,
+                 bottom_metal: int = 1):
     """Generate LEF file for a bondpad macro.
 
     :param cell_name: Name of the macro (e.g., 'bondpad_70x70')
-    :param diameter: Diameter/size of the bondpad in microns
+    :param width: Width of the drawn bondpad in microns
+    :param height: Height of the drawn bondpad in microns
     :param shape: Shape of the bondpad ('square', 'octagon', 'circle')
     :param lef_path: Output path for the LEF file
-    :param passiv_enclosure: Passivation enclosure in TopMetal1 (default 2.1um)
-    :param bottom_metal: Lowest metal layer index (1-4, default 1)
+    :param bottom_metal: Lowest metal layer to block (1-4, default 1)
     """
-    # Calculate bondpad dimensions
-    # For square, size = diameter
-    # For octagon, we use the same bounding box
-    size = diameter
-
-    # The pad opening is TopMetal1 minus passivation enclosure
-    pad_opening = size - 2 * passiv_enclosure
-
-    # Metal stack enclosures (inner metals are smaller due to design rules)
-    # These are approximate values based on typical bondpad design
-    metal_enclosures = {
-        'TopMetal1': 0.0,      # Full size (bondable surface)
-        'Metal4': 1.0,         # 1um enclosure from edge
-        'Metal3': 1.5,         # Cascading enclosures
-        'Metal2': 2.0,
-        'Metal1': 2.5,
+    # Distance of the pin rectangles from the sides, as a part of the width and the height.
+    # The rectangles must stay inside the metal, the corners of an octagon and a circle are cut.
+    octagon = (1 - 1 / (math.sqrt(2) + 1)) / 2
+    circle = (1 - 1 / math.sqrt(2)) / 2
+    # Corners of the circle next to its rightmost and topmost one, it is drawn with 64 corners
+    near, far = (1 - math.cos(math.pi / 32)) / 2, (1 - math.sin(math.pi / 32)) / 2
+    pin_insets = {
+        'square': [(0.0, 0.0)],
+        'octagon': [(octagon, 0.0), (0.0, octagon)],
+        'circle': [(circle, circle), (near, far), (far, near)],
     }
 
     # Create directory
@@ -88,10 +88,10 @@ def generate_lef(cell_name: str, diameter: float, shape: str, lef_path: str,
 
         # MACRO definition
         f.write(f"MACRO {cell_name}\n")
-        f.write("  CLASS COVER BUMP ;\n")
+        f.write("  CLASS COVER ;\n")
         f.write(f"  FOREIGN {cell_name} ;\n")
         f.write("  ORIGIN 0.000 0.000 ;\n")
-        f.write(f"  SIZE {size:.3f} BY {size:.3f} ;\n")
+        f.write(f"  SIZE {width:.3f} BY {height:.3f} ;\n")
         f.write("\n")
 
         # PIN definition - PAD on TopMetal1
@@ -100,21 +100,12 @@ def generate_lef(cell_name: str, diameter: float, shape: str, lef_path: str,
         f.write("    USE SIGNAL ;\n")
         f.write("    PORT\n")
         f.write("      LAYER TopMetal1 ;\n")
-        if shape == 'square':
-            # Square bondpad - simple rectangle
-            enc = metal_enclosures['TopMetal1']
-            f.write(f"        RECT {enc:.3f} {enc:.3f} {size - enc:.3f} {size - enc:.3f} ;\n")
-        elif shape == 'octagon':
-            # Octagon - approximate with polygon
-            # For LEF, we use a rectangle that inscribes the octagon
-            enc = metal_enclosures['TopMetal1']
-            # Octagon corner cut = size * (1 - 1/sqrt(2)) / 2 ≈ 0.146 * size
-            corner = size * 0.146
-            f.write(f"        RECT {corner + enc:.3f} {enc:.3f} {size - corner - enc:.3f} {size - enc:.3f} ;\n")
-            f.write(f"        RECT {enc:.3f} {corner + enc:.3f} {size - enc:.3f} {size - corner - enc:.3f} ;\n")
-        else:  # circle - approximate with rectangle
-            enc = metal_enclosures['TopMetal1']
-            f.write(f"        RECT {enc:.3f} {enc:.3f} {size - enc:.3f} {size - enc:.3f} ;\n")
+        for inset_x, inset_y in pin_insets[shape]:
+            # Round to the 5 nm grid, towards the inside
+            left = math.ceil(inset_x * width / 0.005 - 1e-6) * 0.005
+            bottom = math.ceil(inset_y * height / 0.005 - 1e-6) * 0.005
+            f.write(f"        RECT {left:.3f} {bottom:.3f} "
+                    f"{width - left:.3f} {height - bottom:.3f} ;\n")
         f.write("    END\n")
         f.write("  END PAD\n")
         f.write("\n")
@@ -122,18 +113,10 @@ def generate_lef(cell_name: str, diameter: float, shape: str, lef_path: str,
         # OBS (Obstructions) - block routing on metal layers
         f.write("  OBS\n")
 
-        # Add obstruction for each metal layer from bottom_metal to Metal4
-        for i in range(bottom_metal - 1, 4):  # Metal1 (idx 0) to Metal4 (idx 3)
-            layer_name = METAL_LAYERS[i]
-            enc = metal_enclosures.get(layer_name, 2.0)
+        # Block the whole pad on every layer that the PCell draws, also over it on TopMetal1
+        for layer_name in METAL_LAYERS[min(bottom_metal, PCELL_BOTTOM_METAL) - 1:]:
             f.write(f"    LAYER {layer_name} ;\n")
-            f.write(f"      RECT {enc:.3f} {enc:.3f} {size - enc:.3f} {size - enc:.3f} ;\n")
-
-        # Also add TopMetal1 as obstruction (except for PAD pin area)
-        # This prevents routing over the bondpad
-        f.write(f"    LAYER TopMetal1 ;\n")
-        enc = metal_enclosures['TopMetal1']
-        f.write(f"      RECT {enc:.3f} {enc:.3f} {size - enc:.3f} {size - enc:.3f} ;\n")
+            f.write(f"      RECT 0.000 0.000 {width:.3f} {height:.3f} ;\n")
 
         f.write("  END\n")
         f.write(f"END {cell_name}\n")
@@ -152,7 +135,7 @@ def generate_bondpad(diameter: float, shape: str, output: str,
     :param shape: Shape of the bondpad ('square', 'octagon', 'circle').
     :param output: Path and name of the GDS file to write.
     :param lef_output: Optional path for LEF file output.
-    :param bottom_metal: Lowest metal layer (1-4, default 1).
+    :param bottom_metal: Lowest metal layer to block in the LEF (1-4, default 1).
     """
     layout = klayout.db.Layout(True)
     layout.dbu = 0.001
@@ -164,8 +147,9 @@ def generate_bondpad(diameter: float, shape: str, output: str,
     top_cell = layout.cell(layout.add_cell(cell_name))
     pcell = layout.add_pcell_variant(lib, pcell_decl.id(),
         {'diameter': f'{diameter}u', 'shape': shape})
-    layout.cell(pcell)
-    top_cell.insert(klayout.db.CellInstArray(pcell, klayout.db.Trans()))
+    box = layout.cell(pcell).bbox()
+    offset = klayout.db.Trans(-box.left, -box.bottom) if lef_output else klayout.db.Trans()
+    top_cell.insert(klayout.db.CellInstArray(pcell, offset))
 
     # Create directory where the bondpad should be written to.
     pathlib.Path(output).parent.mkdir(parents=True, exist_ok=True)
@@ -175,8 +159,8 @@ def generate_bondpad(diameter: float, shape: str, output: str,
 
     # Generate LEF if requested
     if lef_output:
-        generate_lef(cell_name, diameter, shape, lef_output,
-                     bottom_metal=bottom_metal)
+        generate_lef(cell_name, box.width() * layout.dbu, box.height() * layout.dbu, shape,
+                     lef_output, bottom_metal=bottom_metal)
 
 # Handle command-line arguments passed via -rd
 

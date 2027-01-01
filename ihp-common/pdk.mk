@@ -158,6 +158,15 @@ test-SRAM: env
 	  echo "Validating $(PDK_NAME) SRAM views and Verilog models"; \
 	  python3 $(SRAM_TESTS)/validate_sram.py)
 
+#=================================
+# ------ test-bondpad-LEF --------
+#=================================
+
+.PHONY: test-bondpad-LEF
+test-bondpad-LEF:
+	@KLAYOUT_HOME="$$(mktemp -d)" KLAYOUT_PATH="$(PDK_DIR)/libs.tech/klayout" \
+	  klayout -zz -r "$(TOP_DIR)/ihp-common/tests/bondpad_lef.py" -rd pdk_dir="$(PDK_DIR)"
+
 #==========================
 # --------- HELP ----------
 #==========================
@@ -179,6 +188,7 @@ help::
 	@echo "... test-LVS-switch            (Run simple LVS switching test                 )"
 	@echo "... test-pycell-pins           (Check PCell pin geometry and connectivity     )"
 	@echo "... test-SRAM                  (Validate SRAM views and Verilog models        )"
+	@echo "... test-bondpad-LEF           (Check the bondpad LEF against its GDS         )"
 
 .PHONY: lint lint_python test-DRC-main test-DRC-cells test-LVS-main \
         test-LVS-cells test-LVS-switch test-pycell-pins test-SRAM help
