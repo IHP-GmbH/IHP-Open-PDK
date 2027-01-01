@@ -129,6 +129,15 @@ test-LVS-switch: env
 	  $(LVS_MAKE) test-LVS-switch)
 
 #=================================
+# --- test-LVS-global-substrate ---
+#=================================
+
+test-LVS-global-substrate: env
+	$(call skip-unless,$(LVS_TESTS)/Makefile,\
+	  echo "Running Klayout-LVS global substrate net checks"; \
+	  bash "$(TOP_DIR)/ihp-common/tests/lvs_global_substrate/run_lvs.sh" "$(PDK_DIR)")
+
+#=================================
 # -------- test-LVS-<name> -------
 #=================================
 
@@ -177,8 +186,10 @@ help::
 	@echo "... test-LVS-<device>          (Run LVS for specific device group             )"
 	@echo "... test-LVS-cells             (Run LVS for all standard cells                )"
 	@echo "... test-LVS-switch            (Run simple LVS switching test                 )"
+	@echo "... test-LVS-global-substrate  (Check .GLOBAL sub! with strict top ports      )"
 	@echo "... test-pycell-pins           (Check PCell pin geometry and connectivity     )"
 	@echo "... test-SRAM                  (Validate SRAM views and Verilog models        )"
 
 .PHONY: lint lint_python test-DRC-main test-DRC-cells test-LVS-main \
-        test-LVS-cells test-LVS-switch test-pycell-pins test-SRAM help
+        test-LVS-cells test-LVS-switch test-LVS-global-substrate \
+        test-pycell-pins test-SRAM help
