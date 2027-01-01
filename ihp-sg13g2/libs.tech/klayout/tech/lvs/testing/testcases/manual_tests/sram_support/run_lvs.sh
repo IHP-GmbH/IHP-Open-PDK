@@ -15,6 +15,7 @@ python3 "${RUN_LVS}" \
   --topcell=SP01 \
   --run_mode=deep \
   --run_dir="${RUN_DIR}" \
-  --ignore_top_ports_mismatch
+  --ignore_top_ports_mismatch \
+  --fail_on_mismatch
 
 echo "LVS logs and reports: ${RUN_DIR}"
