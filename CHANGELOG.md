@@ -151,6 +151,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - nmos clamp: fix applied ([#600](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/600))
 - Primitive GDS: rolled back incorrect `idiode*` removal
 
+#### Digital libraries
+
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: IO Liberty: `sg13*_IOPadAnalog` no longer has the placeholder timing arc of 1000 ns in the six corner files, so this arc causes no false setup violation in a chip with an analog pad
+
 #### Simulation / Tests
 - SG13G2 and SG13CMOS5L: repaired Xschem license headers in shared standard-cell schematics.
 - SG13G2: fixed Xschem control block syntax in the varicap testbench.
