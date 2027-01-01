@@ -518,6 +518,36 @@ def build_switches_string(sws: dict):
     return " ".join(f"-rd {k}={v}" for k, v in sws.items() if v is not None)
 
 
+def last_change(path):
+    """Return the time of the last change of a regular file, otherwise None."""
+    return os.stat(path).st_mtime_ns if os.path.isfile(path) else None
+
+
+def is_complete_netlist(path, circuits):
+    """Check that a SPICE netlist has this number of circuits, each with its end."""
+    starts = ends = 0
+    line = b""
+    with open(path, "rb") as netlist:
+        for line in netlist:
+            starts += line.startswith(b".SUBCKT ")
+            ends += line.startswith(b".ENDS")
+    return line.endswith(b"\n") and starts == ends == circuits
+
+
+def is_complete_database(path):
+    """Check that all brackets of an .lvsdb file are closed and that the comparison is its last section."""
+    depth = 0
+    section = line = b""
+    with open(path, "rb") as database:
+        for line in database:
+            if depth == 0 and not line.startswith(b"#"):
+                section = line
+            if b"'" in line:
+                line = re.sub(rb"'(?:\\.|[^'\\])*'", b"", line)
+            depth += line.count(b"(") - line.count(b")")
+    return line.endswith(b"\n") and depth == 0 and section.startswith(b"Z(")
+
+
 def check_lvs_results(results_db_files: list):
     """
     Checks the results db generated from run and report at the end if the LVS run failed or passed.
@@ -573,6 +603,9 @@ def run_check(lvs_file: str, path: str, run_dir: str, sws: dict):
 
     sws_str = build_switches_string(new_sws)
 
+    outputs = [ext_net_path] if sws["net_only"] == "true" else [ext_net_path, report_path]
+    earlier = {path: last_change(path) for path in outputs}
+
     run_str = f"klayout -b -r {lvs_file} {sws_str}"
     proc = Popen(
         run_str,
@@ -592,7 +625,23 @@ def run_check(lvs_file: str, path: str, run_dir: str, sws: dict):
     proc.wait()
     combined_output = "".join(output_lines)
 
-    if proc.returncode != 0:
+    returncode = proc.returncode
+    if returncode == 0:
+        # KLayout writes the files after the last line of the rule deck, and its exit
+        # status is 0 even if that fails or only a part of a file is written.
+        circuits = re.findall(r" : LVS_CIRCUITS: (\d+)$", combined_output, re.MULTILINE)
+        for path in outputs:
+            if last_change(path) in (None, earlier[path]):
+                complete = False
+            elif path == ext_net_path:
+                complete = len(circuits) == 1 and is_complete_netlist(path, int(circuits[0]))
+            else:
+                complete = is_complete_database(path)
+            if not complete:
+                logging.error("KLayout did not write the result file %s completely.", path)
+                returncode = 1
+
+    if returncode != 0:
         raise KLayoutRunError(
             "KLayout LVS execution failed.",
             artifacts={
@@ -600,7 +649,7 @@ def run_check(lvs_file: str, path: str, run_dir: str, sws: dict):
                 "layout_log_path": log_path,
                 "extracted_netlist_path": ext_net_path,
             },
-            returncode=proc.returncode,
+            returncode=returncode,
             stdout_text=combined_output,
             stderr_text=combined_output,
         )

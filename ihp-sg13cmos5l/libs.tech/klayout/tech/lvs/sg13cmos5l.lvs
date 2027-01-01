@@ -277,14 +277,14 @@ logger.info('Starting SG13CMOS5L LVS runset')
 if LAYOUT_NETLIST
   logger.info('LAYOUT_NETLIST enabled: skipping derivations/connectivity/extraction and loading layout netlist from file.')
   unless File.file?(LAYOUT_NETLIST_PATH)
-    error("LAYOUT_NETLIST file does not exist: #{LAYOUT_NETLIST_PATH}")
+    raise "LAYOUT_NETLIST file does not exist: #{LAYOUT_NETLIST_PATH}"
   end
 
   begin
     netlist.read(LAYOUT_NETLIST_PATH, reader)
     logger.info("Layout-side netlist file: #{LAYOUT_NETLIST_PATH}")
   rescue StandardError => e
-    error("Failed to read LAYOUT_NETLIST '#{LAYOUT_NETLIST_PATH}': #{e.message}")
+    raise "Failed to read LAYOUT_NETLIST '#{LAYOUT_NETLIST_PATH}': #{e.message}"
   end
 else
   #================================================
@@ -624,5 +624,7 @@ exec_end_time = Time.now
 run_time = exec_end_time - exec_start_time
 logger.info(format('LVS Total Run time %f seconds', run_time))
 
+# run_lvs.py checks the extracted netlist, which KLayout writes after this, against the number.
+logger.info("LVS_CIRCUITS: #{netlist.each_circuit.count}")
 # run_lvs.py takes the result from this line. An error before it stops the run.
 logger.info("LVS_STATUS: #{if NET_ONLY then 'NET_ONLY' else success ? 'MATCH' : 'MISMATCH' end}")

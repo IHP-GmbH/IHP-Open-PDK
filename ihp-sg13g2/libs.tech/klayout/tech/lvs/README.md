@@ -75,13 +75,13 @@ run_lvs.py [--layout=<layout_path>]
 
 - `--layout_netlist=<layout_netlist_path>` Optional path to a layout-side netlist file. When provided, layout extraction is skipped and this netlist is used for comparison/output.
 
-- `--run_dir=<run_dir_path>`          Run directory to save generated results. By default, a timestamped run directory is created in the current directory.
+- `--run_dir=<run_dir_path>`          Run directory to save generated results. By default, a timestamped run directory is created in the current directory. The result files have the name of the layout up to its first dot, or `__layout_netlist_dummy__` if only `--layout_netlist` is given. Runs with the same name there need directories of their own if they run at the same time.
 
 - `--topcell=<topcell_name>`          Specifies the name of the top cell to be used.
 
 - `--run_mode=<run_mode>`             Selects the allowed KLayout mode (`flat`, `deep`). [default: flat]
 
-- `--fail_on_mismatch`                 Exits with status 1 if the netlists do not match. Without it only a run that stops with an error does.
+- `--fail_on_mismatch`                 Exits with status 1 if the netlists do not match. Without it only a run that stops with an error or cannot write its result files does.
 
 - `--no_net_names`                    Omits net names in the extracted netlist.
 
