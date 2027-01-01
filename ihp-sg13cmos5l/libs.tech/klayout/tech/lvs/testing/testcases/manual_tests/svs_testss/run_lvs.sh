@@ -77,11 +77,15 @@ check_summary() {
 }
 
 MATCH_NETLIST="${SCRIPT_DIR}/svs_layout_match.cdl"
+BLACK_BOX_NETLIST="${SCRIPT_DIR}/svs_black_box.cdl"
 
 check_summary "4_missing_netlist" "Status .*FAIL" 1 --topcell=svs_inv \
   --netlist="${RUN_ROOT}/missing.cdl" --layout_netlist="${MATCH_NETLIST}"
 check_summary "5_missing_netlist_net_only" "Status .*FAIL" 1 --topcell=svs_inv \
   --layout_netlist="${RUN_ROOT}/missing.cdl" --net_only
+# No --topcell: the cell without devices has to be named all the same
+check_summary "6_black_box_warning" "not compared.*: BLACK_BOX" 0 \
+  --netlist="${BLACK_BOX_NETLIST}" --layout_netlist="${BLACK_BOX_NETLIST}"
 
 if [[ "${FAILED}" -ne 0 ]]; then
   echo "SVS regression FAILED (${FAILED} case(s) mismatched expected outcome)."
@@ -89,5 +93,5 @@ if [[ "${FAILED}" -ne 0 ]]; then
   exit 1
 fi
 
-echo "SVS regression PASSED (1 PASS + 2 FAIL as expected, 2 run summaries)."
+echo "SVS regression PASSED (1 PASS + 2 FAIL as expected, 3 run summaries)."
 echo "Logs: ${RUN_ROOT}"

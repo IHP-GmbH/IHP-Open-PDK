@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout LVS: `--disable_tap_extraction` option ([#1032](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1032))
 - KLayout LVS: `--purge-devices` CLI parameter; `PURGE` conditional honored in `rfmos_model_mapping.lvs` ([#1105](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1105))
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout LVS: `run_lvs.py --fail_on_mismatch` exits with status 1 if the netlists do not match
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout LVS: a warning names the cells without devices, which LVS does not compare
 - KLayout LVS: `npn_transformed` testcase for rotated/mirrored NPN devices ([#1427](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1427))
 
 #### SRAM

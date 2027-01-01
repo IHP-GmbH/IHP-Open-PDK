@@ -477,6 +477,15 @@ if NET_ONLY
   apply_netlist_options.call(netlist, 'layout_netlist')
   netlist
 else
+  # A black box, or a cell whose definition is missing, would otherwise be left
+  # out of the comparison without a message.
+  compared_netlists = LAYOUT_NETLIST ? [schematic, netlist] : [schematic]
+  empty_cells = compared_netlists.flat_map { |n| cells_without_devices(n, src&.cell_name) }.uniq
+  unless empty_cells.empty?
+    logger.warn('WARNING : Netlist cells without devices are not compared, neither their ' \
+                "presence nor their connections: #{empty_cells.sort.join(', ')}")
+  end
+
   if LAYOUT_NETLIST
     logger.info('SG13G2 LVS flow: layout_netlist input -> alignment -> option preparation -> comparison.')
   else
