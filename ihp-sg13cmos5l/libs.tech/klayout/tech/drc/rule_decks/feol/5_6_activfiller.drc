@@ -61,6 +61,10 @@ if TABLES.include?('activfiller') || FEOL
     afil_c_value = drc_rules['AFil_c'].to_f
     afil_c_l = afil_c_g.sep(activ_filler, afil_c_value.um, euclidian)
     afil_c_l.output('AFil.c', "5.6. AFil.c Min. Activ:filler space to Cont, GatPoly is #{afil_c_value} um")
+    # sep() does not see overlaps
+    afil_c_ovl = activ_filler.and(afil_c_g)
+    afil_c_ovl.output('AFil.c', "5.6. AFil.c Min. Activ:filler space to Cont, GatPoly is #{afil_c_value} um")
+    afil_c_ovl.forget
     afil_c_g.forget
     afil_c_l.forget
 
@@ -73,6 +77,10 @@ if TABLES.include?('activfiller') || FEOL
     # afil_d_l3 for nBuLay_gen_nbulay removed for CMOS5L
     afil_d_l = afil_d_l1.join(afil_d_l2)
     afil_d_l.output('AFil.d', "5.6. AFil.d Min. Activ:filler space to NWell is #{afil_d_value} um")
+    # Filler across the edge of the well: neither sep() nor enclosing() sees it
+    afil_d_crossed = activ_filler.overlapping(nwell_drw).not_inside(nwell_drw)
+    afil_d_crossed.output('AFil.d', "5.6. AFil.d Min. Activ:filler space to NWell is #{afil_d_value} um")
+    afil_d_crossed.forget
     afil_d_g.forget
     afil_d_l1.forget
     afil_d_l2.forget
@@ -89,13 +97,25 @@ if TABLES.include?('activfiller') || FEOL
     afil_j_l2 = salblock_drw.and(pwell_block)
     afil_j_l3 = afil_j_l1.enclosing(activ_filler, afil_j_value.um, euclidian)
     afil_j_l4 = afil_j_l2.enclosing(activ_filler, afil_j_value.um, euclidian)
+    # Filler without any block and filler across the edge of a block: enclosing() does not see them
+    afil_j_g = activ_filler.and(pwell_block)
+    afil_j_l5 = afil_j_g.not(nsd_block.join(salblock_drw))
+    afil_j_l6 = afil_j_g.overlapping(nsd_block).not_inside(nsd_block)
+                        .join(afil_j_g.overlapping(salblock_drw).not_inside(salblock_drw))
     afil_j_l = afil_j_l3.join(afil_j_l4)
     afil_j_l.output('AFil.j',
                     "5.6. AFil.j Min. nSD:block and SalBlock enclosure of Activ:filler inside PWell:block is #{afil_j_value} um")
+    afil_j_l5.output('AFil.j',
+                     "5.6. AFil.j Min. nSD:block and SalBlock enclosure of Activ:filler inside PWell:block is #{afil_j_value} um")
+    afil_j_l6.output('AFil.j',
+                     "5.6. AFil.j Min. nSD:block and SalBlock enclosure of Activ:filler inside PWell:block is #{afil_j_value} um")
     afil_j_l1.forget
     afil_j_l2.forget
     afil_j_l3.forget
     afil_j_l4.forget
+    afil_j_g.forget
+    afil_j_l5.forget
+    afil_j_l6.forget
     afil_j_l.forget
   end
 
