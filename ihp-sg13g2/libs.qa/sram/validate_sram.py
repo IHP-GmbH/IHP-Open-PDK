@@ -324,6 +324,18 @@ class Validator:
                 f"{macro}: iverilog failed with {','.join(defines)}:\n{result.stderr.strip()}",
             )
 
+        command = [iverilog, "-g2012", "-E", "-DSYNTHESIS", "-o", "-", str(sources[1])]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.check(
+            result.returncode == 0
+            and re.search(rf"^\s*module\s+{macro}\b", result.stdout, re.MULTILINE) is not None,
+            f"{macro}: no module for SYNTHESIS:\n{result.stderr.strip()}",
+        )
+        self.check(
+            re.search(r"^\s*specify\b", result.stdout, re.MULTILINE) is None,
+            f"{macro}: the model for SYNTHESIS has a specify block, Yosys cannot read its timing checks",
+        )
+
     def validate_runtime_dly_check(self) -> None:
         if self.skip_verilog:
             return

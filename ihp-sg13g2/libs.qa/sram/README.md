@@ -14,6 +14,8 @@ deliverables in `ihp-sg13g2/libs.ref/sg13g2_sram`.
 - `A_DLY` and `B_DLY` are passed through, never tied to constants, documented
   as tie-high inputs, and checked during simulation.
 - Every functional Verilog model compiles with and without `SYNTHESIS` defined.
+- The model for `SYNTHESIS` has no `specify` block, because Yosys cannot read its
+  timing checks.
 - Runtime smoke tests exercise DLY error handling and 64x16 SRAM write/read
   behavior.
 
