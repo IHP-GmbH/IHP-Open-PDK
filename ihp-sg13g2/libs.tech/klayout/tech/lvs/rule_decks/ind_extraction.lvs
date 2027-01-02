@@ -23,22 +23,47 @@
 
 logger.info('Starting Inductor EXTRACTION')
 
+# Metals and vias of the coils and below, named as the extractor defines its layers.
+# port_wind and port_cross are the ports that have to be on the winding or on the crossings,
+# they are empty if a port can be on both.
+# lead is the metal that ends at the marker edge within a port. Metal that is wider there,
+# such as a ring along the edge, only passes the port.
+ind_stack = lambda do |marker, ports, port_wind, port_cross|
+  stack = { 'port_wind' => port_wind, 'port_cross' => port_cross, 'contacts' => cont_drw.and(marker) }
+  exits = polygon_layer
+  ind_metals.each_with_index do |metal, i|
+    inside = metal.and(marker)
+    outside = metal.interacting(marker).not(marker).edges
+    stack["metal#{i}"] = inside
+    exits = exits.join(inside.edges.and(outside).extended_in(1.dbu))
+    next if i >= ind_coil_metals
+
+    own = [port_wind, port_cross].all?(&:is_empty?) ? ports : (i.zero? ? port_wind : port_cross)
+    at_edge = inside.edges.and(marker.edges)
+    stack["lead#{i}"] = at_edge.not_interacting(at_edge.not(own.edges)).extended_in(1.dbu)
+    stack["outer#{i}"] = outside.and(ports.edges).extended_out(1.dbu)
+  end
+  stack['exits'] = exits
+  ind_vias.each_with_index { |via, i| stack["via#{i}"] = via.and(marker) }
+  stack
+end
+
 # ind2
 logger.info('Extracting Inductor2 device')
-extract_devices(GeneralNTerminalExtractor.new('inductor', 2), {
+extract_devices(GeneralNTerminalExtractor.new('inductor', 2, ind_vias.size, ind_coil_metals), {
                   'core' => ind2_core,
                   'ports' => ind2_ports,
                   'meas_mk' => ind_wind.and(ind2_core),
                   'dev_mk' => ind2_mk,
                   'sub_mk' => ind2_sub
-                })
+                }.merge(ind_stack.call(ind2_mk, ind2_ports, polygon_layer, polygon_layer)))
 
 # ind3
 logger.info('Extracting Inductor3 device')
-extract_devices(GeneralNTerminalExtractor.new('inductor3', 3), {
+extract_devices(GeneralNTerminalExtractor.new('inductor3', 3, ind_vias.size, ind_coil_metals), {
                   'core' => ind3_core,
                   'ports' => ind3_ports,
                   'meas_mk' => ind_wind.and(ind3_core),
                   'dev_mk' => ind3_mk,
                   'sub_mk' => ind3_sub
-                })
+                }.merge(ind_stack.call(ind3_mk, ind3_ports, ind_lc_wind, ind_la_cross.join(ind_lb_cross))))

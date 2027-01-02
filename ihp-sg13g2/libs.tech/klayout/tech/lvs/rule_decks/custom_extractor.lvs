@@ -28,16 +28,20 @@ $unit = dbu
 class GeneralNTerminalExtractor < RBA::GenericDeviceExtractor
   # Extraction of N terminal devices - General Class
 
-  def initialize(name, num)
+  def initialize(name, num, via_levels = 0, coil_metals = 1)
     # Initialize the extractor with a device name and number of terminals.
     #
     # Args:
     #   name (String): The name of the device.
     #   num (Integer): Number of terminals.
+    #   via_levels (Integer): Number of via layers below the winding of an inductor.
+    #   coil_metals (Integer): Number of metals the winding and its crossings use.
     create
     self.name = name
     @num = num
     @name = name
+    @via_levels = via_levels
+    @coil_metals = coil_metals
   end
 
   def setup
@@ -83,6 +87,9 @@ class GeneralNTerminalExtractor < RBA::GenericDeviceExtractor
       conn.connect(sub_mk, dev_mk)
     end
 
+    # Metals and vias of a coil and below it
+    layers[5..].each { |layer| conn.connect(layer, dev_mk) } if @via_levels.positive?
+
     conn
   end
 
@@ -91,7 +98,7 @@ class GeneralNTerminalExtractor < RBA::GenericDeviceExtractor
     #
     # Args:
     #   layer_geometry (Array): Array of layer geometries.
-    dev, ports, meas_mk, dev_mk, sub_mk = layer_geometry
+    dev, ports, meas_mk, dev_mk, sub_mk, *stack = layer_geometry
 
     varicap = name.downcase.include?('varicap')
     mk_regions = varicap ? meas_mk.merged : dev_mk.merged
@@ -105,6 +112,10 @@ class GeneralNTerminalExtractor < RBA::GenericDeviceExtractor
       if region_ports.size != @num
         $logger.info("#{@name} device terminals (#{@num}) don't touch device marker correctly")
         $logger.info("No. of ports exist for #{@name} is #{region_ports.size}, should be #{@num}")
+      elsif @via_levels.positive? && (reason = winding_error(stack, region_sel, region_ports))
+        msg = "#{@name}: #{reason}. The device is not extracted."
+        $logger.error("ERROR : #{msg}")
+        error(msg, region)
       else
         device = create_device
         local_dev = varicap ? dev.interacting(region_sel) : dev
@@ -128,6 +139,174 @@ class GeneralNTerminalExtractor < RBA::GenericDeviceExtractor
     if RES_DEV.include?(name.downcase) || name.downcase.start_with?('ind') || name.downcase.include?('varicap')
       define_layer('sub_mk', 'Substrate Marker')
     end
+    # Define the metals and vias of a coil and below it
+    return unless @via_levels.positive?
+
+    (0..@via_levels).each { |i| define_layer("metal#{i}", "Coil metal #{i}") }
+    (0...@via_levels).each { |i| define_layer("via#{i}", "Via between coil metal #{i} and #{i + 1}") }
+    define_layer('port_wind', 'Ports that have to be on the winding')
+    define_layer('port_cross', 'Ports that have to be on the crossings')
+    (0...@coil_metals).each { |i| define_layer("lead#{i}", "Coil metal #{i} that ends at the marker edge within a port") }
+    (0...@coil_metals).each { |i| define_layer("outer#{i}", "Place where metal #{i} from outside meets a port") }
+    define_layer('exits', 'Metal that leaves the marker')
+    define_layer('contacts', 'Contacts below metal 1')
+  end
+
+  def winding_error(stack, region_sel, ports)
+    # Check that the coil connects its ports and has no closed loop.
+    # The path through a coil is a line, or a tree if it has a tap. A short
+    # between two turns closes a loop in it. In the metals of the coil that is an
+    # error. A loop through a metal below them is a warning, because a strap along
+    # a lead closes one as well, and so is metal that belongs to no port.
+    # ALLOW_INDUCTOR_LOOP turns the error into a warning.
+    #
+    # Args:
+    #   stack (Array): Metals from the winding down, the vias between them, then
+    #     the other layers in the order of define_layers.
+    #   region_sel: Region of the device marker.
+    #   ports: Ports of the device.
+    #
+    # Returns:
+    #   nil if the winding is right, otherwise the message.
+    metals = stack[0..@via_levels].map { |metal| (metal & region_sel).merged }
+    vias = stack[(@via_levels + 1)..(2 * @via_levels)].map { |via| via & region_sel }
+    *terminals, exits, contacts = stack[(2 * @via_levels + 1)..].map { |layer| layer.interacting(region_sel) }
+    terminals.unshift(region_sel.edges, ports)
+    return 'there is no metal of the winding below the marker' if metals[0].is_empty?
+
+    coil = winding_nets(metals, vias).find { |net| all_ports?(net, terminals) }
+    if coil.nil?
+      return 'the winding is not connected from port to port: a crossing or its vias are missing, ' \
+             'or a lead is open or does not meet the metal outside the marker'
+    end
+
+    own = winding_nets(metals[0...@coil_metals], vias[0...(@coil_metals - 1)])
+          .reject { |net| (net[0] & coil[0]).is_empty? }
+    looped = own.select { |net| closed_loops(net, vias).positive? }
+    unless looped.empty?
+      reason = 'the winding has a closed loop, two turns are shorted or the metal has a hole'
+      return "#{reason}. If this is on purpose, use --allow_inductor_loop" unless ALLOW_INDUCTOR_LOOP
+
+      winding_warning("#{reason}. Allowed by --allow_inductor_loop",
+                      looped.flatten.reduce(RBA::Region.new) { |all, metal| all + metal }, region_sel)
+    end
+
+    below = coil[@coil_metals..].reduce(RBA::Region.new) { |all, metal| all + metal }
+    if own.none? { |net| all_ports?(net, terminals) }
+      winding_warning('the winding is connected from port to port only through a metal below the coil',
+                      below, region_sel)
+    elsif closed_loops(coil, vias) > own.sum { |net| closed_loops(net, vias) }
+      # The loops of the coil itself are reported above
+      winding_warning('a metal below the coil closes a loop, check that it does not short two turns',
+                      below, region_sel)
+    end
+    loose = metals[0] - coil[0]
+    winding_warning('metal of the winding is not connected to the coil', loose, region_sel) unless loose.is_empty?
+    beside = terminals.last(@coil_metals).zip(coil)
+                      .reduce(RBA::Region.new) { |all, (shapes, metal)| all + shapes.not_overlapping(metal) }
+    unless beside.is_empty?
+      winding_warning('metal from outside meets a port, but not its lead, ' \
+                      'check that it is connected to the lead outside the marker', beside, region_sel)
+    end
+    other = coil.reduce(RBA::Region.new) { |all, metal| all + metal.interacting(exits.not_interacting(ports)) } +
+            coil[-1].interacting(contacts)
+    unless other.is_empty?
+      winding_warning('the coil is connected to a contact or to metal that leaves the marker beside the ports, ' \
+                      'check that it does not short the coil', other, region_sel)
+    end
+    dead_ends = winding_dead_ends(coil, vias, ports)
+    unless dead_ends.is_empty?
+      winding_warning('metal of the coil ends without a port, check that no crossing is open', dead_ends, region_sel)
+    end
+    nil
+  end
+
+  def winding_warning(reason, shapes, marker)
+    # KLayout moves the shapes it hands over, so the text counts from the marker.
+    # The report database shows the same bounding box at the right place.
+    corner = marker.bbox.p1
+    place = shapes.bbox.moved(-corner.x, -corner.y).to_dtype(dbu)
+    msg = "#{@name}: #{reason}. Bounding box of the metal, counted from the lower left " \
+          "corner of the marker: #{place} um."
+    $logger.warn("WARNING : #{msg}")
+    warn(msg, RBA::Polygon.new(shapes.bbox))
+  end
+
+  def winding_contacts(upper, lower, via)
+    # Places where a via connects the two metals
+    (upper & lower).merged.overlapping(via)
+  end
+
+  def winding_nets(metals, vias)
+    # Return the nets with metal of the winding, each as an array with its shapes per metal.
+    nets = []
+    rest = metals[0].dup
+    until rest.is_empty?
+      # Start at one arc and follow the vias up and down until nothing is added.
+      net = metals.map { RBA::Region.new }
+      net[0].insert(rest[0])
+      size = 0
+      until net.sum(&:count) == size
+        size = net.sum(&:count)
+        vias.each_with_index do |via, i|
+          net[i + 1] = metals[i + 1].overlapping(net[i + 1] + winding_contacts(net[i], metals[i + 1], via))
+          net[i] = metals[i].overlapping(net[i] + winding_contacts(metals[i], net[i + 1], via))
+        end
+      end
+      nets << net
+      rest = (rest - net[0]).merged
+    end
+    nets
+  end
+
+  def winding_dead_ends(net, vias, ports)
+    # Metals of the coil that have one contact only and no port. An open crossing
+    # leaves one behind if a second short closes the path again.
+    (0...@coil_metals).reduce(RBA::Region.new) do |all, i|
+      ends = net[i].not_interacting(ports).each.select do |polygon|
+        metal = RBA::Region.new(polygon)
+        above = i.zero? ? 0 : winding_contacts(net[i - 1], metal, vias[i - 1]).count
+        below = vias[i].nil? ? 0 : winding_contacts(metal, net[i + 1], vias[i]).count
+        above + below == 1
+      end
+      all + RBA::Region.new(ends)
+    end
+  end
+
+  def all_ports?(net, terminals)
+    # Metal of the coil reaches the marker edge within each port, on the winding or on
+    # the crossings if the port has to be there.
+    border, ports, port_wind, port_cross, *edges = terminals
+    on_metal = ->(shapes, metal) { shapes.not_overlapping(metal).is_empty? }
+    at_border = lambda do |shapes, metals|
+      metal_edges = metals.reduce(RBA::Edges.new) { |all, metal| all + (metal.edges & border) }
+      shapes.each.none? { |port| (metal_edges & RBA::Region.new(port)).is_empty? }
+    end
+    return false unless at_border.call(ports, net[0...@coil_metals]) &&
+                        at_border.call(port_wind, net[0..0]) &&
+                        at_border.call(port_cross, net[1...@coil_metals])
+
+    # LVS connects a port to each metal that meets it from outside. At least one of
+    # them has to go on in the coil. Without metal outside each lead that ends at the
+    # marker edge within the port belongs to the coil.
+    leads, outer = edges.each_slice(@coil_metals).to_a
+    ports.each.all? do |port|
+      met = outer.map { |shapes| shapes.interacting(RBA::Region.new(port)) }
+      if met.all?(&:is_empty?)
+        leads.zip(net).all? { |lead, metal| on_metal.call(lead.interacting(RBA::Region.new(port)), metal) }
+      else
+        met.zip(net).any? { |shapes, metal| !shapes.overlapping(metal).is_empty? }
+      end
+    end
+  end
+
+  def closed_loops(net, vias)
+    # Number of closed loops of a net. The polygons are the nodes of a connected
+    # graph, a contact with any number of vias is an edge, and a hole in a polygon
+    # is a loop of its own.
+    contacts = net.each_cons(2).zip(vias).sum { |(upper, lower), via| winding_contacts(upper, lower, via).count }
+    holes = net.sum { |metal| metal.each.sum(&:holes) }
+    holes + contacts - net.sum(&:count) + 1
   end
 
   def set_device_parameters(device, region, dev, ports, meas_mk, dev_mk)

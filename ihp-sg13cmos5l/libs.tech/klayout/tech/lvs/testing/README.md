@@ -219,7 +219,7 @@ make test-LVS-switch
 # Run SVS regression (1 PASS + 2 expected FAIL)
 make test-LVS-SVS
 
-# Run manual tests (ESD ptap, implicit connections, SRAM support, both MoM caps)
+# Run manual tests (ESD ptap, implicit connections, SRAM support, MoM caps, inductors)
 make test-LVS-manual
 
 # Run either cap checks suite on its own (3 FAIL + 2 ERROR + 8 PASS, all expected)
@@ -241,6 +241,7 @@ Manual tests validate advanced LVS features using CMOS-compatible testcases
 | Test Suite | Description | Expected Result |
 |-----------|-------------|-----------------|
 | svs_testss | SVS flow: schematic-vs-schematic comparison | 1 PASS + 2 FAIL |
+| ind_checks | inductors with right, open and shorted turns, flat and deep. A loop through a metal below the coil gives a warning only. So does a coil that is connected to metal outside the marker beside its ports. An open crossing and a second short together match, in most cases with a warning. With `--allow_inductor_loop` of `run_lvs.py` a closed loop gives a warning only | 44 PASS + 36 ERROR |
 | esd_ptap | ESD structure with ptap | PASS |
 | implicit_connections | SP6TCClockGenerator with implicit vdd net | PASS |
 | sram_support | SP01 SRAM cell (deep mode, OAS format) | PASS |

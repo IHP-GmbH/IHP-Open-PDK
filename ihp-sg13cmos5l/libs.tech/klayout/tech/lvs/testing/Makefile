@@ -83,6 +83,15 @@ test-LVS-cmomf-checks:
 	@bash testcases/manual_tests/cap_cmomf_checks/run_lvs.sh
 
 #================================
+# ------ test-LVS-ind-checks -----
+#================================
+
+.ONESHELL:
+test-LVS-ind-checks:
+	@echo "========== SG13CMOS5L Inductor LVS Checks =========="
+	@bash testcases/manual_tests/ind_checks/run_lvs.sh
+
+#================================
 # ----- test-LVS-manual ---------
 #================================
 
@@ -99,6 +108,7 @@ test-LVS-manual:
 	@bash testcases/manual_tests/sram_support/run_lvs.sh || rc=1
 	@bash testcases/manual_tests/cap_cmomi_checks/run_lvs.sh || rc=1
 	@bash testcases/manual_tests/cap_cmomf_checks/run_lvs.sh || rc=1
+	@bash testcases/manual_tests/ind_checks/run_lvs.sh || rc=1
 	@exit $$rc
 
 #=================================
@@ -141,6 +151,7 @@ help:
 	@echo "... test-LVS-manual            (To run manual tests: ESD, implicit, SRAM, caps    )"
 	@echo "... test-LVS-cmomi-checks      (To run the cap_cmomi detection-limit checks      )"
 	@echo "... test-LVS-cmomf-checks      (To run the cap_cmomf detection-limit checks      )"
+	@echo "... test-LVS-ind-checks        (To run the inductor connection checks            )"
 	@echo "... test-LVS-switch            (To run simple LVS switching test                 )"
 	@echo "... test-LVS-<device>          (To run LVS for specific device group             )"
 	@echo "... list-devices               (To list all available device groups              )"

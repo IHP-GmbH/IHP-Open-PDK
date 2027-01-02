@@ -70,11 +70,20 @@ topmetal2_con = topmetal2.not(topmetal2_res).not(ind_drw)
 # The *_con lists are the connectivity layers the IND pins bond to. They are
 # lists because KLayout connectivity is defined per layer object: joining two
 # derived layers would create a third one that is connected to neither.
+# ind_metals lists the metals from the winding down, and ind_vias the via layers
+# between each two of them. The first ind_coil_metals of them make up the coil.
+# The extractor follows them to check that the winding is connected from port to
+# port and that no metal shorts its turns. The union above cannot tell, because
+# a crossing without its vias still covers the ends of both turns.
+# They are the drawn metals, because a slit would count as a loop.
 # A PDK with a different metal stack overrides these after including this deck.
 ind_wind      = topmetal2
 ind_cross     = topmetal1
 ind_wind_con  = [topmetal2_con]
 ind_cross_con = [topmetal1_con]
+ind_metals    = [topmetal2_drw, topmetal1_drw, metal5_drw, metal4_drw, metal3_drw, metal2_drw, metal1_drw]
+ind_vias      = [topvia2_drw, topvia1_drw, via4_drw, via3_drw, via2_drw, via1_drw]
+ind_coil_metals = 2
 
 # Gate FETs
 tgate   = gatpoly.and(activ).not(res_mk)

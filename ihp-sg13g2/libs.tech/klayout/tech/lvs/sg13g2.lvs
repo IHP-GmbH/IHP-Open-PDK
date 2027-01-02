@@ -189,6 +189,13 @@ DISABLE_TAP_EXTRACTION = bool_check?($disable_tap_extraction)
 
 logger.info("Selected DISABLE_TAP_EXTRACTION option: #{DISABLE_TAP_EXTRACTION}")
 
+# ALLOW_INDUCTOR_LOOP
+# false (default): stop with an error, if the metals of an inductor have a closed loop.
+# true: only warn, for a coil that has one on purpose, such as two parallel crossings.
+ALLOW_INDUCTOR_LOOP = bool_check?($allow_inductor_loop)
+
+logger.info("Selected ALLOW_INDUCTOR_LOOP option: #{ALLOW_INDUCTOR_LOOP}")
+
 # === RUN MODE ===
 case $run_mode
 when 'deep'
