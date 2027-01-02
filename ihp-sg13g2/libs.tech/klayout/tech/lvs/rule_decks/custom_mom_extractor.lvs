@@ -69,11 +69,12 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
     core   = layers[0]                                             # recog_mom marker
     m_ports = [layers[1], layers[2], layers[3], layers[4], layers[5]]  # M1..M5 pin ports
     dev_mk = layers[6]                                             # device marker (same as core)
+    m_drawn = layers[7..11]                                        # M1..M5 pins as drawn
 
     conn = RBA::Connectivity.new
     conn.connect(core, core)
     conn.connect(core, dev_mk)
-    m_ports.each { |mp| conn.connect(mp, dev_mk) }
+    (m_ports + m_drawn).each { |mp| conn.connect(mp, dev_mk) }
     conn
   end
 
@@ -84,6 +85,9 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
                     3 => layer_geometry[3], 4 => layer_geometry[4],
                     5 => layer_geometry[5] }
     dev_mk = layer_geometry[6]
+    drawn_pins = { 1 => layer_geometry[7], 2 => layer_geometry[8],
+                   3 => layer_geometry[9], 4 => layer_geometry[10],
+                   5 => layer_geometry[11] }
 
     dev_mk.merged.each do |region|
       # Collect each port polygon together with the layer index that carries its
@@ -92,6 +96,25 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
       ports = []
       metal_ports.each do |lidx, reg|
         reg.each { |p| ports << [p, lidx] }
+      end
+
+      # In deep mode a pin that the parent cell draws on a port is a shape of its
+      # own, so merge the shapes before counting them again. A pin strap across
+      # two devices must not turn their four ports into two, because one device
+      # would be lost. So merge only under a single marker, and only if all shapes
+      # of a port have an area in common, which the ports of two devices have not.
+      # The pins as drawn count too, because a strap hides the pins of its own cell.
+      if ports.size != 2 && dev_mk.count == 1
+        merged = []
+        metal_ports.each do |lidx, reg|
+          reg.merged.each { |p| merged << [p, lidx] }
+        end
+        same_port = merged.all? do |port, lidx|
+          shapes = [metal_ports, drawn_pins].flat_map { |l| l[lidx].each.map { |p| RBA::Region.new(p) } }
+          shapes.select! { |p| !(p & RBA::Region.new(port)).is_empty? }
+          !shapes.reduce(:&).is_empty?
+        end
+        ports = merged if same_port
       end
 
       # A well-formed device places exactly two MkPins under the marker.
@@ -150,5 +173,6 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
     define_layer('m4p', 'Metal4 pin ports within the marker')
     define_layer('m5p', 'Metal5 pin ports within the marker')
     define_layer('dev_mk', 'Device marker')
+    (1..5).each { |i| define_layer("m#{i}d", "Metal#{i} pins as drawn") }
   end
 end

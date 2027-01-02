@@ -125,13 +125,9 @@ run_case "7_wrong_wl_accepted" \
 run_case "8_wrong_metal_band_accepted" \
   "cmomf_chain.gds" "cmomf_chain" "chain_wrong_band.cdl" "PASS"
 
-# A multiplier the layout does not have. m is declared is_primary=true on
-# DeviceCustomMIM, so it looks compared, but map_capacitor_params only sets it
-# when the model name contains 'mim', and cap_cmomf does not, so the value is
-# read off the card and dropped and both sides keep the default of 1. m is also
-# the only token beyond w/l that the xschem symbol's lvs_format emits.
-run_case "9_wrong_multiplier_accepted" \
-  "cmomf_chain.gds" "cmomf_chain" "chain_wrong_m.cdl" "PASS"
+# A multiplier the layout does not have: m=2 on the middle cap, one placement.
+run_case "9_wrong_multiplier" \
+  "cmomf_chain.gds" "cmomf_chain" "chain_wrong_m.cdl" "FAIL"
 
 # --- markers, hierarchy -----------------------------------------------------
 
@@ -185,11 +181,54 @@ run_case "12_deep_missing_device_reported" \
 run_case "13_deep_wired_hierarchy" \
   "cmomf_hier_wired.gds" "cmomf_hier_wired" "hier_wired.cdl" "PASS" "deep"
 
+# Pins of the parent cell on top of both ports. In deep mode they used to be counted
+# as two more ports, and the run stopped with the error of case 4.
+run_case "14_parent_pins" \
+  "cmomf_parent_pins.gds" "cmomf_parent_pins" "parent_pins.cdl" "PASS" "deep"
+
+# Two caps with touching markers and strapped ports, and one of them in the netlist.
+# The pins must not be merged here, otherwise both caps are extracted as one.
+run_case "15_parent_strap" \
+  "cmomf_parent_strap.gds" "cmomf_parent_strap" "parent_strap.cdl" "ERROR" "deep"
+
+# The same two caps and straps under one marker drawn by hand. Merging the pins would
+# also make one cap of them here.
+run_case "16_one_marker" \
+  "cmomf_one_marker.gds" "cmomf_parent_strap" "parent_strap.cdl" "ERROR" "deep"
+
+# The same again, but one of the two caps is drawn in the cell of the straps, first the
+# lower one and then the upper one. Its pins are merged with the straps there, so only
+# the pins as drawn show that there are two caps.
+run_case "17_one_marker_flat1" \
+  "cmomf_one_marker_flat1.gds" "cmomf_parent_strap" "parent_strap.cdl" "ERROR" "deep"
+
+run_case "18_one_marker_flat2" \
+  "cmomf_one_marker_flat2.gds" "cmomf_parent_strap" "parent_strap.cdl" "ERROR" "deep"
+
+# The layout of the parent pins case against a wrong m, as a number and as an expression
+# with blanks.
+run_case "19_parent_pins_wrong_m" \
+  "cmomf_parent_pins.gds" "cmomf_parent_pins" "parent_pins_wrong_m.cdl" "FAIL" "deep"
+
+run_case "20_parent_pins_wrong_m_blanks" \
+  "cmomf_parent_pins.gds" "cmomf_parent_pins" "parent_pins_wrong_m_blanks.cdl" "FAIL" "deep"
+
+# The same layout with m from global parameters, right and wrong. An unknown name gives a
+# warning, and m counts as 1.
+run_case "21_parent_pins_global_m" \
+  "cmomf_parent_pins.gds" "cmomf_parent_pins" "parent_pins_global_m.cdl" "PASS" "deep"
+
+run_case "22_parent_pins_global_wrong_m" \
+  "cmomf_parent_pins.gds" "cmomf_parent_pins" "parent_pins_global_wrong_m.cdl" "FAIL" "deep"
+
+run_case "23_parent_pins_unknown_m" \
+  "cmomf_parent_pins.gds" "cmomf_parent_pins" "parent_pins_unknown_m.cdl" "PASS" "deep"
+
 if [[ "${FAILED}" -ne 0 ]]; then
   echo "cap_cmomf checks FAILED (${FAILED} case(s) did not behave as recorded)."
   echo "Logs: ${RUN_ROOT}"
   exit 1
 fi
 
-echo "cap_cmomf checks PASSED (13 cases behaved as recorded)."
+echo "cap_cmomf checks PASSED (23 cases behaved as recorded)."
 echo "Logs: ${RUN_ROOT}"

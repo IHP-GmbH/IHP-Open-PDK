@@ -40,7 +40,15 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
   # Output: compact line with device pins + valid key=value params.
   # Usage : called by clean_sch for element 'C'.
   def clean_cap_line(line)
+    mom = active_part(line).match?(/\bcap_cmom[if]\b/i)
+    line = active_part(line) if mom
     valid_params = line.scan(/\b\w+\s*=\s*\S+\b/)
+    if mom
+      # The scan ends a value at the first blank, so that m={1 + 1} would count as 1.
+      m = multiplier(line, 'm') || multiplier(line, 'mf')
+      valid_params = valid_params.grep_v(/\Amf?\s*=/i)
+      valid_params << "m=#{m}" if m
+    end
     fields = line.split
 
     num_terms =
@@ -64,6 +72,73 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
 
     line_no_param = fields.take(num_terms).join(' ')
     "#{line_no_param.strip} #{valid_params.join(' ')}"
+  end
+
+  PARAM_VALUE = /\{[^{}]*\}?|'[^']*'?|"[^"]*"?|\S+(?<![-+*\/])(?:\s*[-+*\/]\s*\S+(?<![-+*\/]))*/.freeze
+
+  # The part of a netlist line before a trailing comment (; or a $ alone). A quoted value
+  # can hold these characters, and $[model] is no comment.
+  def active_part(line)
+    line[/\A(?:\{[^{}]*\}|'[^']*'|"[^"]*"|(?!;|\s\$(?:\s|\z)).)*/m]
+  end
+
+  # The value of m (or Ny) in an element line, or nil if the line has none. KLayout gives a
+  # global parameter only as a name and no number for an expression with one. So evaluate the
+  # text here, from the parameters of the subcircuit and the global ones. If that fails, the
+  # value counts as 1 with a warning.
+  def multiplier(line, param)
+    given = active_part(line).scan(/(\w+)\s*=\s*(#{PARAM_VALUE})?/).select { |name, _| name.casecmp?(param) }
+    return if given.empty?
+
+    local = variables
+    known = global_params.merge(local)
+    # A parameter that only names one that is not known here has this name as value.
+    local.each { |k, v| known[k] = local.key?(v) ? nil : global_params[v] if v.is_a?(String) }
+
+    value = evaluate_param(given.last[1].to_s, known)
+    return value if value
+
+    $logger.warn("WARNING : #{param} cannot be evaluated and counts as 1: #{line.strip}")
+    1.0
+  end
+
+  # The value of an expression, or nil. value_from_string takes an unknown name as 0,
+  # so look for these first. It reads an expression only if it starts with a number.
+  def evaluate_param(text, known)
+    expr = text.gsub(/\A[{'"]|[}'"]\z/, '').upcase
+    return unless expr.scan(/(?<![\w.])[A-Z_]\w*/).all? { |name| known[name].is_a?(Numeric) }
+
+    value = value_from_string("1*(#{expr})", known)
+    value if value.is_a?(Numeric) && value.finite?
+  end
+
+  # The .param values outside of the subcircuits of the netlist file, also those that come
+  # after their use. A name that is given again elsewhere in the file is left out, because
+  # the other value could be the right one.
+  def global_params
+    @global_params ||= begin
+      depth = 0
+      given = []
+      text = File.file?($schematic.to_s) ? File.binread($schematic) : ''
+      text.gsub(/\r?\n\+/, ' ').each_line do |line|
+        depth += 1 if line.match?(/\A\s*\.subckt\b/i)
+        depth -= 1 if line.match?(/\A\s*\.ends\b/i)
+        next unless line.match?(/\A\s*\.(param|subckt)\b/i)
+
+        active_part(line).scan(/(\w+)\s*=\s*(#{PARAM_VALUE})/) { |k, v| given << [k.upcase, v, depth] }
+      end
+      names = given.uniq.map(&:first).tally
+      given.select! { |name, _, level| names[name] == 1 && level.zero? }
+      # A parameter can use others that come later, so repeat this until nothing is added.
+      known = {}
+      loop do
+        rest = given.reject { |name, _, _| known.key?(name) }
+        found = rest.to_h { |name, text, _| [name, evaluate_param(text, known)] }.compact
+        break known if found.empty?
+
+        known.merge!(found)
+      end
+    end
   end
 
   def capacitor_value_field?(field)
@@ -242,7 +317,8 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
     # XDECINV net1 CS_OUT VDD VSS / RSC_IHPSG13_INVX4
     # to
     # XDECINV net1 CS_OUT VDD VSS RSC_IHPSG13_INVX4
-    line = line.gsub(/\s+\/\s+/, ' ')
+    # Only the slash before the parameters, the one in m={4 / 2} is a division.
+    line = line.sub(/\A(?:\$\w+=|[^=])*/) { |nets| nets.gsub(/\s+\/\s+/, ' ') }
     
     # Remove $[...] around the device type:
     # C0 PLUS1 MINUS1 $[cap_cmim] 74.620f w=6.99u l=6.99u m=1
@@ -626,7 +702,9 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
     device.set_parameter('w', (params['W'] || 0.0) * 1e6)
     device.set_parameter('l', (params['L'] || 0.0) * 1e6)
     device.set_parameter('Nx', params['NX'] || 1.0) if model.downcase.include?('varicap')
-    device.set_parameter('m', params['M'] || params['MF'] || 1.0) if model.downcase.include?('mim')
+    # The MoM capacitors (cap_cmomi, cap_cmomf) take m as well: the layout side sums
+    # it up when it combines parallel units.
+    device.set_parameter('m', params['M'] || params['MF'] || 1.0) if model.downcase.match?(/mim|cmom/)
 
     if model.downcase.include?('mim')
       device.set_parameter('A', (params['A'] || ((params['W'] || 0.0) * (params['L'] || 0.0))) * 1e12)

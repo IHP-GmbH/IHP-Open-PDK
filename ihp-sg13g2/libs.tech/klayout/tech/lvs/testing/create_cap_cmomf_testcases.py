@@ -53,6 +53,11 @@
 #       cmomf_all_dropped.gds  a cell whose every device is dropped
 #       cmomf_hier_wired.gds   the hierarchy of cap_cmomf_hier, but wired to the top
 #       cmomf_coexist.gds      one cap_cmomf beside one cap_cmomi
+#       cmomf_parent_pins.gds  a cap with pins of the parent cell on its ports
+#       cmomf_parent_strap.gds two touching caps, strapped by pins of the parent cell
+#       cmomf_one_marker.gds   the same two caps under one marker drawn by hand
+#       cmomf_one_marker_flat1.gds, cmomf_one_marker_flat2.gds
+#                              the same, one of the two caps drawn in the strap cell
 #
 # The malformed layouts carry a well formed cap alongside the broken one, so that
 # each one exercises a comparison rather than an empty cell. cmomf_all_dropped.gds
@@ -492,6 +497,86 @@ def build_coexist():
     _write(layout, os.path.join(CHECKS_DIR, "cmomf_coexist.gds"))
 
 
+def build_parent_pins():
+    """A cap whose two ports are also pins of the parent cell.
+
+    A cell whose ports are the terminals of the cap draws its own pin shapes on
+    top of the ones of the PCell. One of them has the same size, the other one
+    is smaller. Both must be seen as the port they lie on and not as extra ones.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomf_parent_pins")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5)
+    top.insert(pya.DCellInstArray(cell, pya.DTrans()))
+
+    pins = top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 2))
+    first, second = _pin_boxes(layout, cell, TOP_METAL)
+    pins.insert(first)
+    pins.insert(second.enlarged(-0.05, -0.05))
+
+    _write(layout, os.path.join(CHECKS_DIR, "cmomf_parent_pins.gds"))
+
+
+def build_parent_strap():
+    """Two caps with touching markers and their ports strapped in parallel.
+
+    The second cap is mirrored at the top edge of the first one. Each strap of
+    the parent cell is also drawn as a pin, so it covers one port of both caps.
+    Merging the pins would leave two ports and one device, so this layout must
+    end in the port count error and not in a match with a single cap.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomf_parent_strap")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5)
+    marker = cell.dbbox(layout.layer(*RECOG_MOMF))
+    top.insert(pya.DCellInstArray(cell, pya.DTrans()))
+    top.insert(pya.DCellInstArray(cell, pya.DTrans(0, True, 0, 2 * marker.top)))
+
+    for box in _pin_boxes(layout, cell, TOP_METAL):
+        strap = pya.DBox(box.left, box.bottom, box.right, 2 * marker.top - box.bottom)
+        for purpose in (0, 2):
+            top.shapes(layout.layer(METAL_LAYER[TOP_METAL], purpose)).insert(strap)
+
+    _write(layout, os.path.join(CHECKS_DIR, "cmomf_parent_strap.gds"))
+
+
+def build_one_marker(file_name="cmomf_one_marker.gds", flat=None):
+    """The caps and straps of build_parent_strap under one marker drawn by hand.
+
+    The PCells lose their own markers, and the parent cell draws one over both.
+    The straps touch the pins of both caps, so merging them would again leave two
+    ports and one device. The top cell name is the one of build_parent_strap, to
+    share its netlist.
+
+    With `flat` the first (0) or the second (1) cap is drawn in the parent cell
+    itself, so its pins lie in the same cell as the straps that cover them.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomf_parent_strap")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5)
+    recog = layout.layer(*RECOG_MOMF)
+    cell = layout.cell(layout.convert_cell_to_static(cell.cell_index()))
+    marker = cell.dbbox(recog)
+    cell.shapes(recog).clear()
+    caps = [
+        top.insert(pya.DCellInstArray(cell, pya.DTrans())),
+        top.insert(pya.DCellInstArray(cell, pya.DTrans(0, True, 0, 2 * marker.top))),
+    ]
+    top.shapes(recog).insert(
+        pya.DBox(marker.left, marker.bottom, marker.right, 2 * marker.top - marker.bottom)
+    )
+
+    for box in _pin_boxes(layout, cell, TOP_METAL):
+        strap = pya.DBox(box.left, box.bottom, box.right, 2 * marker.top - box.bottom)
+        for purpose in (0, 2):
+            top.shapes(layout.layer(METAL_LAYER[TOP_METAL], purpose)).insert(strap)
+
+    if flat is not None:
+        caps[flat].flatten()
+
+    _write(layout, os.path.join(CHECKS_DIR, file_name))
+
+
 def main():
     print("Generating cap_cmomf LVS testcase layouts")
     build_original()
@@ -504,6 +589,11 @@ def main():
     build_merged()
     build_all_dropped()
     build_coexist()
+    build_parent_pins()
+    build_parent_strap()
+    build_one_marker()
+    build_one_marker("cmomf_one_marker_flat1.gds", flat=0)
+    build_one_marker("cmomf_one_marker_flat2.gds", flat=1)
     print("Done.")
 
 
