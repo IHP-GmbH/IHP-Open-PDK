@@ -138,6 +138,9 @@ jobs:
       - name: 🔧 Set up KLayout
         uses: ./.github/actions/setup-klayout
 
+      - name: 🧪 Test FEOL rules of the maximal deck
+        run: make test-DRC-maximal-feol PDK=${{ matrix.pdk }}
+
       # Reports and succeeds on a PDK with no run_regression_cells.py, which is
       # CMOS5L today. It starts testing for real the moment that file lands.
       - name: 🧪 Run DRC Regression for Cells

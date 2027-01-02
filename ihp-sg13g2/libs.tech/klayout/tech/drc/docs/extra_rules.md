@@ -143,6 +143,7 @@
 | nmosi.b                  | Min. nBuLay enclosure of Iso-PWell-Activ (Note 1)                                       | 1.24         |
 | nmosi.c                  | Min. NWell space to Iso-PWell-Activ                                                     | 0.39         |
 | nmosi.d                  | Min. NWell-nBuLay width forming an unbroken ring around any Iso-PWell-Activ (Note 2)    | 0.62         |
+| nmosi.d.ring             | Iso-PWell-Activ needs an unbroken ring of NWell-nBuLay (Note 2)                         | -            |
 | nmosi.f                  | Min. nSD:block width to separate ptap in nmosi                                          | 0.62         |
 | nmosi.g                  | Min. SalBlock overlap of nSD:block over Activ                                           | 0.15         |
 | Sdiod.a                  | Min. and max. PWell:block enclosure of ContBar                                          | 0.25         |
