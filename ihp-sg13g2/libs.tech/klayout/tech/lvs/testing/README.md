@@ -94,18 +94,18 @@ This table summarizes the supported schematic-side device syntax used by the LVS
 - <a id="note-r3"></a>`R3`: Metal-resistor netlists accept either `w/l` or `width/length`. The resistance value is not used for LVS matching.
 - <a id="note-c1"></a>`C1`: `cap_cmim` compares `w/l`, `A/P`, and `m`. If `A/P` are missing they are derived from `W/L`.
 - <a id="note-c3"></a>`C3`: `rfcmim` compares `w/l`, `A/P`, `m`, and `wfeed`. If `A/P` are missing they are derived from `W/L`.
-- <a id="note-c4"></a>`C4`: `cap_cmomi` (interdigitated metal-oxide-metal, Metal1..Metal5) is matched topologically: `w`/`l` are non-primary (not compared, as for `cap_cmim`) and no `A`/`P` are set, so any 2-terminal `cap_cmomi` with the correct connectivity matches. Feed style `same` keeps the two stacked plates on distinct nets via per-metal pin connects. The capacitance value comes from the ngspice/Verilog-A model, not extraction.
+- <a id="note-c4"></a>`C4`: `cap_cmomi` (interdigitated metal-oxide-metal, Metal1..Metal5) is matched topologically: `w`/`l` are non-primary (not compared, as for `cap_cmim`) and no `A`/`P` are set, so any 2-terminal `cap_cmomi` with the correct connectivity and `m` matches. Feed style `same` keeps the two stacked plates on distinct nets via per-metal pin connects. The capacitance value comes from the ngspice/Verilog-A model, not extraction.
 
   The two terminals are **equivalent** for this device, unlike `cap_cmim`. `CapMomExtractor` picks the two ports by geometry and never reads their pin names, so the order it produces is arbitrary: for `double` it follows the instance orientation, and for `same` the metal index decides and puts the PCell's MINUS on pin 1. Enforcing that order only produced false mismatches, notably for a mirrored placement.
 
   Two consequences of topological matching are worth knowing before trusting a green run. `mmin`/`mmax`/`feed` are read from the netlist and then dropped; they are not device parameters. A device on `mmin=4..mmax=5` has the same footprint, the same marker bounding box and its pins on the same top metal as one on `mmin=1..mmax=5`, so **a cap on the wrong metal band matches silently** while its capacitance differs substantially. And `w`/`l` as extracted are the `Recog.mom` bounding box *including the feed pads*, so they never equalled the schematic values anyway. Deriving the band from the geometry is not a fix: `metalN.and(marker)` cannot tell the device's own metal from routing that happens to cross over it, so it misreports as soon as anything is routed above the cap. Doing this properly needs the PCell to encode the band in the markup.
 
-  A marker that does not hold exactly two pin ports is reported as an **extraction error**, and the run then aborts before the comparison rather than producing a verdict (a partial extracted netlist is still written). The usual cause is two `cap_cmomi` placed close enough for their `Recog.mom` to touch, which merges them into one cluster with four ports and takes out both devices. This used to be a log line, and if the cell held nothing else the emptied circuit dropped out of the layout netlist and the comparison then matched any schematic at all.
+  A marker that does not hold exactly two pin ports is reported as an **extraction error**, and the run then aborts before the comparison rather than producing a verdict (a partial extracted netlist is still written). Markers that touch or overlap are reported the same way, because they can be two devices or one device with a marker in pieces. Leave a space between two `cap_cmomi`, and merge a marker that is in pieces before the export. Only exact copies of a marker at the same place count as one, so a second marker inside the first one has to be removed. In deep mode a copy still is an error if the parent cell also draws pins on the ports. This used to be a log line, and if the cell held nothing else the emptied circuit dropped out of the layout netlist and the comparison then matched any schematic at all.
 
-  `m` is not compared either, despite being declared `is_primary=true`: the SPICE reader takes it as the standard device multiplier rather than mapping it onto the class parameter of the same name, so a netlist declaring `m=2` against a single placement still matches. That matters because `m` is the only token beyond `w`/`l` that the xschem symbol's `lvs_format` emits.
+  `m` is compared. Parallel caps with the same `w`/`l` are combined into one device and their `m` is summed, so three placements match one line with `m=3`. `m` can use parameters of the same subcircuit and global ones of the netlist file. If LVS cannot evaluate `m`, it gives a warning and `m` counts as 1.
 
   `make test-LVS-cmomi-checks` holds all of the above as executable cases.
-- <a id="note-c5"></a>`C5`: `cap_cmomf` (metal fringe, cross-fingered, Metal1..Metal5) goes through the same `CapMomExtractor` into the same `DeviceCustomMIM` class as `cap_cmomi`, and is told apart from it by nothing but its recognition marker: `Recog.momf` (99/40) against `Recog.mom` (99/39). Everything note [`C4`](#note-c4) says about what the comparison does not check therefore holds here too: `w`/`l` and `m` are not compared, the two terminals are equivalent, a marker without exactly two pin ports is an extraction error, and a device on the wrong metal band matches silently. The band case costs more here: `cap_cmomf` runs from 0.372 fF/um2 on Metal1 alone to 1.592 on the full Metal1..Metal5 stack.
+- <a id="note-c5"></a>`C5`: `cap_cmomf` (metal fringe, cross-fingered, Metal1..Metal5) goes through the same `CapMomExtractor` into the same `DeviceCustomMIM` class as `cap_cmomi`, and is told apart from it by nothing but its recognition marker: `Recog.momf` (99/40) against `Recog.mom` (99/39). Everything note [`C4`](#note-c4) says about what the comparison does not check therefore holds here too: `w`/`l` are not compared, the two terminals are equivalent, a marker without exactly two pin ports is an extraction error, and a device on the wrong metal band matches silently. The band case costs more here: `cap_cmomf` runs from 0.372 fF/um2 on Metal1 alone to 1.592 on the full Metal1..Metal5 stack.
 
   The marker split is what keeps the two devices apart, so it is tested rather than assumed: the checks suite holds a layout with one of each that must extract exactly one of each. Sharing 99/39 would make a single geometry recognised by both extractors and fail on the device count.
 
@@ -153,10 +153,10 @@ fail, and the cases that record a limitation, live in a separate suite:
   make test-LVS-cmomi-checks
 ```
 
-Each of its 11 cases declares the verdict it expects (2 FAIL, 2 ERROR and 7
+Each of its 37 cases declares the verdict it expects (8 FAIL, 15 ERROR and 14
 PASS), and the suite fails if any case stops behaving the way it is recorded to
 behave. ERROR means the extractor rejected the layout and the run aborted before
-any comparison. The seven passing cases are as load bearing as the rest: they
+any comparison. The fourteen passing cases are as load bearing as the rest: most of them
 record what `cap_cmomi` matching does *not* check, which would otherwise only be
 visible by reading the rule decks. See note [`C4`](#note-c4).
 
@@ -168,12 +168,13 @@ The same idea for the fringe capacitor:
   make test-LVS-cmomf-checks
 ```
 
-13 cases (2 FAIL, 2 ERROR and 9 PASS). Most of them mirror the cmomi suite,
+33 cases (7 FAIL, 14 ERROR and 12 PASS). Most of them mirror the cmomi suite,
 because both devices go through the same extractor and the same device class.
 Four have no counterpart there: a mirrored placement, which is what the terminal
 equivalence exists for; one cap of each kind side by side, holding the marker
 split; a shorted device, which reports as a missing one; and a deep-mode
-hierarchy that passes having compared nothing. See note [`C5`](#note-c5).
+hierarchy, once with a missing device and once wired to the top. See note
+[`C5`](#note-c5).
 
 The layouts for both suites, and the `cap_devices/` testcases they came with,
 are generated from the SG13_dev PCells rather than drawn by hand. The one

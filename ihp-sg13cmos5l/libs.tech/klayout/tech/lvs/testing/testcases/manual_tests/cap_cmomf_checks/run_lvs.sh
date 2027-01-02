@@ -88,10 +88,9 @@ run_case "2_chain_missing_device" \
 run_case "3_shorted_plates" \
   "cmomf_shorted.gds" "cmomf_shorted" "shorted.cdl" "FAIL"
 
-# Two caps under one merged Recog.momf marker. Four ports in one cluster, so
-# CapMomExtractor cannot tell which pins belong to which device and reports an
-# extraction error. The message it prints names cap_cmomi and Recog.mom whatever
-# device is being extracted, because the shared g2 extractor hardcodes them.
+# Two caps whose Recog.momf markers are joined by a drawn one. Every device needs a
+# marker of its own, so CapMomExtractor reports an extraction error naming the device
+# it was extracting.
 run_case "4_merged_markers" \
   "cmomf_merged.gds" "cmomf_merged" "merged.cdl" "ERROR"
 
@@ -125,13 +124,9 @@ run_case "7_wrong_wl_accepted" \
 run_case "8_wrong_metal_band_accepted" \
   "cmomf_chain.gds" "cmomf_chain" "chain_wrong_band.cdl" "PASS"
 
-# A multiplier the layout does not have. m is declared is_primary=true on
-# DeviceCustomMIM, so it looks compared, but map_capacitor_params only sets it
-# when the model name contains 'mim', and cap_cmomf does not, so the value is
-# read off the card and dropped and both sides keep the default of 1. m is also
-# the only token beyond w/l that the xschem symbol's lvs_format emits.
-run_case "9_wrong_multiplier_accepted" \
-  "cmomf_chain.gds" "cmomf_chain" "chain_wrong_m.cdl" "PASS"
+# A multiplier the layout does not have: m=2 on the middle cap, one placement.
+run_case "9_wrong_multiplier" \
+  "cmomf_chain.gds" "cmomf_chain" "chain_wrong_m.cdl" "FAIL"
 
 # --- markers, hierarchy -----------------------------------------------------
 
@@ -169,11 +164,35 @@ run_case "12_deep_empty_extraction_reported" \
 run_case "13_deep_wired_hierarchy" \
   "cmomf_hier_wired.gds" "cmomf_hier_wired" "hier_wired.cdl" "PASS" "deep"
 
+# Two caps with touching markers and strapped ports, and one of them in the netlist.
+# This can also be one cap with a marker in two parts, so it is an error.
+run_case "14_parent_strap" \
+  "cmomf_parent_strap.gds" "cmomf_parent_strap" "parent_strap.cdl" "ERROR"
+run_case "15_parent_strap_deep" \
+  "cmomf_parent_strap.gds" "cmomf_parent_strap" "parent_strap.cdl" "ERROR" "deep"
+
+# The same layout with both caps in the netlist.
+run_case "16_parent_strap_two" \
+  "cmomf_parent_strap.gds" "cmomf_parent_strap" "parent_strap_two.cdl" "ERROR"
+run_case "17_parent_strap_two_deep" \
+  "cmomf_parent_strap.gds" "cmomf_parent_strap" "parent_strap_two.cdl" "ERROR" "deep"
+
+# The second cap is moved 0.1 um into the first one, so the markers overlap.
+run_case "18_marker_overlap" \
+  "cmomf_marker_overlap.gds" "cmomf_parent_strap" "parent_strap_two.cdl" "ERROR"
+run_case "19_marker_overlap_deep" \
+  "cmomf_marker_overlap.gds" "cmomf_parent_strap" "parent_strap_two.cdl" "ERROR" "deep"
+
+# The marker of one cap drawn again by the parent cell, with pins on both ports. Deep
+# mode cannot tell one cap from two at the same place here.
+run_case "20_marker_parent_deep" \
+  "cmomf_marker_parent.gds" "cmomf_parent_pins" "parent_pins.cdl" "ERROR" "deep"
+
 if [[ "${FAILED}" -ne 0 ]]; then
   echo "cap_cmomf checks FAILED (${FAILED} case(s) did not behave as recorded)."
   echo "Logs: ${RUN_ROOT}"
   exit 1
 fi
 
-echo "cap_cmomf checks PASSED (13 cases behaved as recorded)."
+echo "cap_cmomf checks PASSED (20 cases behaved as recorded)."
 echo "Logs: ${RUN_ROOT}"

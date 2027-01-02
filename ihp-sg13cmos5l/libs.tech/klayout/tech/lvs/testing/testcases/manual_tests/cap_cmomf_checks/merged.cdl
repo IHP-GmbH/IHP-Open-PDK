@@ -17,9 +17,9 @@
 * cmomf_merged.gds: two caps sharing one merged Recog.momf marker, next to a
 * well formed cap.
 *
-* Two markers that touch become a single device cluster with four pin ports, and
-* CapMomExtractor takes its ports.size != 2 branch and skips the cluster, so both
-* of those caps disappear. Only the third one is extracted.
+* Markers that touch become a single device cluster, and CapMomExtractor skips
+* a cluster with more than one marker, so both of those caps
+* disappear. Only the third one is extracted.
 *
 * Expected to end in an extraction ERROR. The extractor cannot tell which pins
 * belong to which device, so it reports error() naming the marker and KLayout
@@ -27,8 +27,7 @@
 * still written holds only C3. The error() itself arrives from the shared g2
 * extractor: it was a logger.info line until the commit pinned in
 * .github/ihp-sg13g2.ref, and the two devices simply went missing with no verdict
-* change. The message names cap_cmomi and Recog.mom whatever device is being
-* extracted, so do not read it as pointing at the wrong marker.
+* change. The message names the device that is being extracted.
 .SUBCKT cmomf_merged
 C1 P1 M1 cap_cmomf w=5e-06 l=5e-06 mmin=1 mmax=4
 C2 P2 M2 cap_cmomf w=5e-06 l=5e-06 mmin=1 mmax=4

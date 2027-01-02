@@ -86,9 +86,9 @@ run_case "2_chain_missing_device" \
 run_case "3_same_feed_shorted" \
   "cmomi_short_same.gds" "cmomi_short_same" "short_same.cdl" "FAIL"
 
-# Two caps under one merged Recog.mom marker. Four ports in one cluster, so
-# CapMomExtractor cannot tell which pins belong to which device and reports an
-# extraction error naming the marker.
+# Two caps whose Recog.mom markers are joined by a drawn one. Every device needs a
+# marker of its own, so CapMomExtractor reports an extraction error naming the device
+# it was extracting.
 run_case "4_merged_markers" \
   "cmomi_merged.gds" "cmomi_merged" "merged.cdl" "ERROR"
 
@@ -133,13 +133,9 @@ run_case "9_feed_none_accepted" \
 run_case "10_all_devices_dropped" \
   "cmomi_all_dropped.gds" "cmomi_all_dropped" "all_dropped.cdl" "ERROR"
 
-# A multiplier the layout does not have. m is declared is_primary=true on
-# DeviceCustomMIM, so it looks compared, but map_capacitor_params only sets it
-# when the model name contains 'mim', and cap_cmomi does not, so the value is
-# read off the card and dropped and both sides keep the default of 1. m is also
-# the only token beyond w/l that the xschem symbol's lvs_format emits.
-run_case "11_wrong_multiplier_accepted" \
-  "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m.cdl" "PASS"
+# A multiplier the layout does not have: m=2 on each cap, one placement each.
+run_case "11_wrong_multiplier" \
+  "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m.cdl" "FAIL"
 
 # The same missing-device perturbation as case 2, on the hierarchical unit
 # layout, in deep mode. Case 2 fails on the comparison; this one fails on the
@@ -164,11 +160,39 @@ run_case "12_deep_empty_extraction_reported" \
 run_case "13_deep_wired_hierarchy" \
   "cmomi_hier_wired.gds" "cmomi_hier_wired" "hier_wired.cdl" "PASS" "deep"
 
+# Three caps in parallel against one line with m=3. The extractor combines the
+# placements and sums m, so the m of the netlist has to be read for this to pass.
+run_case "14_parallel_multiplier" \
+  "cmomi_parallel.gds" "cmomi_parallel" "parallel_m3.cdl" "PASS"
+
+# Two caps under one marker drawn by hand, their ports strapped by pins of the parent cell,
+# and one cap in the netlist. Merging the pins would make one cap of them. The pins of one
+# cap reach 5 nm beyond the marker and must be seen although they are not inside.
+run_case "15_one_marker_wide_deep" \
+  "cmomi_one_marker_wide.gds" "cmomi_parent_strap" "parent_strap.cdl" "ERROR" "deep"
+
+# m=1 as a division with blanks and with another m in a comment behind it. A value that is
+# no number gives a warning and counts as 1.
+run_case "16_m_forms" \
+  "cmomi_chain.gds" "cmomi_chain" "chain_m_forms.cdl" "PASS"
+
+# The same with m=2, which the layout does not have.
+run_case "17_wrong_m_division" \
+  "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m_division.cdl" "FAIL"
+
+run_case "18_wrong_m_comment" \
+  "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m_comment.cdl" "FAIL"
+
+# The marker of one cap drawn again by the parent cell, with pins on both ports. Deep
+# mode cannot tell one cap from two at the same place here.
+run_case "19_marker_parent_deep" \
+  "cmomi_marker_parent.gds" "cmomi_parent_pins" "parent_pins.cdl" "ERROR" "deep"
+
 if [[ "${FAILED}" -ne 0 ]]; then
   echo "cap_cmomi checks FAILED (${FAILED} case(s) did not behave as recorded)."
   echo "Logs: ${RUN_ROOT}"
   exit 1
 fi
 
-echo "cap_cmomi checks PASSED (13 cases behaved as recorded)."
+echo "cap_cmomi checks PASSED (19 cases behaved as recorded)."
 echo "Logs: ${RUN_ROOT}"
