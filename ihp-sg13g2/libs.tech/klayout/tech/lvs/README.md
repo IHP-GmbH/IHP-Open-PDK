@@ -60,7 +60,7 @@ run_lvs.py [--layout=<layout_path>]
            [--topcell=<topcell_name>] [--run_mode=<run_mode>]
            [--no_net_names] [--spice_comments] [--net_only] [--no_simplify]
            [--no_series_res] [--no_parallel_res] [--combine_devices] [--top_lvl_pins]
-           [--disable_tap_extraction]
+           [--disable_tap_extraction] [--global_nets=<nets>]
            [--purge] [--purge_nets] [--ignore_top_ports_mismatch]
            [--implicit_nets=<nets>]
 ```
@@ -104,6 +104,8 @@ run_lvs.py [--layout=<layout_path>]
 - `--purge_nets`                      Purges floating nets from both layout and schematic netlists.
 
 - `--ignore_top_ports_mismatch`       Ignores top-level port mismatches during comparison mode.
+
+- `--global_nets=<nets>`              Comma-separated nets that are global in the schematic although it has no `.GLOBAL` for them. The CDL of the IO cells needs `"sub!"`. An explicit pin of that name keeps its connection. A netlist of `--layout_netlist` stays as it is.
 
 - `--implicit_nets=<nets>`            Comma-separated net names/patterns for implicit connections (case-sensitive), e.g., `"VDD,VSS"` or `"*"`.
 

@@ -235,6 +235,262 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
     (base + [value, "MODEL=#{model}"] + rest).join(' ').strip
   end
 
+  # CDL netlists write the taps as subcircuit calls: XR0 vss sub! ptap1 A=624.1f P=3.16u
+  # Without a .SUBCKT ptap1, or with an empty one, the reader makes an empty circuit of such a call,
+  # and an empty circuit is not compared. Put a device in its place. The reader can also take a
+  # comment for the model, drop a continuation line behind a comment, or hang at "A= P=6u".
+  # So look at the text of every tap call before it is read, and stop at all but the plain form.
+  TAP_WORD = /(?<![A-Z0-9_])[PN]TAP1(?![A-Z0-9_])/i
+  TAP_CALL = %r{\A(\S+) (?!/ )([^\s=,:]+) (?!/ )([^\s=,:]+) (?:/ )?([PN]TAP1)((?: [^\s=,:]+=[^\s=,]*[^\s=,*/+-])*)\z}i
+  TAP_COMMENT = /\A\s*(?:;.*|(?:\$?[\w.]*(?:=-?[\w.]+)?(?:\s+|\z))*)\z/
+  TAP_NUMBER = /\A\+?(\d+\.?\d*|\.\d+)(?:E([-+]?\d{1,2}))?(T|G|MEG|K|M|U|N|P|F|A)?\z/i
+  EXPONENTS = { 'T' => 12, 'G' => 9, 'MEG' => 6, 'K' => 3, 'M' => -3, 'U' => -6, 'N' => -9, 'P' => -12,
+                'F' => -15, 'A' => -18 }.freeze
+  TAP_HELP = 'Write two nets, the model, and A and P as plain numbers above zero, for example ' \
+             'XR0 vss sub! ptap1 A=2p P=6u. Only R and m=1 may be added, and no comment or empty line ' \
+             'may stand in front of a continuation line.'.freeze
+
+  # The reader can hang before it calls any other method, so check the text of the netlist here.
+  # global_nets: nets to join over the hierarchy.
+  def initialize(path, global_nets)
+    super()
+    @global_nets = global_nets
+    @tap_calls = {}
+    @other_models = {}
+    @own_taps = DISABLE_TAP_EXTRACTION ? [] : find_tap_calls(netlist_lines(path.to_s.strip))
+    @unread = @tap_calls.keys
+  end
+
+  # Collect the tap calls of a netlist. Return the taps that have a .SUBCKT with own devices. Their
+  # calls stay subcircuits, as do the calls of other circuits with a net of such a name.
+  def find_tap_calls(lines)
+    circuits = own_circuits(lines)
+    lines.select { |line| line[:text].match?(/\AX/i) && line[:text].match?(TAP_WORD) }.each do |line|
+      code, comment = line[:text].split(/(?=;|\s\$)/, 2)
+      name, text = line[:text].split(/\s+/, 2)
+      model = code.split(/\s\S+\s*=/, 2).first.split.last.upcase
+      call = tap_call(code, comment.to_s) unless circuits[model] || line[:broken]
+      good = call || (circuits[model] && !comment.to_s.sub(/;.*/, '').match?(TAP_WORD))
+      raise "Tap call not supported: #{name} in #{line[:place]}: #{text}. #{TAP_HELP}" unless good
+
+      @tap_calls[tap_key(text)] ||= call&.merge(number: @tap_calls.size)
+    end
+    circuits.keys & %w[PTAP1 NTAP1]
+  end
+
+  # Names of the circuits. An empty ptap1 or ntap1 does not count.
+  def own_circuits(lines)
+    circuits = {}
+    name = nil
+    lines.each do |line|
+      case line[:text]
+      when /\A\.SUBC(?:KT|IRCUIT)\s*["']?([^\s"']+)/i
+        name = Regexp.last_match(1).upcase
+        circuits[name] = true unless name.match?(/\A[PN]TAP1\z/)
+      when /\A\.ENDS/i then name = nil
+      when /\A[A-Z]/i then circuits[name] = true if name
+      end
+    end
+    circuits
+  end
+
+  # Nets, model and size of a tap call, or nil if it has another form. The size is empty for a call
+  # with neither A nor P, as in the SPICE netlists. R is not compared.
+  def tap_call(code, comment)
+    code = code.gsub(/'[^']*'|"[^"]*"|\{[^}]*\}/) { |formula| formula.gsub(/\s/, '') }
+    _, name, *nets, model, params = TAP_CALL.match(code.gsub(/\s*=\s*/, '=').split.join(' ')).to_a
+    return nil if name.nil? || !comment.match?(TAP_COMMENT)
+
+    call = { nets: nets, model: model.upcase, size: {} }
+    values = params.upcase.split.map { |param| param.split('=') }
+    return nil if values.map(&:first).uniq.size < values.size
+
+    values = values.to_h
+    if (values.keys & %w[A P]).empty?
+      $logger.warn("Tap call without A and P is not compared: #{code}")
+      return call
+    end
+
+    size = values.transform_values { |text| exact_number(text) }
+    return nil unless (size.keys - %w[A P R M]).empty? && size.values.all?
+    return nil unless values.fetch('M', '1').match?(/\A1(\.0*)?(E0)?\z/)
+    return nil unless size.values_at('A', 'P').all? { |value| value&.positive? }
+
+    call.merge(size: size.slice('A', 'P').transform_values(&:to_f))
+  end
+
+  # Exact value of a plain number with a SPICE suffix, or nil.
+  def exact_number(text)
+    _, digits, exponent, suffix = TAP_NUMBER.match(text).to_a
+    digits && Rational(digits.sub(/\.\z/, '').sub(/\A\./, '0.')) * 10r**(exponent.to_i + EXPONENTS.fetch(suffix, 0))
+  end
+
+  def tap_key(text)
+    text.split - ['/']
+  end
+
+  def netlist_text(path)
+    text = File.binread(path)
+    if text.start_with?("\x1F\x8B".b)
+      require 'zlib'
+      text = Zlib::GzipReader.open(path, &:read)
+    end
+    text.force_encoding('UTF-8').scrub
+  end
+
+  # Lines of a netlist and of the files that it includes, joined as the reader does it. :broken is
+  # set if a comment or an empty line stands in front of a continuation line.
+  def netlist_lines(path, parents = [])
+    return [] if !File.file?(path) || parents.include?(path)
+
+    lines = []
+    ended = false
+    netlist_text(path).each_line.with_index(1) do |part, number|
+      part = part.gsub(/\$\[([^\]]+)\]/, '\1').strip
+      if part.start_with?('+')
+        next if lines.empty?
+
+        lines.last[:text] += " #{part[1..]}"
+        lines.last[:broken] ||= ended
+      elsif part.match?(/\A(?:[*$;]|\z)/)
+        ended = true
+        next
+      else
+        lines << { text: part, place: "#{path}, line #{number}" }
+        ended = false
+      end
+      ended ||= part.match?(/;|\s\$/)
+    end
+    lines.flat_map do |line|
+      next [line] unless line[:text].match?(/\A\.(?:INC|LIB|ENDL)/i)
+
+      file = included_file(line[:text], path)
+      next netlist_lines(file, parents + [path]) if file
+
+      near = lines.any? { |other| other[:text].match?(TAP_WORD) }
+      next [] unless tap_behind?(line[:text], path, near)
+
+      raise "Tap call not supported: a ptap1 or ntap1 can stand behind #{line[:text]} in #{line[:place]}. " \
+            'Use .include with a plain file name, without a section'
+    end
+  end
+
+  # The file of an include line, if it is certain that the reader takes the same one: it uses a name
+  # without ":", "~" and "\" as it stands, next to the real place of the file with the line. Nil in
+  # all other cases, and for the sections of a .LIB.
+  def included_file(text, path)
+    name = text[/\A\.INC(?:LUDE)?\s*("[^"\\:~]+"|'[^'\\:~]+'|[\w.\/+-]+)\z/i, 1]
+    return nil if name.nil? || path.sub(/\A[A-Z]:/i, '').include?(':')
+
+    file = next_to(name.delete(%q("')), path)
+    file if File.file?(file)
+  end
+
+  def next_to(name, path)
+    name.start_with?('/') ? name : File.join(File.dirname(File.realpath(path)), name)
+  end
+
+  # True if a tap can stand in a file that the line names, or behind it. near is the answer if there
+  # is no such file.
+  def tap_behind?(text, path, near, seen = [path])
+    names = [text.sub(/\A\.[A-Z]+\s*/i, ''), *text.split(/["']/), *text.split(/["'\s]+/)]
+    files = names.map { |name| next_to(name.strip.delete(%q("')), path) }.select { |file| File.file?(file) }.uniq
+    return near if files.empty?
+
+    files.any? do |file|
+      lines = netlist_text(file).lines
+      lines.grep(TAP_WORD).any? ||
+        (!seen.include?(file) && lines.grep(/\A\s*\.(?:INC|LIB)/i).any? do |line|
+          tap_behind?(line.strip, file, false, seen + [file])
+        end)
+    end
+  end
+
+  # Read a subcircuit call. Give the reader only the plain part of a tap call, and its number.
+  def parse_call(line)
+    return parse_plain(line, 'X') if DISABLE_TAP_EXTRACTION || !line.match?(TAP_WORD)
+
+    key = tap_key(line)
+    raise "Tap call not supported, the reader has another text: #{line}. #{TAP_HELP}" unless @tap_calls.key?(key)
+
+    @unread.delete(key)
+    call = @tap_calls[key]
+    data = parse_plain(call ? [*call[:nets], call[:model]].join(' ') : line, 'X')
+    if call.nil?
+      @other_models[data.model_name.upcase] = line
+    elsif data.net_names.size != 2 || data.model_name.upcase != call[:model]
+      raise "Tap call not supported, a net has the name of a parameter: #{line}"
+    elsif call[:size].any?
+      data.parameters = { 'TAP' => "##{call[:number]}" }
+    end
+    data
+  end
+
+  # Called when a netlist is read.
+  def finish(netlist)
+    super
+    tap_calls_to_devices(netlist) unless DISABLE_TAP_EXTRACTION
+    @global_nets.each { |name| join_global_net(netlist, name) }
+  end
+
+  # Put a device in the place of every tap call. Only the netlist shows which .SUBCKT the reader has
+  # found, so stop if the check of the text was wrong about one of them, or if a call is missing.
+  def tap_calls_to_devices(netlist)
+    raise "Tap call not supported, not read: #{@unread.first.join(' ')}" if @unread.any?
+
+    circuits = netlist.each_circuit.to_a
+    filled = circuits.select { |circuit| circuit.each_device.any? || circuit.each_subcircuit.any? }
+    circuits.each do |circuit|
+      model = circuit.name.split('(').first
+      found = filled.include?(circuit)
+      wrong = if model.match?(/\A[PN]TAP1\z/i)
+                found != @own_taps.include?(model)
+              else
+                @other_models.key?(model) && !found && circuit.each_pin.all? { |pin| pin.name.match?(/\A\d+\z/) }
+              end
+      raise "Tap call not supported, the .SUBCKT of #{model} is not clear: #{@other_models[model]}" if wrong
+    end
+    circuits.each do |circuit|
+      number = circuit.name[/\A[PN]TAP1\(TAP=#(\d+)\)\z/i, 1]
+      tap_circuit_to_devices(circuit, @tap_calls.values[number.to_i]) if number
+    end
+  end
+
+  def tap_circuit_to_devices(circuit, call)
+    circuit.each_ref.to_a.each do |ref|
+      parent = ref.circuit
+      name = ref.name
+      nets = [0, 1].map { |pin| ref.net_for_pin(pin) }
+      parent.remove_subcircuit(ref)
+      process_device('R', parent, name, call[:model].downcase, nets, call[:size].dup)
+    end
+    circuit.netlist.remove(circuit)
+  end
+
+  # Join a net over the hierarchy: hand it up to the top circuits through an extra pin. ".GLOBAL"
+  # does the same, but also adds a port to the top circuit that the layout does not have.
+  # Circuits with a pin on the net, also from ".GLOBAL", stay as they are.
+  def join_global_net(netlist, net_name)
+    added_pins = {}
+    netlist.each_circuit_bottom_up do |circuit|
+      net = circuit.each_net.find { |n| n.name.casecmp?(net_name) }
+      circuit.each_subcircuit do |call|
+        pin = added_pins[call.circuit_ref.name]
+        next if pin.nil?
+
+        net ||= circuit.create_net(net_name.upcase)
+        call.connect_pin(pin, net)
+      end
+      next if net.nil? || net.pin_count.positive? || circuit.each_ref.first.nil?
+
+      added_pins[circuit.name] = circuit.create_pin(net.name)
+      circuit.connect_pin(added_pins[circuit.name], net)
+    end
+  end
+
+  # The method of KLayout without the changes below
+  alias parse_plain parse_element
+
   # Override parse_element method to handle exceptions gracefully
   def parse_element(line, element)
 
@@ -252,7 +508,7 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
     # Prep sch for C/R.
     line = clean_sch(line, element) if element == 'C' || element == 'R'
 
-    super
+    element == 'X' ? parse_call(line) : super
   rescue StandardError
     case element
     when 'C'
@@ -277,6 +533,8 @@ class CustomReader < RBA::NetlistSpiceReaderDelegate
       else
         super("#{line} L=0", element)
       end
+    when 'X'
+      raise
     else
       super
     end
