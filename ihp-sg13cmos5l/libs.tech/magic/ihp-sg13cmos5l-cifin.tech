@@ -156,17 +156,24 @@ style  sg13cmos5l variants ()
  templayer hvxndifcheck hvndifcheck
  copyup hvndifcheck
 
+ # Antenna diodes are the same device with and without thick oxide.
+ # If a cell has a diode under its thick oxide, keep the nearby oxide as the
+ # mask hint DIODEOX. GDS output uses it only around the diodes.
+ templayer hvdiodearea DIODE
+ and THKOX,hvcheck
+ grow 10000000
+ and THKOX,hvcheck
+ mask-hints DIODEOX
+
  layer ndiode DIFF
  and-not NSDBLOCK
  and DIODE
  and-not NWELL,nwelcheck
  and-not POLY
  and-not PSD
- and-not THKOX,hvcheck
 
  templayer ndiodearea DIODE
  and-not NSDBLOCK
- and-not THKOX,hvcheck
  and-not NWELL,nwelcheck
  copyup DIODE
 
@@ -202,13 +209,11 @@ style  sg13cmos5l variants ()
  layer pdiode DIFF
  and PSD
  and-not POLY
- and-not THKOX,hvcheck
  and DIODE
  labels DIFF
 
  templayer pdiodearea DIODE
  and PSD
- and-not THKOX,hvcheck
  copyup DIODE,PSD
 
  templayer isoarea NSDBLOCK
@@ -593,7 +598,6 @@ style  sg13cmos5l variants ()
  and-not NWELL,nwelcheck
  and-not POLY
  and-not PSD
- and-not THKOX,hvcheck
 
  layer ndic ndicbase
  grow 85
@@ -611,7 +615,6 @@ style  sg13cmos5l variants ()
  and PSD
  and DIODE
  and-not POLY
- and-not THKOX,hvcheck
 
  layer pdic pdicbase
  grow 85
@@ -629,6 +632,7 @@ style  sg13cmos5l variants ()
  and-not NSDBLOCK
  and-not NWELL,nwelcheck
  and THKOX,hvcheck
+ and-not ndiodearea
 
  layer hvndc hvndcbase
  grow 85
@@ -648,6 +652,7 @@ style  sg13cmos5l variants ()
  and-not vararea
  and NWELL,nwelcheck
  and THKOX,hvcheck
+ and-not pdiodearea
 
  templayer hvntapbase hvnscbase
  and hvntaparea
@@ -678,6 +683,7 @@ style  sg13cmos5l variants ()
  and PSD
  and NWELL,nwelcheck
  and THKOX,hvcheck
+ and-not pdiodearea
 
  layer hvpdc hvpdcbase
  grow 85
@@ -694,6 +700,7 @@ style  sg13cmos5l variants ()
  and DIFF
  and PSD
  and THKOX,hvcheck
+ and-not pdiodearea
 
  layer hvpdc hvpdcnowell
  grow 85
@@ -872,7 +879,6 @@ style  sg13cmos5l variants ()
  and DIFF
  and-not NWELL,nwelcheck
  and-not PSD
- and-not THKOX,hvcheck
 
  layer ndic ndiccopy
  grow 85
@@ -887,7 +893,6 @@ style  sg13cmos5l variants ()
  and DIODE
  and DIFF
  and PSD
- and-not THKOX,hvcheck
 
  layer pdic pdiccopy
  grow 85
