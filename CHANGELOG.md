@@ -58,6 +58,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `sprintf` utility function simplified and crash fixed ([#1120](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1120))
 - `svaricap`: `nwell-psub` diode `vj` parameter adjusted for 125 °C transient simulation ([#1102](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1102))
 - Poly resistor `rhigh`: aligned corner and global statistical parameter to process specification ([#1081](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1081))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: ngspice: in the mismatch corners of the LV and HV MOS and the MOS capacitors the spread of `w` and `l` now falls with `sqrt(m)`, as the spread of `delvto` and `factuo` already did. It also depends on the size, and for the LV and HV MOS on `ng`. `dw_mm` and `dl_mm` now belong to a device of 1 um x 1 um with `ng=1`, so their unit changed and libraries with own values need new ones.
 - pmos/pmosHV: removed `Substrate.drw` 40/0 layer ([#942](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/942))
 - KLayout layer property file: reverted `Text.drw` layer to white
 - `rsil`: removed unsupported `b` (bends) parameter ([#944](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/944))
