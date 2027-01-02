@@ -44,10 +44,14 @@ if TABLES.include?('nwell') || FEOL
     nw_b1_pblk = pwell_block.interacting(nwell_drw)
     nw_b1_l1 = nwell_nets.space(nw_b1_value.um, props_ne).polygons
     nw_b1_l2 = nw_b1_pblk.sep(nwell_drw, nw_b1_value.um, without_touching_edges).polygons
-    nw_b1 = nw_b1_l1.join(nw_b1_l2).and(pwell)
-    nw_b1.output('NW.b1', "5.1.NW.b1 : Min. PWell width between NWell regions (different net)  is #{nw_b1_value} um")
+    # NWell regions closer than NW.b merge. This is an error also where PWell:block leaves no PWell between them.
+    nw_b1_l3 = nwell_nets.space(nw_b_value.um, props_ne).polygons
+    nw_b1 = nw_b1_l1.join(nw_b1_l2).and(pwell).join(nw_b1_l3).merged
+    nw_b1.output('NW.b1',
+                 "5.1.NW.b1 : Min. PWell width between NWell regions (different net)  is #{nw_b1_value} um. NWell regions closer than #{nw_b_value} um merge (NW.b)")
     nw_b1_l1.forget
     nw_b1_l2.forget
+    nw_b1_l3.forget
     nw_b1.forget
     nw_b1_pblk.forget
 

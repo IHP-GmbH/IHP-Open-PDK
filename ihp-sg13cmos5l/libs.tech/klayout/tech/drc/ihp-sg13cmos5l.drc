@@ -379,11 +379,17 @@ if CONNECTIVITY_RULES
   metal4_con    = metal4_drw.not(metal4_res)
   topmetal1_con = topmetal1_drw.not(topmetal1_res)
 
+  # Wells for the net rules (NW.b, NW.b1). In deep mode KLayout tags a net with its name and its cell, so a net that
+  # stays inside a cell gets the same tag in every instance of the cell, and the spacing between two instances is
+  # not seen as "different net". On a flat layer each well gets its net in the top cell. "flatten" works in
+  # place, so a copy keeps all other rules hierarchical.
+  nwell_con = nwell_drw.dup.flatten
+
   logger.info('Starting IHP-SG13CMOS5L DRC connectivity setup')
   # Inter-layer (CMOS5L: no nBuLay connections - forbidden layer)
   connect(pwell_sub, pwell)
   connect(pwell, ptap)
-  connect(nwell_drw, ntap)
+  connect(nwell_con, ntap)
   connect(cont_drw, nactiv)
   connect(cont_drw, pactiv)
   connect(ntap, cont_drw)
@@ -403,7 +409,7 @@ if CONNECTIVITY_RULES
   connect(topvia1_drw, topmetal1_con)
 
   # nwell nets
-  nwell_nets = nwell_drw.nets
+  nwell_nets = nwell_con.nets
 end
 
 #================================================

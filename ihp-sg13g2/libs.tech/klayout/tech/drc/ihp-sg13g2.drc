@@ -414,15 +414,22 @@ if CONNECTIVITY_RULES
   mim_via = vmim_drw.join(topvia1_drw).and(mim_drw)
   topvia1_n_cap = topvia1_drw.not(mim_via)
 
+  # Wells for the net rules (NW.b, NW.b1, NBL.b to NBL.f). In deep mode KLayout tags a net with its name and its cell,
+  # so a net that stays inside a cell gets the same tag in every instance of the cell, and the spacing between two
+  # instances is not seen as "different net". On a flat layer each well gets its net in the top cell. "flatten" works
+  # in place, so a copy keeps all other rules hierarchical.
+  nwell_con  = nwell_drw.dup.flatten
+  nbulay_con = nbuLay_gen_nbulay.dup.flatten
+
   logger.info('Starting IHP-SG13G2 DRC connectivity setup')
   # Inter-layer
   connect(pwell_sub, pwell)
   connect(pwell, ptap)
-  connect(nwell_drw, ntap)
+  connect(nwell_con, ntap)
   connect(cont_drw, nactiv)
   connect(cont_drw, pactiv)
-  connect(nbulay_drw, nbuLay_gen_nbulay)
-  connect(nbuLay_gen_nbulay, nwell_drw)
+  connect(nbulay_drw, nbulay_con)
+  connect(nbulay_con, nwell_con)
   connect(ntap, cont_drw)
   connect(ptap, cont_drw)
   connect(poly_con, cont_drw)
@@ -443,7 +450,7 @@ if CONNECTIVITY_RULES
   connect(topvia2_drw, topmetal2_con)
 
   # nwell nets
-  nwell_nets = nwell_drw.nets
+  nwell_nets = nwell_con.nets
 end
 
 #================================================
