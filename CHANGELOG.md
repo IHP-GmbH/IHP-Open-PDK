@@ -122,6 +122,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout LVS: fixed LVS testing regression (#1126)
 - KLayout LVS of `ihp-sg13g2` and `ihp-sg13cmos5l`: `ptap1`/`ntap1` calls with two nets, `A` and `P` (`XR0 vss sub! ptap1 A=... P=...`) are compared as devices, unless the netlist defines the tap as a subcircuit with devices. `A` and `P` must be plain numbers above zero. `R` and `m=1` may be added. Other parameters, formulas and words in such a call stop the run, and so does an include behind which a tap can stand if it is a `.LIB` section or has an unusual file name. A call with neither `A` nor `P` gives a warning and is not compared, as before. Cells with a port in several pieces are compared flat. The new option `--global_nets=sub!` joins a net over the hierarchy of a CDL without `.GLOBAL`
 - KLayout LVS of `ihp-sg13g2` and `ihp-sg13cmos5l`: a `--layout_netlist` that cannot be read stops the run. Before, the part that was read was compared and could match
+- CDL of `sg13g2_io` and `sg13cmos5l_io`: area and perimeter of every `ptap1` are the drawn ones. The 15 pads, the corner and the six fillers match in KLayout LVS, checked by `make test-LVS-IO`
 - LVS: fixed SBD under CMIM issue; added testcase ([#1030](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1030))
 - KLayout DRC: fixed CNT-A modular detection ([#887](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/887))
 - KLayout DRC: fixed filler space/notch violations ([#924](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/924))
