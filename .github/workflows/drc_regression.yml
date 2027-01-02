@@ -121,6 +121,9 @@ jobs:
             --path ${{ matrix.pdk }}/libs.tech/klayout/tech/drc/testing/testcases/unit/activ.gds \
           || true
 
+      - name: 🧪 Test corners and overlaps in the maximal deck
+        run: make test-DRC-maximal-overlap PDK=${{ matrix.pdk }}
+
   drc_regression_cells:
     runs-on: ubuntu-24.04
 
