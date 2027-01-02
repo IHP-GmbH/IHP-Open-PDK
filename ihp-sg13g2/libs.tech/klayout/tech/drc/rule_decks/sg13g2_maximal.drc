@@ -1442,6 +1442,17 @@ class DRC::DRCLayer
         output_layer.data.merged_semantics = true
         return output_layer
     end
+
+    # Parts of self without any enclosure by other: shapes beside other, and edges on
+    # each other. An enclosure check sees only edges inside of other.
+    def ext_not_enclosed(other)
+        return [ self.ext_outside(other), self.enclosed(other, 1.dbu) ]
+    end
+
+    # Shapes that lie partly inside and partly outside of other
+    def ext_crossing(other)
+        return self.overlapping(other).not_inside(other)
+    end
 end
 
 $start_time = Time.now
@@ -2543,29 +2554,45 @@ end.().output("npnG2.b", "NPN Substrate-Tie must enclose TRANS")
     npnPActRing.ext_enclosed(subst_tie_npn, 0.2.um, consider_intersecting_edges: false)
 end.().output("npnG2.c", "pSD enclosure of Activ inside NPN Substrate-Tie = 0.20")
 -> do
-    NAct.ext_separation(subst_tie_trans, 1.21.um)
-end.().output("npnG2.d.N_Activ", "Min. unrelated N+Activ space to TRANS = 1.21")
+    # The transistor has Activ, Cont and nSD:block of its own completely inside of TRANS.
+    # Such a shape is foreign if it crosses the edge, any other layer in TRANS always is.
+    [ NAct.ext_separation(subst_tie_trans, 1.21.um),
+      Activ.ext_crossing(trans_bip).ext_and(trans_bip).ext_and(NAct)
+    ].each { |result| result.output("npnG2.d.N_Activ", "Min. unrelated N+Activ space to TRANS = 1.21") }
+end.()
 -> do
     NWell.ext_separation(subst_tie_trans, 1.21.um)
 end.().output("npnG2.d.NWell", "Min. unrelated NWell space to TRANS = 1.21")
 -> do
-    PWell_block.ext_separation(subst_tie_trans, 1.21.um)
-end.().output("npnG2.d.PWell_block", "Min. unrelated PWell:block space to TRANS = 1.21")
+    [ PWell_block.ext_separation(subst_tie_trans, 1.21.um),
+      PWell_block.ext_and(trans_bip)
+    ].each { |result| result.output("npnG2.d.PWell_block", "Min. unrelated PWell:block space to TRANS = 1.21") }
+end.()
 -> do
-    nBuLayGen_nBuLay.ext_separation(subst_tie_trans, 1.21.um)
-end.().output("npnG2.d.nBuLay", "Min. unrelated nBuLay space to TRANS = 1.21")
+    [ nBuLayGen_nBuLay.ext_separation(subst_tie_trans, 1.21.um),
+      nBuLayGen_nBuLay.ext_and(trans_bip)
+    ].each { |result| result.output("npnG2.d.nBuLay", "Min. unrelated nBuLay space to TRANS = 1.21") }
+end.()
 -> do
-    nSD_block.ext_outside(subst_tie_hole_w_npn).ext_separation(subst_tie_trans, 1.21.um)
-end.().output("npnG2.d.nSD_block", "Min. unrelated nSD:block space to TRANS = 1.21")
+    [ nSD_block.ext_outside(subst_tie_hole_w_npn).ext_separation(subst_tie_trans, 1.21.um),
+      nSD_block.ext_crossing(trans_bip)
+    ].each { |result| result.output("npnG2.d.nSD_block", "Min. unrelated nSD:block space to TRANS = 1.21") }
+end.()
 -> do
-    GP_Nsram.ext_separation(subst_tie_trans, 0.9.um)
-end.().output("npnG2.d1", "Min. unrelated GatPoly space to TRANS = 0.90")
+    [ GP_Nsram.ext_separation(subst_tie_trans, 0.9.um),
+      GP_Nsram.ext_and(trans_bip)
+    ].each { |result| result.output("npnG2.d1", "Min. unrelated GatPoly space to TRANS = 0.90") }
+end.()
 -> do
-    SalBlock.ext_separation(subst_tie_trans, 0.9.um)
-end.().output("npnG2.d2", "Min. unrelated SalBlock space to TRANS = 0.90")
+    [ SalBlock.ext_separation(subst_tie_trans, 0.9.um),
+      SalBlock.ext_and(trans_bip)
+    ].each { |result| result.output("npnG2.d2", "Min. unrelated SalBlock space to TRANS = 0.90") }
+end.()
 -> do
-    Cont.ext_separation(subst_tie_trans, 0.27.um)
-end.().output("npnG2.e", "Min. unrelated Cont space to TRANS = 0.27")
+    [ Cont.ext_separation(subst_tie_trans, 0.27.um),
+      Cont.ext_crossing(trans_bip)
+    ].each { |result| result.output("npnG2.e", "Min. unrelated Cont space to TRANS = 0.27") }
+end.()
 -> do
     emit_npn13G2.ext_with_length([[">", 0.07.um], ["<", 0.9.um]])
 end.().output("npn13G2.a", "Min. and max. npn13G2 emitter length = 0.90")
@@ -2765,26 +2792,40 @@ end.()
     ].each { |result| result.output("Seal.c3", "EdgeSeal-TopVia2 ring width = 0.90") }
 end.()
 -> do
-    Act_EdgeSeal_Cont_edgC1_in_enc.dup
-end.().output("Seal.d.Cont", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Cont ring = 1.30")
+    [ Act_EdgeSeal_Cont_edgC1_in_enc,
+      *Cont_edgC1_in.ext_not_enclosed(Act_EdgeSeal)
+    ].each { |result| result.output("Seal.d.Cont", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Cont ring = 1.30") }
+end.()
 -> do
-    Act_EdgeSeal_Via1_edgC1_in_enc.dup
-end.().output("Seal.d.Via1", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Via1 ring = 1.30")
+    [ Act_EdgeSeal_Via1_edgC1_in_enc,
+      *Via1_edgC1_in.ext_not_enclosed(Act_EdgeSeal)
+    ].each { |result| result.output("Seal.d.Via1", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Via1 ring = 1.30") }
+end.()
 -> do
-    Act_EdgeSeal_Via2_edgC1_in_enc.dup
-end.().output("Seal.d.Via2", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Via2 ring = 1.30")
+    [ Act_EdgeSeal_Via2_edgC1_in_enc,
+      *Via2_edgC1_in.ext_not_enclosed(Act_EdgeSeal)
+    ].each { |result| result.output("Seal.d.Via2", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Via2 ring = 1.30") }
+end.()
 -> do
-    Act_EdgeSeal_Via3_edgC1_in_enc.dup
-end.().output("Seal.d.Via3", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Via3 ring = 1.30")
+    [ Act_EdgeSeal_Via3_edgC1_in_enc,
+      *Via3_edgC1_in.ext_not_enclosed(Act_EdgeSeal)
+    ].each { |result| result.output("Seal.d.Via3", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Via3 ring = 1.30") }
+end.()
 -> do
-    Act_EdgeSeal_Via4_edgC1_in_enc.dup
-end.().output("Seal.d.Via4", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Via4 ring = 1.30")
+    [ Act_EdgeSeal_Via4_edgC1_in_enc,
+      *Via4_edgC1_in.ext_not_enclosed(Act_EdgeSeal)
+    ].each { |result| result.output("Seal.d.Via4", "Min. EdgeSeal-Activ enclosure of EdgeSeal-Via4 ring = 1.30") }
+end.()
 -> do
-    Act_EdgeSeal_TopVia1_edgC1_in_enc.dup
-end.().output("Seal.d.TopVia1", "Min. EdgeSeal-Activ enclosure of EdgeSeal-TopVia1 ring = 1.30")
+    [ Act_EdgeSeal_TopVia1_edgC1_in_enc,
+      *TopVia1_edgC1_in.ext_not_enclosed(Act_EdgeSeal)
+    ].each { |result| result.output("Seal.d.TopVia1", "Min. EdgeSeal-Activ enclosure of EdgeSeal-TopVia1 ring = 1.30") }
+end.()
 -> do
-    Act_EdgeSeal_TopVia2_edgC1_in_enc.dup
-end.().output("Seal.d.TopVia2", "Min. EdgeSeal-Activ enclosure of EdgeSeal-TopVia2 ring = 1.30")
+    [ Act_EdgeSeal_TopVia2_edgC1_in_enc,
+      *TopVia2_edgC1_in.ext_not_enclosed(Act_EdgeSeal)
+    ].each { |result| result.output("Seal.d.TopVia2", "Min. EdgeSeal-Activ enclosure of EdgeSeal-TopVia2 ring = 1.30") }
+end.()
 -> do
     ring_passiv.ext_not(ring_passiv.sized(-4.2.um/2.0+1.dbu, acute_limit).sized(4.2.um/2.0-1.dbu, acute_limit))
 end.().output("Seal.e", "Min. Passiv ring width outside of sealring = 4.20")
@@ -2815,6 +2856,18 @@ end.().output("Seal.f.TopMetal1", "Min. Passiv ring outside of sealring space to
 -> do
     ring_passiv_TopMetal2_edgA1_in_Seal_f_TopMetal2_sep.dup
 end.().output("Seal.f.TopMetal2", "Min. Passiv ring outside of sealring space to EdgeSeal-TopMetal2 = 1.00")
+-> (;ring) do
+    # a Passiv ring that overlaps the sealring is not in ring_passiv
+    ring = selring_pass.not_outside(sealring)
+    [ ["Activ", Activ_edgA1_in], ["Metal1", Metal1_edgA1_in], ["Metal2", Metal2_edgA1_in],
+      ["Metal3", Metal3_edgA1_in], ["Metal4", Metal4_edgA1_in], ["Metal5", Metal5_edgA1_in],
+      ["TopMetal1", TopMetal1_edgA1_in], ["TopMetal2", TopMetal2_edgA1_in]
+    ].each do |name, layer|
+        [ ring.ext_separation(layer, 1.0.um),
+          ring.ext_and(layer)
+        ].each { |result| result.output("Seal.f.#{name}", "Min. Passiv ring outside of sealring space to EdgeSeal-#{name} = 1.00") }
+    end
+end.()
 -> do
     MIM_Mim_a.dup
 end.().output("MIM.a", "Min. MIM width = 1.14")
@@ -2836,7 +2889,9 @@ end.().output("MIM.h", "TopVia1 must be over MIM")
 
 if $latchUpRules
 	-> (;x) do
-	    x = all_ntie.ext_enlarge_inside(NWell, 20.0.um, 0.1.um)
+	    # Octagon corners, square ones cover diagonal distances up to 28 um. Steps of 0.1 um
+	    # never cover less than 20 um in any direction.
+	    x = all_ntie.sized(20.0.um, octagon_limit, size_inside(NWell), steps(200)).merged
 	    PAct_NWell.ext_not(x).ext_outside(devExclud)
 	end.().output("LU.a", "Max. space from any portion of P+Activ inside NWell to an nSD-NWell tie = 20.00")
 	-> (;sizedA, drcErrA, drcErrA_Edge, drcErrA_Poly) do
@@ -3044,6 +3099,19 @@ end.().output("NW.c1.dig", "Min. NWell enclosure of P+Activ inside ThickGateOx i
 -> do
     NWell.ext_separation(NActHV_digi, 0.31.um)
 end.().output("NW.d1.dig", "Min. NWell space to external N+Activ inside ThickGateOx inside DigiBnd = 0.31")
+-> do
+    # Slt.f at inner corners and at 45 degree edges of the metal. The checks above measure by
+    # projection, and there the corner of the slit has no edge that faces the one of the metal.
+    [ ["M1", "Metal1", Metal1_slit_not_pad, Metal1], ["M2", "Metal2", Metal2_slit_not_pad, Metal2],
+      ["M3", "Metal3", Metal3_slit_not_pad, Metal3], ["M4", "Metal4", Metal4_slit_not_pad, Metal4],
+      ["M5", "Metal5", Metal5_slit_not_pad, Metal5], ["TM1", "TopMetal1", TopMetal1_slit_not_pad, TopMetal1],
+      ["TM2", "TopMetal2", TopMetal2_slit_not_pad, TopMetal2]
+    ].each do |rule, name, slit, metal|
+        corners = slit.enclosed(metal, 1.0.um, euclidian, projection_limits(0, 1.dbu))
+        bevels = slit.enclosed(metal, 1.0.um, euclidian).without_internal_angle(0)
+        (corners + bevels).output("Slt.f.#{rule}", "Min. #{name} enclosure of #{name}:slit = 1.00")
+    end
+end.()
 -> do
     NAct_NWellHV_digi.ext_enclosed(NWell, 0.24.um, consider_overlaps_as_errors: true)
 end.().output("NW.e1.dig", "Min. NWell enclosure of NWell tie surrounded entirely by NWell in N+Activ inside ThickGateOx inside DigiBnd = 0.24")

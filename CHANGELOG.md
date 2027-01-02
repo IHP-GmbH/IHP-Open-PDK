@@ -70,6 +70,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout LVS: removed unconditional global device purging from rule deck ([#1105](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1105), [#1126](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1126))
 - KLayout LVS: inductor metal stack now configurable per PDK ([#1068](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1068))
 - KLayout LVS: metal resistors mapped to `R` prefix ([#1046](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1046))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout DRC: maximal deck: `Slt.f` also checks inner corners of the metal, `Seal.d` and `Seal.f` also report shapes that touch or overlap, `LU.a` uses an octagonal approximation to the 20 µm limit, and `npnG2.d` to `npnG2.e` (`ihp-sg13g2` only) report foreign shapes that overlap TRANS. Some layouts may get new errors.
 - KLayout DRC: removed irrelevant off-grid checks ([#1025](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1025))
 - KLayout DRC: `latchUp` flag set to true by default
 - KLayout DRC: JSON-based override of defaults ([#900](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/900))

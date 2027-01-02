@@ -120,6 +120,15 @@ test-LVS-cells: env
 	  $(LVS_MAKE) test-LVS-cells)
 
 #=================================
+# -- test-DRC-maximal-overlap --
+#=================================
+
+# run_regression.py leaves the maximal deck out.
+.PHONY: test-DRC-maximal-overlap
+test-DRC-maximal-overlap: env
+	@. $(VENV); python3 "$(TOP_DIR)/ihp-common/tests/klayout_drc_maximal_overlap_test.py" "$(PDK_DIR)"
+
+#=================================
 # -------- test-LVS-switch -------
 #=================================
 
@@ -176,6 +185,7 @@ help::
 	@echo "... test-LVS-main              (Run LVS for all devices                       )"
 	@echo "... test-LVS-<device>          (Run LVS for specific device group             )"
 	@echo "... test-LVS-cells             (Run LVS for all standard cells                )"
+	@echo "... test-DRC-maximal-overlap   (Run tests for overlaps, maximal DRC deck      )"
 	@echo "... test-LVS-switch            (Run simple LVS switching test                 )"
 	@echo "... test-pycell-pins           (Check PCell pin geometry and connectivity     )"
 	@echo "... test-SRAM                  (Validate SRAM views and Verilog models        )"
