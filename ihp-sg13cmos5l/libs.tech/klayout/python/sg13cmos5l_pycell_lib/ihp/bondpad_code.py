@@ -365,9 +365,16 @@ class bondpad(DloGen):
                     id1 = dbCopyShape(id, Point(0, 0), 'R0')
                     id1.layer = Layer('dfpad')
             
+                # The corners of both circles are rounded to the grid, so the enclosure can be up
+                # to two grid steps too small. Keep this reserve to Pas.c. A larger enclosure needs
+                # none, and the opening of a solder bump pad must stay at 60 um.
+                pas_c = techparams['Pas_c']
+                if pas_c-self.epsilon < met_over_pass < pas_c+2*grid :
+                    met_over_pass = pas_c+2*grid
+
                 oradx = radx-met_over_pass
                 orady = rady-met_over_pass
-                bondpadStretchedCircle(self, 'Passiv', oradx, orady, grid)
+                bondpadStretchedCircle(self, 'Passiv', oradx, orady, grid, snap=True)
                 if stack :
                     if fill :
                         ooff = stripeWidth
