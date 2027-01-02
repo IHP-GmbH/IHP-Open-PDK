@@ -1014,6 +1014,21 @@ proc sg13g2::cap_mom_convert {device parameters} {
 		    set pdkparams [sg13g2::cap_momi_recalc value $pdkparams]
 		}
 	    }
+	    mmin -
+	    mmax {
+		# The netlist has the number of the metal, the toolkit its name
+		if {[string is digit -strict $dvalue]} {
+		    set dvalue metal$dvalue
+		}
+		dict set pdkparams [string tolower $key] $dvalue
+	    }
+	    feed {
+		# The netlist can have the number of the feed, the toolkit has its name
+		if {$dvalue in {0 1 2}} {
+		    set dvalue [lindex {none same double} $dvalue]
+		}
+		dict set pdkparams [string tolower $key] $dvalue
+	    }
 	    default {
 		# Allow unrecognized parameters to be passed unmodified
 		dict set pdkparams $key $dvalue
@@ -1857,9 +1872,11 @@ proc sg13g2::cap_cmomi_device {parameters} {
     # since the device model is a 2-terminal device.
 
     if {$value != 0} {
+	# The feed is a number: 0 none, 1 same, 2 double (Xyce needs it)
+	set feednum [lsearch {none same double} $feed]
 	set propstr "csubckt cap_cmomi 0 0 1 1 "
-	append propstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d feed=%s subblock=%d " \
-		$w $l $mminidx $mmaxidx $feed $subblock]
+	append propstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d feed=%d subblock=%d " \
+		$w $l $mminidx $mmaxidx $feednum $subblock]
 	append propstr "mm_ok=1 c1 0 0 c2 0 0"
 	property string device $propstr
     }
@@ -1915,9 +1932,12 @@ proc sg13g2::cap_cmomi_extract {parameters} {
     set mminidx [+ [lsearch $metallist $mmin] 1]
     set mmaxidx [+ [lsearch $metallist $mmax] 1]
 
+    # The feed is a number: 0 none, 1 same, 2 double (Xyce needs it)
+    set feednum [lsearch {none same double} $feed]
+
     set extstr "csubckt cap_cmomi 0 0 1 1 "
-    append extstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d subblock=%d feed=%s " \
-		$w $l $mminidx $mmaxidx $subblock $feed]
+    append extstr [format "w=%.3fu l=%.3fu mmin=%d mmax=%d subblock=%d feed=%d " \
+		$w $l $mminidx $mmaxidx $subblock $feednum]
     append extstr "mm_ok=1 c1 0 0 c2 0 0"
 
     # Return the line to add to the .ext file when extracting
@@ -1993,9 +2013,12 @@ proc SG13_dev::cmomi_extract {parameters} {
     set subblocklist {false true}
     set subblockint [lsearch $subblocklist $subblock]
 
+    # The feed is a number: 0 none, 1 same, 2 double (Xyce needs it)
+    set feednum [lsearch {none same double} $feed]
+
     set extstr "csubckt cap_cmomi 0 0 1 1 "
-    append extstr [format "w=%s l=%s mmin=%s mmax=%s subblock=%d feed=%s " \
-		$w $l $mmin $mmax $subblockint $feed]
+    append extstr [format "w=%s l=%s mmin=%s mmax=%s subblock=%d feed=%d " \
+		$w $l $mmin $mmax $subblockint $feednum]
     append extstr "mm_ok=1 c1 0 0 c2 0 0"
 
     # Return the line to add to the .ext file when extracting
