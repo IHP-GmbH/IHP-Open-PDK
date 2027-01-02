@@ -135,6 +135,22 @@ def clean_run_dir(run_dir: Path):
     _remove_subdir_files_and_dirs(run_dir)
 
 
+def check_references(library, gds_file):
+    """
+    Stops if a cell of the library refers to a cell that is not in the file. gdstk would leave it out silently.
+
+    Parameters
+    ----------
+    library : gdstk.Library
+        Library that was read from the file.
+    gds_file : str or Path
+        Path of the file, for the message.
+    """
+    missing = sorted({ref.cell for cell in library.cells for ref in cell.references if isinstance(ref.cell, str)})
+    if missing:
+        raise ValueError(f"{gds_file} refers to missing cells: {', '.join(missing)}")
+
+
 def merge_cells(input_dir: Path, prefix: str, remove_org_gds: bool = True):
     """
     Merges all GDS files in `input_dir` starting with `prefix` into a single GDS file.
@@ -154,10 +170,12 @@ def merge_cells(input_dir: Path, prefix: str, remove_org_gds: bool = True):
 
     for file_path in gds_files:
         gds_lib = gdstk.read_gds(str(file_path))
+        check_references(gds_lib, file_path)
 
         # Derive the top cell name from the filename suffix
         suffix = file_path.stem[len(prefix) + 1:]  # Strip prefix + '_'
-        top_cell = gds_lib.top_level()[0].copy(name=suffix)
+        # Flat, as subcells of different files may have the same name
+        top_cell = gds_lib.top_level()[0].copy(name=suffix).flatten(apply_repetitions=True)
         merged_lib.add(top_cell)
 
     # Write merged GDS output
@@ -195,7 +213,9 @@ def generate_merged_testcase(original_testcase, marker_testcase, cell_name):
     new_lib = gdstk.Library()
 
     lib_org = gdstk.read_gds(original_testcase)
+    check_references(lib_org, original_testcase)
     lib_marker = gdstk.read_gds(marker_testcase)
+    check_references(lib_marker, marker_testcase)
 
     # Get all top-level cells
     top_cells = lib_org.top_level()
@@ -204,8 +224,6 @@ def generate_merged_testcase(original_testcase, marker_testcase, cell_name):
     if top_cell_org is None:
         logging.warning(f"Top cell '{cell_name}' not found. Falling back to the first one.")
         top_cell_org = top_cells[0]
-    # Flatten with repetitions
-    top_cell_org = top_cell_org.flatten(apply_repetitions=True)
     logging.debug(f"Top cell from original testcase: {top_cell_org.name}")
     top_cell_marker = lib_marker.top_level()[0].flatten(apply_repetitions=True)
     marker_polygons = top_cell_marker.get_polygons(
@@ -216,8 +234,9 @@ def generate_merged_testcase(original_testcase, marker_testcase, cell_name):
     for marker_polygon in marker_polygons:
         top_cell_org.add(marker_polygon)
 
-    # Adding flattened merged cell
-    new_lib.add(top_cell_org.flatten(apply_repetitions=True))
+    # Adding the merged cell with its subcells. The regression runs on this file, and some errors
+    # exist only between cell instances.
+    new_lib.add(top_cell_org, *top_cell_org.dependencies(True))
 
     # Writing final merged gds file
     merged_gds_path = marker_testcase.with_name(marker_testcase.stem + "_merged.gds")
