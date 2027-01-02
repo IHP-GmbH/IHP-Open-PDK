@@ -1214,7 +1214,7 @@ def bondpadOctagonRingPoints(rx, ry, off, rxi, ryi, offi):
 #**************************************************************************************************************
 # bondpadStretchedCircle
 #**************************************************************************************************************
-def bondpadStretchedCircle(self, layer, rx, ry, grid):
+def bondpadStretchedCircle(self, layer, rx, ry, grid, snap=False):
     if type(layer) == str :
         layer = Layer(layer)
 
@@ -1226,6 +1226,9 @@ def bondpadStretchedCircle(self, layer, rx, ry, grid):
     if rx > ry :
         id1 = dbCreateEllipse(self, layer, Box(-rx, -ry, -rx+ry*2, ry))
         id2 = dbCreateEllipse(self, layer, Box(rx-ry*2, -ry, rx, ry))
+        if snap :
+            id1 = dbConvertEllipseToPolygon(self, id1, 64, grid)
+            id2 = dbConvertEllipseToPolygon(self, id2, 64, grid)
         id3 = dbCreateRect(self, layer, Box(ry-rx, -ry, rx-ry, ry))
         id = dbLayerOrList(layer, [id1, id2, id3])
         dbDeleteObject(id1)
@@ -1235,6 +1238,9 @@ def bondpadStretchedCircle(self, layer, rx, ry, grid):
 
     id1 = dbCreateEllipse(self, layer, Box(-rx, -ry, rx, -ry+rx*2))
     id2 = dbCreateEllipse(self, layer, Box(-rx, ry-rx*2, rx, ry))
+    if snap :
+        id1 = dbConvertEllipseToPolygon(self, id1, 64, grid)
+        id2 = dbConvertEllipseToPolygon(self, id2, 64, grid)
     id3 = dbCreateRect(self, layer, Box(-rx, rx-ry, rx, ry-rx))
     id = dbLayerOrList(layer, [id1, id2, id3])
     dbDeleteObject(id1)
