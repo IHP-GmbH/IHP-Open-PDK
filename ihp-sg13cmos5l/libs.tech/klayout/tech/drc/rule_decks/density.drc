@@ -227,6 +227,10 @@ lbe_drw = get_polygons(157, 0)
 count = lbe_drw.count
 logger.info("lbe_drw has #{count} polygons")
 
+ind_drw = get_polygons(27, 0)
+count = ind_drw.count
+logger.info("ind_drw has #{count} polygons")
+
 prboundary_drw = get_polygons(189, 0)
 prboundary_count = prboundary_drw.count
 logger.info("prboundary_drw has #{prboundary_count} polygons")
@@ -320,14 +324,22 @@ def output_local_density_violations(report_channel, logger, rule_name, rule_desc
 
     seen_windows[window_key] = true
 
-    # Rebuild this violating window as a layer and clip it to chip boundary.
+    # Rebuild this violating window as a layer. A window without any chip area
+    # is not checked. All others count as a whole, as in with_density, because
+    # prBoundary may cover only some blocks of the chip.
     window_layer = DRC::DRCLayer::new(engine, RBA::Region::new(window_polygon.to_itype(engine.dbu)))
-    window_inside_chip = window_layer.and(chip_layer)
-    window_area = window_inside_chip.area
-    next if window_area <= 0.0
+    next if window_layer.and(chip_layer).is_empty?
 
-    material_area = material_layer.and(window_inside_chip).area
+    window_area = window_layer.area
+    material_inside = material_layer.and(window_layer)
+    material_area = material_inside.area
     ratio = material_area / window_area
+
+    # with_density also selects a window exactly at the limit. Compare the
+    # areas as whole numbers of dbu^2, so that no small deviation gets lost.
+    limit = Rational(limit_ratio.to_s)
+    excess = material_inside.data.area * limit.denominator - window_layer.data.area * limit.numerator
+    next if mode == :min ? excess >= 0 : excess <= 0
 
     ratio_gap =
       if mode == :min
@@ -335,7 +347,6 @@ def output_local_density_violations(report_channel, logger, rule_name, rule_desc
       else
         [ratio - limit_ratio, 0.0].max
       end
-
     area_gap = ratio_gap * window_area
     direction = (mode == :min ? 'below' : 'above')
 
@@ -434,7 +445,10 @@ class DRC::DRCLayer
 
     tile_count_x = [1 + ((bbox.width - tile_width) / tile_step_x).floor, 1].max
     tile_count_y = [1 + ((bbox.height - tile_height) / tile_step_y).floor, 1].max
-    base_tile_count = DRC::DRCTileCount::new(tile_count_x, tile_count_y)
+    # with_density finds nothing with a single window, so a chip below 1200 um
+    # needs a second one. It lies outside of the chip and is dropped below.
+    tile_rows = tile_count_x == 1 ? [2, tile_count_y].max : tile_count_y
+    base_tile_count = DRC::DRCTileCount::new(tile_count_x, tile_rows)
 
     result = merged_layer.with_density(range, tile_size_arg, tile_step_arg,
                                         base_tile_origin, base_tile_count,
@@ -640,6 +654,8 @@ afilg2_min = activ.with_density_backup(0.0..afil_g2_val,
                                        act_tile_step,
                                        density_tile_boundary,
                                        chip_bbox)
+# Not checked within IND. raw keeps windows that overlap apart.
+afilg2_min.raw.select_not_inside(ind_drw)
 output_local_density_violations(report_channel,
                                 logger,
                                 'AFil.g2',
@@ -819,6 +835,8 @@ mets_lay.each_with_index do |met_lay, index|
                                           met_tile_step,
                                           density_tile_boundary,
                                           chip_bbox)
+  # Not checked within IND. raw keeps windows that overlap apart.
+  mfilh_min.raw.select_not_inside(ind_drw)
   output_local_density_violations(report_channel,
                                   logger,
                                   "M#{metalfiller_no}Fil.h",
@@ -942,6 +960,8 @@ unless PRECHECK_DRC
   # Rule Slt.i: Min. Metal:slit density for any Metal plate bigger than 35 um x 35 um [%] is 6.00 %
   metals_slit_lay.zip(metals_lay, metals_names, metals_abbrev).each do |met_slit, met, met_name, met_abbrev|
     logger.info("Executing rule Slt.i_#{met_abbrev}")
+    # The slit rules do not apply inside IND
+    met = met.not(ind_drw) unless ind_drw.is_empty?
     slt_i_l1 = met.sized(-slt_i_w_sz).sized(slt_i_w_sz)
     slt_i_l2 = met_slit.and(slt_i_l1)
     connect(slt_i_l2, slt_i_l1)
