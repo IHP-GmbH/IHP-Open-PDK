@@ -659,7 +659,8 @@ class DRC::DRCLayer
         else
             angle_limit = max_angle
             if include_max_angle
-                angle_limit += 1e-6
+                # KLayout drops parallel edges up to a limit of 1e-4
+                angle_limit += 1e-3
             end
             output_layer = self.enclosed(other, value, metric, @engine.angle_limit(angle_limit))
             if !consider_intersecting_edges and !consider_touch_points
@@ -798,7 +799,8 @@ class DRC::DRCLayer
         else
             angle_limit = max_angle
             if include_max_angle
-                angle_limit += 1e-6
+                # KLayout drops parallel edges up to a limit of 1e-4
+                angle_limit += 1e-3
             end
             output_layer = self.separation(other, value, metric, @engine.angle_limit(angle_limit))
             if !consider_intersecting_edges and !consider_touch_points
@@ -1914,7 +1916,9 @@ end.().output("NW.c", "Min. NWell enclosure of P+Activ not inside ThickGateOx = 
     PActHV_ana.ext_outside(SVaricap_or_schottky_nbl1).ext_enclosed(NWell, 0.62.um, consider_overlaps_as_errors: true)
 end.().output("NW.c1", "Min. NWell enclosure of P+Activ inside ThickGateOx = 0.62")
 -> do
-    NWell_Nsram.ext_separation(NActLV, 0.31.um, consider_overlaps_as_errors: true)
+    # A tie inside the NWell belongs to NW.e. Near an inner corner of the NWell
+    # its edge would be measured through the NWell.
+    NWell_Nsram.ext_separation(NActLV.not_inside(NWell_Nsram), 0.31.um, consider_overlaps_as_errors: true)
 end.().output("NW.d", "Min. NWell space to external N+Activ not inside ThickGateOx = 0.31")
 -> do
     NWell.ext_separation(NActHV_ana, 0.62.um)
@@ -2185,7 +2189,7 @@ end.().output("CntB.f", "Min. ContBar on Activ space to GatPoly = 0.11")
     ContBar_not_Act_GP.dup
 end.().output("CntB.g", "ContBar must be within Activ or GatPoly")
 -> do
-    pSD.ext_separation(ContBar_NAct, 0.09.um, max_angle: 0, include_max_angle: true, polygon_output: true)
+    pSD.ext_separation(ContBar_NAct, 0.09.um, max_angle: 0, include_max_angle: true)
 end.().output("CntB.g1", "Min. pSD space to ContBar on nSD-Activ = 0.09")
 -> do
     ContBar_PAct.ext_enclosed(pSD, 0.09.um)
@@ -2687,8 +2691,10 @@ end.().output("Slt.e.M4", "No slits required on pads")
     Metal4_slit_not_pad.ext_enclosed(Metal4, 1.0.um)
 end.().output("Slt.f.M4", "Min. Metal4 enclosure of Metal4:slit = 1.00")
 -> do
-    Metal4_slit_not_pad.ext_separation(Via3, 0.3.um)
-end.().output("Slt.h2.M4", "Min. Metal4:slit space to Via3 = 0.30")
+    [ Metal4_slit_not_pad.ext_separation(Via3, 0.3.um),
+      Metal4_slit_not_pad.ext_separation(TopVia1, 0.3.um)
+    ].each { |result| result.output("Slt.h2.M4", "Min. Metal4:slit space to Via3 and TopVia1 = 0.30") }
+end.()
 -> do
     TopMetal1_slit_not_pad.ext_width(2.8.um)
 end.().output("Slt.a.TM1", "Min. TopMetal1:slit width = 2.80")
@@ -2724,7 +2730,8 @@ end.().output("NW.e1.dig", "Min. NWell enclosure of NWell tie surrounded entirel
     NWell.ext_separation(PAct_PWellHV_digi, 0.24.um)
 end.().output("NW.f1.dig", "Min. NWell space to substrate tie in P+Activ inside ThickGateOx inside DigiBnd = 0.24")
 -> do
-    Cont_SQ.ext_not(SVaricap).ext_enclosed(Act_Nsram_or_Activ_mask.ext_and(DigiBnd), 0.05.um, consider_overlaps_as_errors: true)
+    # The whole Activ counts, the edge of DigiBnd must not cut it at a Cont
+    Cont_SQ.ext_not(SVaricap).interacting(DigiBnd).ext_enclosed(Act_Nsram_or_Activ_mask, 0.05.um, consider_overlaps_as_errors: true)
 end.().output("Cnt.c.Digi", "Min. Activ enclosure of Cont inside DigiBnd = 0.05")
 -> do
     LBE.ext_with_area([["<", 250000.0.um2]])

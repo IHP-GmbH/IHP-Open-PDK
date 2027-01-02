@@ -653,7 +653,8 @@ class DRC::DRCLayer
         else
             angle_limit = max_angle
             if include_max_angle
-                angle_limit += 1e-6
+                # KLayout drops parallel edges up to a limit of 1e-4
+                angle_limit += 1e-3
             end
             output_layer = self.enclosed(other, value, metric, @engine.angle_limit(angle_limit))
             if !consider_intersecting_edges and !consider_touch_points
@@ -792,7 +793,8 @@ class DRC::DRCLayer
         else
             angle_limit = max_angle
             if include_max_angle
-                angle_limit += 1e-6
+                # KLayout drops parallel edges up to a limit of 1e-4
+                angle_limit += 1e-3
             end
             output_layer = self.separation(other, value, metric, @engine.angle_limit(angle_limit))
             if !consider_intersecting_edges and !consider_touch_points
@@ -2030,7 +2032,9 @@ end.().output("NW.c", "Min. NWell enclosure of P+Activ not inside ThickGateOx = 
     PActHV_ana.ext_outside(SVaricap_or_schottky_nbl1).ext_enclosed(NWell, 0.62.um, consider_overlaps_as_errors: true)
 end.().output("NW.c1", "Min. NWell enclosure of P+Activ inside ThickGateOx = 0.62")
 -> do
-    NWell_Nsram.ext_separation(NActLV, 0.31.um, consider_overlaps_as_errors: true)
+    # A tie inside the NWell belongs to NW.e. Near an inner corner of the NWell
+    # its edge would be measured through the NWell.
+    NWell_Nsram.ext_separation(NActLV.not_inside(NWell_Nsram), 0.31.um, consider_overlaps_as_errors: true)
 end.().output("NW.d", "Min. NWell space to external N+Activ not inside ThickGateOx = 0.31")
 -> do
     NWell.ext_separation(NActHV_ana, 0.62.um)
@@ -2301,7 +2305,7 @@ end.().output("CntB.f", "Min. ContBar on Activ space to GatPoly = 0.11")
     ContBar_not_Act_GP.dup
 end.().output("CntB.g", "ContBar must be within Activ or GatPoly")
 -> do
-    pSD.ext_separation(ContBar_NAct, 0.09.um, max_angle: 0, include_max_angle: true, polygon_output: true)
+    pSD.ext_separation(ContBar_NAct, 0.09.um, max_angle: 0, include_max_angle: true)
 end.().output("CntB.g1", "Min. pSD space to ContBar on nSD-Activ = 0.09")
 -> do
     ContBar_PAct.ext_enclosed(pSD, 0.09.um)

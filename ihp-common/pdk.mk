@@ -91,6 +91,15 @@ test-DRC-main: env
 	  python3 $(DRC_TESTS)/run_regression.py)
 
 #=================================
+# ------ test-DRC-maximal --------
+#=================================
+
+# run_regression.py leaves the maximal deck out.
+.PHONY: test-DRC-maximal
+test-DRC-maximal: env
+	@. $(VENV); python3 "$(TOP_DIR)/ihp-common/tests/klayout_drc_maximal_test.py" "$(PDK_DIR)"
+
+#=================================
 # -------- test-DRC-cells --------
 #=================================
 
@@ -172,6 +181,7 @@ help::
 	@echo ""
 	@echo "... lint                       (Run python linting for DRC/LVS scripts        )"
 	@echo "... test-DRC-main              (Run DRC regression for all unit tests         )"
+	@echo "... test-DRC-maximal           (Run tests for rules of the maximal DRC deck   )"
 	@echo "... test-DRC-cells             (Run DRC regression for all cells              )"
 	@echo "... test-LVS-main              (Run LVS for all devices                       )"
 	@echo "... test-LVS-<device>          (Run LVS for specific device group             )"

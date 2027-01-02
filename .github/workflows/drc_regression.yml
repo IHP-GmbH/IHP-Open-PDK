@@ -25,6 +25,7 @@ on:
   pull_request:
     paths:
       - 'ihp-*/libs.tech/klayout/tech/drc/**'
+      - 'ihp-common/tests/klayout_drc_maximal*_test.py'
       - '.github/actions/setup-klayout/action.yml'
       - '.github/workflows/drc_regression.yml'
   workflow_dispatch:
@@ -56,6 +57,9 @@ jobs:
 
       - name: 🧪 Run KLayout DRC Regression
         run: make test-DRC-main PDK=${{ matrix.pdk }}
+
+      - name: 🧪 Run tests for the maximal deck
+        run: make test-DRC-maximal PDK=${{ matrix.pdk }}
 
       # The steps below smoke-test the two ways a designer reaches the deck --
       # the binary directly, and run_drc.py -- rather than the rules themselves,
