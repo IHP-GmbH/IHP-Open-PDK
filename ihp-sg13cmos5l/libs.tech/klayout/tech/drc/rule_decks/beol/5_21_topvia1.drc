@@ -34,10 +34,13 @@ if TABLES.include?('topvia1') || BEOL
   tv1_a_value = drc_rules['TV1_a'].to_f
   tv1_a_l1 = topvia1_nseal.without_bbox_min(tv1_a_value.um)
   tv1_a_l2 = topvia1_nseal.without_bbox_max(tv1_a_value.um)
-  tv1_a_l = tv1_a_l1.join(tv1_a_l2)
+  # a box with a cut corner has the right extents
+  tv1_a_l3 = topvia1_nseal.non_rectangles
+  tv1_a_l = tv1_a_l1.join(tv1_a_l2).join(tv1_a_l3)
   tv1_a_l.output('TV1.a', "5.21. TV1.a : Min. and max. TopVia1 width: #{tv1_a_value} um")
   tv1_a_l1.forget
   tv1_a_l2.forget
+  tv1_a_l3.forget
   tv1_a_l.forget
 
   # Rule TV1.b: Min. TopVia1 space is 0.42um
