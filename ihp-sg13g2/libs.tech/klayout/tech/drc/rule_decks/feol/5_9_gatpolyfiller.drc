@@ -50,6 +50,15 @@ if TABLES.include?('gatpolyfiller') || FEOL
     gfil_e_l = gfil_e_g.sep(gatpoly_filler, gfil_e_value.um, euclidian)
     gfil_e_l.output('GFil.e', "5.9. GFil.e Min. GatPoly:filler space to NWell, nBuLay is #{gfil_e_value} um")
     gfil_e_l.forget
+    # Filler inside the well (Figure 5.9) and filler across its edge
+    gfil_e_inside = nwell_drw.enclosing(gatpoly_filler, gfil_e_value.um, euclidian)
+                              .join(nbulay_drw.enclosing(gatpoly_filler, gfil_e_value.um, euclidian))
+    gfil_e_inside.output('GFil.e', "5.9. GFil.e Min. GatPoly:filler space to NWell, nBuLay is #{gfil_e_value} um")
+    gfil_e_inside.forget
+    gfil_e_crossed = gatpoly_filler.overlapping(nwell_drw).not_inside(nwell_drw)
+                                   .join(gatpoly_filler.overlapping(nbulay_drw).not_inside(nbulay_drw))
+    gfil_e_crossed.output('GFil.e', "5.9. GFil.e Min. GatPoly:filler space to NWell, nBuLay is #{gfil_e_value} um")
+    gfil_e_crossed.forget
 
     # Rule GFil.i: Max. GatPoly:nofill area (µm²) is 400um x 400um
     logger.info('Executing rule GFil.i')

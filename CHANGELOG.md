@@ -71,6 +71,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout LVS: inductor metal stack now configurable per PDK ([#1068](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1068))
 - KLayout LVS: metal resistors mapped to `R` prefix ([#1046](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1046))
 - KLayout DRC: removed irrelevant off-grid checks ([#1025](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1025))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout DRC: `AFil.c`, `AFil.d`, `AFil.j`, `GFil.e` and `AFil.e` (`ihp-sg13g2` only) also flag filler that overlaps or crosses the shapes it must keep away from, and filler without any of the blocks it needs. `EXTBlock` of `ihp-sg13cmos5l` is checked for grid and angles. Some layouts may get new errors
 - KLayout DRC: `latchUp` flag set to true by default
 - KLayout DRC: JSON-based override of defaults ([#900](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/900))
 - KLayout LVS: via handling refactored to support `cmos5l_ihp` ([#1039](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1039))
