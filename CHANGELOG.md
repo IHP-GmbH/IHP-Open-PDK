@@ -158,6 +158,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Ngspice Monte Carlo tests fix ([#1061](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1061))
 - Fixed tkinter requirements ([#1015](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1015))
 - npn13G2 annotation fix ([#621](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/621))
+- `ihp-sg13g2`: ngspice: `isolbox`: far fewer wrong operating points when the isolated p-well is connected through a tap or another resistor (ngspice reported a well voltage of some volts below ground without a warning), and no more stop of transient runs with `timestep too small` from the sidewall charge when the p-well is forward biased.
 - rhigh: fix poly resistor model ([#742](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/742))
 
 ---

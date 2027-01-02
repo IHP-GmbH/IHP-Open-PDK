@@ -173,44 +173,71 @@ xdnwpsub NWell bn ddnwpsub l='l' w='w'
 
 dinner isosub NWell dinner_mod area=mf*aws pj=0
 dinneredge isosub NWell dinneredge_mod area=mf*pws pj=mf*pws
-dinrevl NWell isosub dinrevl_mod area=mf*aws pj=0
-dinrevlside NWell isosub dinrevlside_mod area=mf*pws pj=0
-dinrevh NWell isosub dinrevh_mod area=mf*aws pj=0
-dincaparea isosub NWell dincaparea_mod area=mf*aws pj=mf*pws-3
+* Breakdown of dinner and dinneredge. ngspice limits a step of the solver into the breakdown
+* only when the overshoot is above the critical voltage of the diode, about 1 V for dinner.
+* A smaller overshoot already gives up to 1e80 A (nbv=0.1), and a wrong operating point can
+* follow. jsw, ns and pj=1 have no physical meaning here. They lower the critical voltage to
+* 0.14 V and add a conductance of only 4e-18 S.
+dinnerbv isosub NWell dinnerbv_mod area=mf*aws pj=1
+dinneredgebv isosub NWell dinneredgebv_mod area=mf*pws pj=1
+* Reverse leakage as tunnel current (jtun, jtunsw), and the capacitance of the bottom
+* (dinrevl) and the sidewall (dinrevh). Do not model the leakage as forward current of a diode
+* from NWell to isosub: with n=100 the operating point search starts at 100 V reverse bias.
+dinrevl isosub NWell dinrevl_mod area=mf*aws pj=mf*pws
+dinrevh isosub NWell dinrevh_mod area=mf*aws pj=mf*pws-3
 
 .model dinner_mod d tnom=27 level=3 tlevc=0 tlev=2 eg=1.11
 +is=1.5e-19
 +n=1.02
 +ik=100e-9
 +xti=1.9
-+bv=9.7
-+ibv=1e-12
-+nbv=0.1
-+tcv=698.557e-6
 +rs=5e5
 
+* bv=9.7, ibv=1e-12, tcv=698.557e-6, converted to is=1e-28 and tlev=0 (tcv in V/K)
+.model dinnerbv_mod d tnom=27 level=3 tlevc=0 tlev=0 eg=1.11
++is=1e-28
++xti=0
++jsw=1e-4
++ns=1e15
++bv=9.60471
++ibv=1e-30
++nbv=0.1
++tcv=6.72366e-03
++rs=5e5
+
+.model dinneredgebv_mod d tnom=27 level=3 tlevc=0 tlev=0 eg=1.11
++is=1e-28
++xti=0
++jsw=1e-4
++ns=1e15
++bv=9.60743
++ibv=1e-30
++nbv=0.1
++tcv=6.71460e-03
++rs=5e4
+
 .model dinrevl_mod d tnom=27 level=1 tlevc=0 tlev=2 eg=1.11
-+is=1e-18
-+n=100
-+xti=2200
-
-.model dinrevlside_mod d tnom=27 level=1 tlevc=0 tlev=2 eg=1.11
-+is=10e-18
-+n=100
-+xti=2200
-
-.model dinrevh_mod d tnom=27 level=1 tlevc=0 tlev=2 eg=1.11
-+is=3e-21
-+n=30
-+xti=700
-
-.model dincaparea_mod d tnom=27 level=1 tlevc=0 tlev=2 eg=1.11
 +is=1e-25
++jtun=1e-18
++jtunsw=10e-18
++ntun=100
++xtitun=2200
 +cj=967.2e-18
-+cjsw=436e-18
 +mj=0.3436
-+mjsw=0.3234
 +vj=0.7312
+
+* mj=mjsw and vj=php: with different values the sidewall charge jumps at 0.5*php in ngspice
+* up to version 47, and a transient run can stop there.
+.model dinrevh_mod d tnom=27 level=1 tlevc=0 tlev=2 eg=1.11
++is=1e-28
++jtun=3e-21
++ntun=30
++xtitun=700
++cj=0
++cjsw=436e-18
++mj=0.3234
++mjsw=0.3234
++vj=0.7036
 +php=0.7036
 
 .model dinneredge_mod d tnom=27 level=3 tlevc=0 tlev=2 eg=1.11 ns=1
@@ -220,10 +247,6 @@ dincaparea isosub NWell dincaparea_mod area=mf*aws pj=mf*pws-3
 +ik=3e-6
 +ikp=10e-6
 +xti=1.529
-+bv=9.7
-+ibv=1e-12
-+nbv=0.1
-+tcv=698.557e-6
 +isr=20e-18
 +rs=5e4
 +rsw=12e3
