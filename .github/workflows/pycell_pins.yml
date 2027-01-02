@@ -23,6 +23,8 @@ on:
       - 'ihp-*/libs.tech/klayout/python/**'
       - 'ihp-sg13g2/libs.tech/klayout/python/pycell4klayout-api'
       - 'ihp-sg13g2/libs.tech/klayout/python/pypreprocessor'
+      - 'ihp-*/libs.tech/klayout/tech/scripts/bondpad.py'
+      - 'ihp-common/tests/bondpad_lef.py'
       - 'ihp-common/tests/klayout_pin_test.py'
       - 'ihp-common/pdk.mk'
       - 'Makefile'
@@ -52,3 +54,5 @@ jobs:
         uses: ./.github/actions/setup-klayout
       - name: Check pin geometry and connectivity
         run: make test-pycell-pins PDK=${{ matrix.pdk }}
+      - name: Check the bondpad LEF against its GDS
+        run: make test-bondpad-LEF PDK=${{ matrix.pdk }}
