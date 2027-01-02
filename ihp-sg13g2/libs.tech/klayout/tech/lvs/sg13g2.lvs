@@ -143,6 +143,12 @@ IMPLICIT_NETS = ($implicit_nets || '').to_s.strip
 
 logger.info("Selected IMPLICIT_NETS option: #{IMPLICIT_NETS.empty? ? '(none)' : IMPLICIT_NETS}")
 
+# GLOBAL_NETS
+# Nets that are global in the schematic although it has no .GLOBAL for them, as sub! in a CDL.
+GLOBAL_NETS = ($global_nets || '').to_s.split(',').map(&:strip).reject(&:empty?)
+
+logger.info("Selected GLOBAL_NETS option: #{GLOBAL_NETS.empty? ? '(none)' : GLOBAL_NETS.join(',')}")
+
 # TOP_LVL_PINS
 TOP_LVL_PINS = bool_check?($top_lvl_pins)
 
@@ -230,13 +236,13 @@ end
 
 # %include rule_decks/custom_classes.lvs
 
-# Instantiate a reader using the new delegate
-reader = RBA::NetlistSpiceReader.new(CustomReader.new)
+# Instantiate a reader using the new delegate, one for each netlist
+new_reader = ->(path, global_nets) { RBA::NetlistSpiceReader.new(CustomReader.new(path, global_nets)) }
 
 #=== GET NETLIST ===
 unless NET_ONLY
   if $schematic
-    schematic($schematic, reader)
+    schematic($schematic, new_reader.call($schematic, GLOBAL_NETS))
     logger.info("Netlist file: #{$schematic}")
   else
     exts = %w[spice cdl cir]
@@ -245,7 +251,7 @@ unless NET_ONLY
     if netlists.empty?
       error("Netlist not found, tried: #{candidates}")
     else
-      schematic(netlists[0], reader)
+      schematic(netlists[0], new_reader.call(netlists[0], GLOBAL_NETS))
       logger.info("Netlist file: #{netlists[0]}")
     end
   end
@@ -277,17 +283,20 @@ apply_sram_integration
 
 logger.info('Starting SG13G2 LVS runset')
 
+# Global nets are only for the schematic: joined on the layout side they would hide an open
+reader = new_reader.call(LAYOUT_NETLIST_PATH, []) if LAYOUT_NETLIST
+
 if LAYOUT_NETLIST
   logger.info('LAYOUT_NETLIST enabled: skipping derivations/connectivity/extraction and loading layout netlist from file.')
   unless File.file?(LAYOUT_NETLIST_PATH)
-    error("LAYOUT_NETLIST file does not exist: #{LAYOUT_NETLIST_PATH}")
+    raise "LAYOUT_NETLIST file does not exist: #{LAYOUT_NETLIST_PATH}"
   end
 
   begin
     netlist.read(LAYOUT_NETLIST_PATH, reader)
     logger.info("Layout-side netlist file: #{LAYOUT_NETLIST_PATH}")
   rescue StandardError => e
-    error("Failed to read LAYOUT_NETLIST '#{LAYOUT_NETLIST_PATH}': #{e.message}")
+    raise "Failed to read LAYOUT_NETLIST '#{LAYOUT_NETLIST_PATH}': #{e.message}"
   end
 else
   #================================================
@@ -482,6 +491,21 @@ else
   else
     logger.info('SG13G2 LVS flow: extraction -> alignment -> option preparation -> comparison.')
   end
+  # === Flatten cells with a port in several pieces ===
+  # The fingers of an IO clamp carry the same label, but only the cell above joins them. Alone, the
+  # cell has a port and a separate device per finger and cannot match. Compare such cells flat.
+  split_cells = netlist.each_circuit.select do |circuit|
+    names = circuit.each_pin.map(&:name).reject(&:empty?)
+    circuit.each_ref.first && names.uniq.size < names.size
+  end
+  split_cells.map(&:name).each do |name|
+    logger.info("Ports in several pieces, compared flat: #{name}")
+    [netlist, schematic].each do |n|
+      circuit = n.circuit_by_name(name)
+      n.flatten_circuit(circuit) if circuit&.each_ref&.first
+    end
+  end
+
   # === Aligns the extracted netlist vs. the schematic ===
   logger.info('Starting SG13G2 LVS Alignment')
   align

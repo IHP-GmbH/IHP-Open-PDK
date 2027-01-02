@@ -540,6 +540,7 @@ def generate_klayout_switches(
         "layout_netlist": os.path.abspath(layout_netlist_path) if layout_netlist_path else None,
         "ignore_top_ports_mismatch": "true" if args.ignore_top_ports_mismatch else "false",
         "implicit_nets": f'"{args.implicit_nets}"' if args.implicit_nets else '""',
+        "global_nets": f'"{args.global_nets}"' if args.global_nets else '""',
     }
 
     return switches
@@ -781,7 +782,7 @@ if __name__ == "__main__":
                [--topcell=<topcell_name>] [--run_mode=<run_mode>]
                [--no_net_names] [--spice_comments] [--net_only] [--no_simplify]
                [--no_series_res] [--no_parallel_res] [--combine_devices] [--top_lvl_pins]
-               [--disable_tap_extraction]
+               [--disable_tap_extraction] [--global_nets=<nets>]
                [--purge] [--purge_nets] [--purge_devices] [--ignore_top_ports_mismatch]
                [--implicit_nets=<nets>]
     """
@@ -850,6 +851,15 @@ if __name__ == "__main__":
         help=(
             "Comma-separated net names/patterns for implicit connections "
             '(case-sensitive), e.g. "VDD,VSS" or "*".'
+        ),
+    )
+    parser.add_argument(
+        "--global_nets",
+        type=str,
+        default=None,
+        help=(
+            "Comma-separated nets that are global in the schematic although it has no .GLOBAL "
+            'for them, e.g. "sub!" for the CDL of the IO cells.'
         ),
     )
     parser.add_argument(

@@ -101,6 +101,17 @@ test-DRC-cells: env
 	  python3 $(DRC_TESTS)/run_regression_cells.py)
 
 #=================================
+# --------- test-LVS-IO ----------
+#=================================
+
+.PHONY: test-LVS-IO
+test-LVS-IO: env
+	$(call skip-unless,$(LVS_TESTS)/Makefile,\
+	  echo "Running strict Klayout-LVS for the $(PDK_NAME) IO cells"; \
+	  python3 "$(TOP_DIR)/ihp-common/tests/lvs_io_cells/tap_calls.py" "$(PDK_DIR)"; \
+	  python3 "$(TOP_DIR)/ihp-common/tests/lvs_io_cells/run_lvs.py" "$(PDK_DIR)")
+
+#=================================
 # ----- test-LVS_regression ------
 #=================================
 
@@ -173,6 +184,7 @@ help::
 	@echo "... lint                       (Run python linting for DRC/LVS scripts        )"
 	@echo "... test-DRC-main              (Run DRC regression for all unit tests         )"
 	@echo "... test-DRC-cells             (Run DRC regression for all cells              )"
+	@echo "... test-LVS-IO                (Run strict LVS for the IO cells               )"
 	@echo "... test-LVS-main              (Run LVS for all devices                       )"
 	@echo "... test-LVS-<device>          (Run LVS for specific device group             )"
 	@echo "... test-LVS-cells             (Run LVS for all standard cells                )"
