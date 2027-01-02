@@ -109,7 +109,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout RF MOS pin geometry and connectivity properties now follow the device origin shift, fixing stray pins and enlarged bounding boxes (#1354).
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout `MkPin()` no longer creates a duplicate of the API's pin rectangle; pin labels are preserved.
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: RF MOS PCells now create exactly one rectangle per S, D, G and optional TIE pin, removing their remaining overlapping pin copies.
-- `ihp-sg13g2`, `ihp-sg13cmos5l`: Xschem: `pnpMPA` passes the area and perimeter of its NWell (`ac`, `pc`), so the base-collector capacitance follows the size. Before, every device had that of 1 um x 2 um.
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: Xschem: `pnpMPA` passes the area and perimeter of its NWell (`ac`, `pc`), so the base-collector capacitance follows the size. Before, every device had that of 1 um x 2 um. Netgen ignores both, since Magic does not extract them.
 
 #### LVS / DRC
 - The `ihp-sg13cmos5l` KLayout main DRC deck now honors rule overrides supplied with `--drc_json` ([#1162](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1162)).

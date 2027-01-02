@@ -157,6 +157,8 @@ foreach dev $devices {
 	property "-circuit1 $dev" parallel {le critical}
 	property "-circuit1 $dev" parallel {we add}
 	property "-circuit1 $dev" tolerance {we 0.01} {le 0.01}
+	# NWell area and perimeter, for the simulation only
+	property "-circuit1 $dev" delete ac pc
 	# Ignore these properties
 	property "-circuit1 $dev" delete Nx Ny
     }
@@ -165,6 +167,8 @@ foreach dev $devices {
 	property "-circuit2 $dev" parallel {le critical}
 	property "-circuit2 $dev" parallel {we add}
 	property "-circuit2 $dev" tolerance {we 0.01} {le 0.01}
+	# NWell area and perimeter, for the simulation only
+	property "-circuit2 $dev" delete ac pc
 	# Ignore these properties
 	property "-circuit2 $dev" delete Nx Ny
     }
