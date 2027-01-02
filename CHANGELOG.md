@@ -75,6 +75,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout DRC: JSON-based override of defaults ([#900](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/900))
 - KLayout LVS: via handling refactored to support `cmos5l_ihp` ([#1039](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1039))
 - DRC: `LU.b` – report portions of N+Activ beyond 20 µm max space ([#949](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/949))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout DRC: maximal deck: `AFil.i`, `TGO.b`, `TGO.c`, `Gat.c`, `GFil.j`, `pSD.j`, `pSD.j1`, `Sal.c`, `Sal.e` and `Rhi.b` also report shapes that touch, cross or end inside each other. `Rsil.c` reports `RES` that is too narrow, not too wide. Poly resistors are checked without `EXTBlock` too, and `Rsil.e`, `Rppd.d` and `Rhi.e` report a missing one. In `ihp-sg13g2` also `GFil.f`, `npnG2.b`, `npnG2.d.NWell`, `NBLB.c`, `nmosi.g` and `Sdiod.a` report such shapes, `npn13G2.a` checks the maximum, `Cnt.b1` and `LU.c` to `LU.d1` start one grid step beyond the limit, and the new `nmosi.d.ring` reports isolated `Activ` without a closed `NWell` ring. In `ihp-sg13cmos5l` a `Cont` smaller than a square contact is checked as `ContBar`. Some layouts may get new errors
 - Magic LVS: added inductors recognition ([#873](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/873))
 
 #### Simulation / Tools

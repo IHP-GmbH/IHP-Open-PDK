@@ -523,6 +523,27 @@ class DRC::DRCLayer
         end
     end
 
+    # Mark where self turns back inside of other: square or sharper corners and
+    # edges between two convex corners (a bevel, or the end between two bevels).
+    # Returns both kinds of marks.
+    def ext_convex_turns(other)
+        convex = self.corners(-180.0..-1.0, @engine.as_boxes).inside(other)
+        square = self.corners(-180.0..-90.0, @engine.as_boxes).inside(other)
+        bevels = self.interacting(convex).edges.interacting(convex, 2)
+        bevels = bevels.centers(2.dbu, 0).extended(1.dbu, 1.dbu, 1.dbu, 1.dbu) & other
+        return square, bevels
+    end
+
+    # Parts of self that enter other and end there. A part that leaves other again
+    # somewhere else is a strip or a bend, a part with a single turn covers a corner.
+    def ext_ends_inside(other)
+        square, bevels = self.ext_convex_turns(other)
+        parts = (self & other).interacting(bevels).interacting(square + bevels, 3)
+        crossings = (other.edges & self).extended(1.dbu, 1.dbu, 1.dbu, 1.dbu, true)
+        # not_interacting() with a count misses parts without any crossing in deep mode
+        return parts - parts.interacting(crossings, 2)
+    end
+
     def ext_constraint_satisfied(value, constraint)
         output_bool = true
         constraint.each do |expression|
@@ -1270,7 +1291,8 @@ class DRC::DRCLayer
 
     def ext_enlarge_inside(other, distance, step)
         enlarged_layer = self.dup
-        num_steps = (distance / step + 0.5).to_i
+        # Full steps only, the rest follows below. Rounding up goes beyond the distance.
+        num_steps = (distance / step + 1e-6).to_i
         for i in 1..num_steps
             enlarged_layer = enlarged_layer.sized(step, @engine.acute_limit) & other
         end
@@ -1787,7 +1809,7 @@ Metal5_slit_MIM_Slt_g_M5_sep_tmp4 = Metal5_slit_MIM_Slt_g_M5_sep_tmp1 + Metal5_s
 Rhigh_recognition = Rhigh_recognition_1.ext_covering(GatPoly)
 Act_EdgeSeal_TopVia1_edgC1_in_enc_tmp3 = Act_EdgeSeal_TopVia1_edgC1_in_enc_tmp + Act_EdgeSeal_TopVia1_edgC1_in_enc_tmp2
 TopMetal1_slit_MIM_Slt_g_TM1_sep_tmp4 = TopMetal1_slit_MIM_Slt_g_TM1_sep_tmp1 + TopMetal1_slit_MIM_Slt_g_TM1_sep_tmp3
-Rsil_all = GatPoly_res.ext_and(RES).ext_and(EXTBlock).ext_interacting(SalBlock, inverted: true)
+Rsil_all = GatPoly_res.ext_and(RES).ext_interacting(SalBlock, inverted: true)
 Act_EdgeSeal_TopVia2_edgC1_in_enc_tmp3 = Act_EdgeSeal_TopVia2_edgC1_in_enc_tmp + Act_EdgeSeal_TopVia2_edgC1_in_enc_tmp2
 NAct = Activ.ext_and(nSD_drv)
 pSD_nSD = pSD.ext_and(nSD_drv)
@@ -1880,7 +1902,7 @@ NAct_PWell = NAct.ext_not(NAct_NWell)
 WellContDev = NAct_NWell.ext_interacting_with_text(TEXT_0, "well")
 NAct_NWell_not_Gate = NAct_NWell.ext_not(Gate)
 sal_nactive = sal_nActiv.dup
-Rppd_Cont = EXTBlock.ext_covering(Rppd_all).ext_and(Cont)
+Rppd_Cont = GP_Rppd_extended.ext_and(Cont)
 n_tie = NWell.ext_and(Activ.ext_and(Y2)).ext_not(SalBlock)
 ThickGateOx_Act_out_ThickGateOx_TGO_b_sep_tmp6 = ThickGateOx_Act_out_ThickGateOx_TGO_b_sep_tmp4 + ThickGateOx_Act_out_ThickGateOx_TGO_b_sep_tmp5
 ThickGateOx_GP_out_ThickGateOx_TGO_d_sep_tmp6 = ThickGateOx_GP_out_ThickGateOx_TGO_d_sep_tmp4 + ThickGateOx_GP_out_ThickGateOx_TGO_d_sep_tmp5
@@ -1907,7 +1929,7 @@ MVaricap = PWell_block.ext_and(NWell.sized(1.0.um, acute_limit)).not_outside(Gat
 NActHV_digi = NActHV.not_outside(DigiBnd_hole)
 NAct_NWellHV = NAct_NWell.ext_not(NAct_NWellLV)
 ntaparea = sal_nactive.ext_and(NWell)
-Rhigh_Cont = EXTBlock.ext_covering(Rhigh_a).ext_and(Cont)
+Rhigh_Cont = GP_Rhigh_extended.ext_and(Cont)
 hard_n_tie = n_tie.ext_covering(Cont)
 schottky_nw1_sized = schottky_nw1_rect.sized(1.36.um, acute_limit).ext_and(ThickGateOx)
 ThickGateOx_Act_out_ThickGateOx_TGO_b_sep_tmp9 = ThickGateOx_Act_out_ThickGateOx_TGO_b_sep_tmp6.dup
@@ -1988,6 +2010,8 @@ pSD_c_tmp1 = pSD.ext_outside(SVaricap)
 devExclud = Recog_diode.ext_or(SVaricap, nmoscl_2, nmoscl_4, npnMPA, schottky_nbl1, scr1, subst_tie_hole_w_npn, trans_bip)
 SVaricap_or_schottky_nbl1 = SVaricap.ext_or(schottky_nbl1)
 NGate_outside_SVaricap = NGate.ext_outside(SVaricap)
+NGateHV_outside_SVaricap = NGate_outside_SVaricap.inside(ThickGateOx)
+NGateLV_outside_SVaricap = NGate_outside_SVaricap.not_inside(ThickGateOx)
 SVaricap_or_trans_bip = SVaricap.ext_or(trans_bip)
 Cont_PAct_not_SVaricap = Cont_PAct.ext_not(SVaricap)
 PAct_PWellHV_digi = PAct_PWellHV.not_outside(DigiBnd_hole)
@@ -2064,9 +2088,15 @@ end.().output("NBLB.a", "Min. nBuLay:block width = 1.50")
 -> do
     nBuLay_block.ext_space(1.0.um)
 end.().output("NBLB.b", "Min. nBuLay:block space or notch = 1.00")
--> do
-    nBuLay_nBuLay_block_enc.dup
-end.().output("NBLB.c", "Min. nBuLay enclosure of nBuLay:block = 1.00")
+-> (;nBuLay_all) do
+    # a block inside of an NWell is enclosed by the nBuLay that is generated there
+    nBuLay_all = nBuLay.ext_or(nBuLayGen_sized)
+    [ nBuLay_nBuLay_block_enc,
+      nBuLay_block.inside(nBuLay_all).ext_enclosed(nBuLay_all, 1.0.um),
+      # edges on each other
+      nBuLay_block.not_outside(nBuLay_all).enclosed(nBuLay_all, 1.dbu)
+    ].each { |result| result.output("NBLB.c", "Min. nBuLay enclosure of nBuLay:block = 1.00") }
+end.()
 -> do
     nBuLay_block.ext_separation(nBuLay, 1.5.um, consider_touch_points: false)
 end.().output("NBLB.d", "Min. nBuLay:block space to unrelated nBuLay = 1.50")
@@ -2091,20 +2121,28 @@ if $fillerRules
 	    Activ_filler.ext_space(0.42.um)
 	end.().output("AFil.b", "Min. Activ:filler space = 0.42")
 	-> do
-	    Activ_filler.ext_outside(PWell_block).ext_separation(PWell_block, 1.5.um, min_angle: 90, max_angle: 180, include_min_angle: false)
-	end.().output("AFil.i", "Min. Activ:filler space to edges of PWell:block = 1.50")
+	    [ Activ_filler.ext_outside(PWell_block).ext_separation(PWell_block, 1.5.um, min_angle: 90, max_angle: 180, include_min_angle: false),
+	      Activ_filler.ext_interacting(PWell_block).not_inside(PWell_block),
+	      Activ_filler.ext_enclosed(PWell_block, 1.5.um)
+	    ].each { |result| result.output("AFil.i", "Min. Activ:filler space to edges of PWell:block = 1.50") }
+	end.()
 end
 
 -> do
     Activ.ext_enclosed(ThickGateOx, 0.27.um)
 end.().output("TGO.a", "Min. ThickGateOx extension over Activ = 0.27")
 -> do
-    ThickGateOx_Act_out_ThickGateOx_TGO_b_sep.dup
-end.().output("TGO.b", "Min. space between ThickGateOx and Activ outside thick gate oxide region = 0.27")
+    [ ThickGateOx_Act_out_ThickGateOx_TGO_b_sep,
+      Activ.ext_outside(ThickGateOx).ext_interacting(ThickGateOx.sized(1.dbu))
+    ].each { |result| result.output("TGO.b", "Min. space between ThickGateOx and Activ outside thick gate oxide region = 0.27") }
+end.()
 -> (;a) do
     a = Gate.ext_enclosed(ThickGateOx, 0.34.um, include_min_angle: false, polygon_output: true)
-    a.ext_and(Activ)
-end.().output("TGO.c", "Min. ThickGateOx extension over GatPoly over Activ = 0.34")
+    # ThickGateOx that ends inside or on the edge of the gate has no extension to measure
+    [ a.ext_and(Activ),
+      Gate.not_outside(ThickGateOx).sized(0.005.um).ext_and(Activ).ext_not(ThickGateOx)
+    ].each { |result| result.output("TGO.c", "Min. ThickGateOx extension over GatPoly over Activ = 0.34") }
+end.()
 -> do
     ThickGateOx_GP_out_ThickGateOx_TGO_d_sep.dup
 end.().output("TGO.d", "Min. space between ThickGateOx and GatPoly over Activ outside thick gate oxide region = 0.34")
@@ -2122,9 +2160,14 @@ end.().output("Gat.a4", "Min. GatPoly width for channel length of 3.3 V PFET = 0
 -> do
     GP_mosHV_Gat_b1.dup
 end.().output("Gat.b1", "Min. space between unrelated 3.3 V GatPoly over Activ regions = 0.25")
--> do
+-> (;square, bevels) do
+    # GatPoly that ends inside the Activ has no edge that faces the one of the Activ
+    square, bevels = GatPoly.ext_convex_turns(Activ.ext_not(SVaricap_text))
     [ Activ.ext_enclosed(GP_Nsram, 0.18.um),
-      GatPoly.inside(Activ)
+      GatPoly.inside(Activ),
+      # the GatPoly of an SVaricap ends inside its Activ
+      square.ext_outside(SRAM),
+      bevels.ext_outside(SRAM)
     ].each { |result| result.output("Gat.c", "Min. GatPoly extension over Activ (end cap) = 0.18") }
 end.()
 -> do
@@ -2145,11 +2188,15 @@ if $fillerRules
 	    GatPoly_filler.ext_space(0.8.um)
 	end.().output("GFil.c", "Min. GatPoly:filler space = 0.80")
 	-> do
-	    GatPoly_filler.ext_separation(TRANS, 1.1.um)
-	end.().output("GFil.f", "Min. GatPoly:filler space to TRANS = 1.10")
+	    [ GatPoly_filler.ext_separation(TRANS, 1.1.um),
+	      GatPoly_filler.ext_and(TRANS)
+	    ].each { |result| result.output("GFil.f", "Min. GatPoly:filler space to TRANS = 1.10") }
+	end.()
 	-> do
-	    Activ_filler.ext_enclosed(GatPoly_filler, 0.18.um)
-	end.().output("GFil.j", "Min. GatPoly:filler extension over Activ:filler (end cap) = 0.18")
+	    [ Activ_filler.ext_enclosed(GatPoly_filler, 0.18.um),
+	      GatPoly_filler.ext_ends_inside(Activ_filler)
+	    ].each { |result| result.output("GFil.j", "Min. GatPoly:filler extension over Activ:filler (end cap) = 0.18") }
+	end.()
 end
 
 -> do
@@ -2194,11 +2241,16 @@ end.().output("pSD.i", "Min. pSD enclosure of PFET gate not inside ThickGateOx =
     PGate.ext_enclosed(pSDHV_Nsram, 0.4.um)
 end.().output("pSD.i1", "Min. pSD enclosure of PFET gate inside ThickGateOx = 0.40")
 -> do
-    pSD_Nsram.ext_separation(NGate_outside_SVaricap, 0.3.um)
-end.().output("pSD.j", "Min. pSD space to NFET gate not inside ThickGateOx = 0.30")
+    # the overlap finds pSD that ends inside of a gate
+    [ pSD_Nsram.ext_separation(NGateLV_outside_SVaricap, 0.3.um),
+      pSD_Nsram.ext_and(NGateLV_outside_SVaricap)
+    ].each { |result| result.output("pSD.j", "Min. pSD space to NFET gate not inside ThickGateOx = 0.30") }
+end.()
 -> do
-    pSD_Nsram.ext_separation(NGate_outside_SVaricap.inside(ThickGateOx), 0.4.um)
-end.().output("pSD.j1", "Min. pSD space to NFET gate inside ThickGateOx = 0.40")
+    [ pSD_Nsram.ext_separation(NGateHV_outside_SVaricap, 0.4.um),
+      pSD_Nsram.ext_and(NGateHV_outside_SVaricap)
+    ].each { |result| result.output("pSD.j1", "Min. pSD space to NFET gate inside ThickGateOx = 0.40") }
+end.()
 -> do
     pSD_pSD_k.dup
 end.().output("pSD.k", "Min. pSD area (µm²) = 0.25")
@@ -2240,6 +2292,8 @@ end.().output("Sal.a", "Min. SalBlock width = 0.42")
 end.().output("Sal.b", "Min. SalBlock space or notch = 0.42")
 -> do
     [ GatPoly_res.ext_enclosed(SalBlock, 0.2.um),
+      SalBlock.ext_ends_inside(GatPoly_res),
+      SalBlock.ext_ends_inside(Activ).ext_outside(schottky_nbl1_or_schottky_nw1),
       Activ.ext_enclosed(SalBlock, 0.2.um)
     ].each { |result| result.output("Sal.c", "Min. SalBlock extension over Activ or GatPoly = 0.20") }
 end.()
@@ -2249,13 +2303,15 @@ end.()
     ].each { |result| result.output("Sal.d", "Min. SalBlock space to unrelated Activ or GatPoly = 0.20") }
 end.()
 -> do
-    SalBlock.ext_separation(Cont, 0.2.um)
-end.().output("Sal.e", "Min. SalBlock space to Cont = 0.20")
+    [ SalBlock.ext_separation(Cont, 0.2.um),
+      Cont.ext_not(schottky_nbl1_or_schottky_nw1).ext_and(SalBlock)
+    ].each { |result| result.output("Sal.e", "Min. SalBlock space to Cont = 0.20") }
+end.()
 -> (;x1, viaLargeArray, viaInLargeArray, viaInLargeArray_error, badViaLine) do
     x1 = Cont.sized((0.20*0.5).um, acute_limit).sized(-(0.20*0.5).um, acute_limit)
-    viaLargeArray = x1.sized(-(((5*0.16)+(3*0.18))/2-0.005).um, acute_limit).sized((((5*0.16)+(3*0.18))/2-0.005).um, acute_limit)
+    viaLargeArray = x1.sized(-(((5*0.16)+(3*0.18))/2-0.001).um, acute_limit).sized((((5*0.16)+(3*0.18))/2-0.001).um, acute_limit)
     viaInLargeArray = Cont.inside(viaLargeArray)
-    viaInLargeArray_error = viaInLargeArray.sized((0.20/2-0.005).um, acute_limit).sized(-(0.20/2-0.005).um, acute_limit)
+    viaInLargeArray_error = viaInLargeArray.sized((0.20/2-0.001).um, acute_limit).sized(-(0.20/2-0.001).um, acute_limit)
     badViaLine = viaInLargeArray_error.ext_not(viaInLargeArray)
     badViaLine.ext_rectangles(inverted: true)
 end.().output("Cnt.b1", "Min. Cont space in a contact array of more than 4 rows and more then 4 columns (Cnt.b1 is only required in one direction. The distance of the other direction must be at least Cnt.b.) = 0.20")
@@ -2536,9 +2592,13 @@ if $fillerRules
 	end.().output("TM2Fil.d", "Min. TopMetal2:filler space to TRANS = 4.90")
 end
 
--> do
-    subst_tie_hole_w_npn.ext_interacting(TRANS, inverted: true)
-end.().output("npnG2.b", "NPN Substrate-Tie must enclose TRANS")
+-> (;tie, tie_hole) do
+    tie = Activ.ext_and(pSD)
+    tie_hole = tie.holes.merged
+    [ subst_tie_hole_w_npn.ext_interacting(TRANS, inverted: true),
+      trans_bip.not_inside(tie_hole)
+    ].each { |result| result.output("npnG2.b", "NPN Substrate-Tie must enclose TRANS") }
+end.()
 -> do
     npnPActRing.ext_enclosed(subst_tie_npn, 0.2.um, consider_intersecting_edges: false)
 end.().output("npnG2.c", "pSD enclosure of Activ inside NPN Substrate-Tie = 0.20")
@@ -2546,8 +2606,10 @@ end.().output("npnG2.c", "pSD enclosure of Activ inside NPN Substrate-Tie = 0.20
     NAct.ext_separation(subst_tie_trans, 1.21.um)
 end.().output("npnG2.d.N_Activ", "Min. unrelated N+Activ space to TRANS = 1.21")
 -> do
-    NWell.ext_separation(subst_tie_trans, 1.21.um)
-end.().output("npnG2.d.NWell", "Min. unrelated NWell space to TRANS = 1.21")
+    [ NWell.ext_separation(subst_tie_trans, 1.21.um),
+      NWell.ext_and(trans_bip)
+    ].each { |result| result.output("npnG2.d.NWell", "Min. unrelated NWell space to TRANS = 1.21") }
+end.()
 -> do
     PWell_block.ext_separation(subst_tie_trans, 1.21.um)
 end.().output("npnG2.d.PWell_block", "Min. unrelated PWell:block space to TRANS = 1.21")
@@ -2567,8 +2629,10 @@ end.().output("npnG2.d2", "Min. unrelated SalBlock space to TRANS = 0.90")
     Cont.ext_separation(subst_tie_trans, 0.27.um)
 end.().output("npnG2.e", "Min. unrelated Cont space to TRANS = 0.27")
 -> do
-    emit_npn13G2.ext_with_length([[">", 0.07.um], ["<", 0.9.um]])
-end.().output("npn13G2.a", "Min. and max. npn13G2 emitter length = 0.90")
+    [ emit_npn13G2.ext_with_length([[">", 0.07.um], ["<", 0.9.um]]),
+      emit_npn13G2.ext_with_length([[">", 0.9.um]])
+    ].each { |result| result.output("npn13G2.a", "Min. and max. npn13G2 emitter length = 0.90") }
+end.()
 -> do
     emit_npn13G2L.ext_with_length([[">", 0.07.um], ["<", 1.0.um]])
 end.().output("npn13G2L.a", "Min. npn13G2L emitter length = 1.00")
@@ -2587,16 +2651,18 @@ end.().output("Rsil.a", "Min. GatPoly width = 0.50")
 -> do
     RES.ext_separation(Cont, 0.12.um)
 end.().output("Rsil.b", "Min. RES space to Cont = 0.12")
--> (;x) do
-    x = rsil_gatpoly.ext_enclosed(RES, 1.0.um, consider_intersecting_edges: false, consider_touch_points: false, polygon_output: true)
-    x.ext_outside(Cont)
-end.().output("Rsil.c", "Min. RES extension over GatPoly = 0.00")
+-> do
+    # RES may be wider than GatPoly. It is too narrow if it turns back inside GatPoly.
+    RES.ext_convex_turns(rsil_gatpoly).each { |result| result.output("Rsil.c", "Min. RES extension over GatPoly = 0.00") }
+end.()
 -> do
     GP_Rsil_extended_external_pSD.dup
 end.().output("Rsil.d", "Min. pSD space to GatPoly = 0.18")
 -> do
-    GP_Rsil_extended.ext_enclosed(EXTBlock, 0.18.um)
-end.().output("Rsil.e", "Min. EXTBlock enclosure of GatPoly = 0.18")
+    [ GP_Rsil_extended.ext_enclosed(EXTBlock, 0.18.um),
+      GP_Rsil_extended.ext_not(EXTBlock)
+    ].each { |result| result.output("Rsil.e", "Min. EXTBlock enclosure of GatPoly = 0.18") }
+end.()
 -> do
     RES.ext_width(0.5.um)
 end.().output("Rsil.f", "Min. RES length = 0.50")
@@ -2604,8 +2670,10 @@ end.().output("Rsil.f", "Min. RES length = 0.50")
     Rppd_all.ext_width(0.5.um)
 end.().output("Rppd.a", "Min. GatPoly width = 0.50")
 -> do
-    Rppd_all_enclosure_pSD.dup
-end.().output("Rppd.b", "Min. pSD enclosure of GatPoly = 0.18")
+    [ Rppd_all_enclosure_pSD,
+      GP_Rppd_extended.ext_not(pSD)
+    ].each { |result| result.output("Rppd.b", "Min. pSD enclosure of GatPoly = 0.18") }
+end.()
 -> (;x) do
     x = SalBlock_Rppd.ext_extended(0.2.um, 0.2.um)
     [ Rppd_Cont.ext_separation(SalBlock_Rppd, 0.2.um),
@@ -2613,8 +2681,11 @@ end.().output("Rppd.b", "Min. pSD enclosure of GatPoly = 0.18")
     ].each { |result| result.output("Rppd.c", "Min. and max. SalBlock space to Cont = 0.20") }
 end.()
 -> do
-    GP_Rppd_extended.ext_enclosed(EXTBlock, 0.18.um, consider_intersecting_edges: false, consider_touch_points: false)
-end.().output("Rppd.d", "Min. EXTBlock enclosure of GatPoly = 0.18")
+    [ GP_Rppd_extended.ext_enclosed(EXTBlock, 0.18.um, consider_intersecting_edges: false, consider_touch_points: false),
+      GP_Rppd_extended.enclosed(EXTBlock, 1.dbu),
+      GP_Rppd_extended.ext_not(EXTBlock)
+    ].each { |result| result.output("Rppd.d", "Min. EXTBlock enclosure of GatPoly = 0.18") }
+end.()
 -> do
     SalBlock_Rppd.ext_width(0.5.um)
 end.().output("Rppd.e", "Min. SalBlock length = 0.50")
@@ -2622,11 +2693,19 @@ end.().output("Rppd.e", "Min. SalBlock length = 0.50")
     Rhigh_a.ext_width(0.5.um)
 end.().output("Rhi.a", "Min. GatPoly width = 0.50")
 -> do
-    Rhigh_identical_nsd_psd.dup
-end.().output("Rhi.b", "pSD and nSD are identical (nSD:drawing is only permitted within Rhigh resistors. Apart from that, nSD is generated automatically (see section 4.2).)")
+    [ Rhigh_identical_nsd_psd,
+      nSD.ext_not(pSD),
+      pSD.ext_interacting(nSD).ext_not(nSD),
+      nSD.ext_interacting(Rhigh_a, inverted: true),
+      # resistors may share the implant, but it must not cover other devices
+      nSD.ext_and(Activ)
+    ].each { |result| result.output("Rhi.b", "pSD and nSD are identical (nSD:drawing is only permitted within Rhigh resistors. Apart from that, nSD is generated automatically (see section 4.2).)") }
+end.()
 -> do
-    GP_Rhigh_extended.ext_enclosed(pSD_nSD, 0.18.um)
-end.().output("Rhi.c", "Min. pSD and nSD enclosure of GatPoly = 0.18")
+    [ GP_Rhigh_extended.ext_enclosed(pSD_nSD, 0.18.um),
+      GP_Rhigh_extended.ext_not(pSD_nSD)
+    ].each { |result| result.output("Rhi.c", "Min. pSD and nSD enclosure of GatPoly = 0.18") }
+end.()
 -> (;x) do
     x = SalBlock_Rhigh.ext_extended(0.2.um, 0.2.um)
     [ Rhigh_Cont.ext_separation(SalBlock_Rhigh, 0.2.um),
@@ -2634,8 +2713,11 @@ end.().output("Rhi.c", "Min. pSD and nSD enclosure of GatPoly = 0.18")
     ].each { |result| result.output("Rhi.d", "Min. and max. SalBlock space to Cont = 0.20") }
 end.()
 -> do
-    GP_Rhigh_extended.ext_enclosed(EXTBlock, 0.18.um, consider_intersecting_edges: false, consider_touch_points: false)
-end.().output("Rhi.e", "Min. EXTBlock enclosure of GatPoly = 0.18")
+    [ GP_Rhigh_extended.ext_enclosed(EXTBlock, 0.18.um, consider_intersecting_edges: false, consider_touch_points: false),
+      GP_Rhigh_extended.enclosed(EXTBlock, 1.dbu),
+      GP_Rhigh_extended.ext_not(EXTBlock)
+    ].each { |result| result.output("Rhi.e", "Min. EXTBlock enclosure of GatPoly = 0.18") }
+end.()
 -> do
     SalBlock_Rhigh.ext_width(0.5.um)
 end.().output("Rhi.f", "Min. SalBlock length = 0.50")
@@ -2649,16 +2731,28 @@ end.().output("nmosi.c", "Min. NWell space to Iso-PWell-Activ = 0.39")
     NWell_nBuLay.ext_width(0.62.um)
 end.().output("nmosi.d", "Min. NWell-nBuLay width forming an unbroken ring around any Iso-PWell-Activ (NWell-nBuLay = NWell AND nBuLay) = 0.62")
 -> do
+    Iso_PWell_Act.ext_not(schottky_nbl1).not_inside(NWell_nBuLay.holes.merged)
+end.().output("nmosi.d.ring", "Iso-PWell-Activ needs an unbroken ring of NWell-nBuLay (NWell-nBuLay = NWell AND nBuLay)")
+-> do
     nSDBlock_Iso_PWell_Act.ext_width(0.62.um)
 end.().output("nmosi.f", "Min. nSD:block width to separate ptap in nmosi = 0.62")
--> (;tmp, x1) do
+-> (;tmp, x1, x2, x3) do
     tmp = SalBlock_Iso_PWell_Act.ext_not(scr1_or_schottky_nbl1)
-    x1 = nSDBlock_Iso_PWell_Act.ext_enclosed(tmp.ext_not(tmp.ext_covering(npnMPA)), 0.15.um, polygon_output: true)
-    x1.ext_and(Activ)
-end.().output("nmosi.g", "Min. SalBlock overlap of nSD:block over Activ = 0.15")
+    tmp = tmp.ext_not(tmp.ext_covering(npnMPA))
+    x1 = nSDBlock_Iso_PWell_Act.ext_enclosed(tmp, 0.15.um, polygon_output: true)
+    x2 = nSDBlock_Iso_PWell_Act.ext_not(scr1_or_schottky_nbl1).ext_not(SalBlock)
+    x3 = nSDBlock_Iso_PWell_Act.enclosed(tmp, 1.dbu).first_edges # edges on each other
+    [ x1.ext_and(Activ),
+      x2.ext_and(Activ),
+      x3.and(Activ).not(Activ.edges)
+    ].each { |result| result.output("nmosi.g", "Min. SalBlock overlap of nSD:block over Activ = 0.15") }
+end.()
 -> do
-    schottky_contbar.ext_enclosed(schottky_pwb, 0.25.um)
-end.().output("Sdiod.a", "Min. and max. PWell:block enclosure of ContBar = 0.25")
+    [ schottky_contbar.ext_enclosed(schottky_pwb, 0.25.um),
+      schottky_contbar.ext_not(schottky_pwb),
+      schottky_pwb.ext_interacting(schottky_contbar).ext_not(schottky_contbar.sized(0.25.um, acute_limit))
+    ].each { |result| result.output("Sdiod.a", "Min. and max. PWell:block enclosure of ContBar = 0.25") }
+end.()
 if $recommendedRules
 	-> do
 	    Passiv_dfpad.ext_width(30.0.um)
