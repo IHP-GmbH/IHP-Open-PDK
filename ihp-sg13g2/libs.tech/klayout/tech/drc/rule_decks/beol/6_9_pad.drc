@@ -61,6 +61,57 @@ if TABLES.include?('pad') || BEOL
         pad_fr_l3.forget
         pad_fr_l.forget
       end
+
+      # Rule Pad.eR: Min. recommended Metaln exit width is 7.00 um
+      # Only metals on the net of the pad have an exit. So follow the vias down in each dfpad, from the
+      # top metal at the opening. A line of another net or of another pad that crosses has no exit here.
+      pad_er_value = drc_rules['Pad_eR'].to_f
+      pad_er_length = drc_rules['Pad_fR'].to_f
+      pad_er_box = (pad_er_value / Math.sqrt(2)).floor(3)
+      # Flat, because shapes of several cells meet here, and edges that are cut in different cells can be
+      # some nm apart. Only the shapes at the pads are taken.
+      pad_er_dfpad = dfpad_drw.join(dfpad_sbump).join(dfpad_pillar).merged.flatten
+      pad_er_passiv = passiv_drw.join(passiv_sbump).join(passiv_pillar).merged.flatten
+      pad_er_zone = pad_er_dfpad.sized((pad_er_length + 2).um)
+      pad_er_con = pad_er_passiv
+      pad_er_vias = [topvia2_drw, topvia1_drw, via4_drw, via3_drw, via2_drw, via1_drw]
+      metals.reverse.each_with_index do |(metal_lay, met_abbrev), i|
+        logger.info("Executing rule Pad.eR_#{met_abbrev}")
+        pad_er_con = pad_er_vias[i - 1].and(pad_er_dfpad).flatten.overlapping(pad_er_con) unless i.zero?
+        pad_er_met = metal_lay.interacting(pad_er_zone).flatten.merged.and(pad_er_zone)
+        # the metal on the net of the pad inside of the dfpad, and the metal around the pads
+        pad_er_con = pad_er_met.and(pad_er_dfpad).overlapping(pad_er_con)
+        pad_er_l0 = pad_er_met.not(pad_er_dfpad)
+        # below 0.1 um it is no line, but round shapes of both layers that differ in some nm
+        pad_er_l1 = pad_er_l0.and(pad_er_l0.sized(-0.05.um).sized(0.06.um))
+        # the mouths where the metal leaves the dfpad, and the first 7 um of the metal from there
+        pad_er_mouth = pad_er_l0.edges.not(pad_er_met.edges).and(pad_er_con.sized(2.dbu))
+                              .interacting(pad_er_l1.sized(2.dbu))
+        pad_er_l3 = pad_er_mouth.extended_out(2.dbu).merged
+        pad_er_l4 = pad_er_l3.sized(pad_er_length.um - 3.dbu, octagon_limit, size_inside(pad_er_l1.join(pad_er_l3)),
+                                    steps(7))
+        # the edges of a mouth that follow each other are one polygon, also where they are some nm off
+        pad_er_l5 = pad_er_mouth.extended(0.01.um, 0.01.um, 0.01.um, 0.01.um).merged
+        # the sides of the metal there, 2 dbu around as the other layers are on the grid
+        pad_er_sides = pad_er_l0.edges.not(pad_er_dfpad.edges).and(pad_er_l4.sized(2.dbu)).not(pad_er_l5)
+        # 1 dbu less than the value here and below, because the edges are rounded where they were cut. That can
+        # also turn 90 degrees between a side and a step into a bit less, so take only angles below 85 degrees.
+        pad_er_l7 = pad_er_sides.width(pad_er_value.um - 1.dbu, euclidian, angle_limit(85))
+                                .with_distance(0.1.um, nil).polygons
+        # The mouth can be narrower than the metal behind it. A straight one is measured by its length. One
+        # around a corner is too narrow when its box is, as the diagonal of the box is the longest way across.
+        pad_er_narrow_mouth = pad_er_mouth.with_length(nil, pad_er_value.um - 1.dbu)
+                                          .interacting(pad_er_l5.interacting(pad_er_mouth, 1, 1))
+        pad_er_l9 = pad_er_mouth.interacting(pad_er_l5.interacting(pad_er_mouth, 2).with_bbox_max(nil, pad_er_box.um))
+        pad_er_l = pad_er_l7.join((pad_er_narrow_mouth + pad_er_l9).extended_in(0.1.um)).and(pad_er_l1).merged
+        pad_er_l.output("Pad.eR_#{met_abbrev}",
+                        "6.9. Pad.eR_#{met_abbrev} : Min. recommended #{met_abbrev} exit width is #{pad_er_value} um")
+        [pad_er_met, pad_er_l0, pad_er_l1, pad_er_mouth, pad_er_l3, pad_er_l4, pad_er_l5, pad_er_sides, pad_er_l7,
+         pad_er_narrow_mouth, pad_er_l9, pad_er_l].each(&:forget)
+      end
+      pad_er_dfpad.forget
+      pad_er_passiv.forget
+      pad_er_zone.forget
     end
 
     # Rule Pad.i: dfpad without TopMetal2 not allowed

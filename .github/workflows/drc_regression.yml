@@ -54,6 +54,9 @@ jobs:
       - name: 🔧 Set up KLayout
         uses: ./.github/actions/setup-klayout
 
+      - name: 🧪 Test pad rules of the maximal deck
+        run: make test-DRC-maximal-pad PDK=${{ matrix.pdk }}
+
       - name: 🧪 Run KLayout DRC Regression
         run: make test-DRC-main PDK=${{ matrix.pdk }}
 
