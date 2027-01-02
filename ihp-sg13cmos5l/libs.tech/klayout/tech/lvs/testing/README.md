@@ -200,6 +200,15 @@ CMOS5L uses M1-M4-TM1 metal stack:
 
 Excluded layers: Metal5, Via4, TopMetal2, TopVia2
 
+## Inductor Markers
+
+Each coil needs an `IND` marker of its own with one name, the text `inductor2` or
+`inductor3`, as the PCell draws it. Markers of two coils must not touch, LVS
+would take them for one. LVS stops with an error that gives the place, if a
+marker holds more than one name or if no inductor is recognized in it. Any text
+that starts with `inductor2` or `inductor3` counts as a name, but the same name
+twice at one place, as in a coil that is drawn twice, counts once.
+
 ## Running Tests
 
 ```bash
@@ -243,7 +252,7 @@ Manual tests validate advanced LVS features using CMOS-compatible testcases
 | svs_testss | SVS flow: schematic-vs-schematic comparison | 1 PASS + 2 FAIL |
 | esd_ptap | ESD structure with ptap | PASS |
 | implicit_connections | SP6TCClockGenerator with implicit vdd net | PASS |
-| sram_support | SP01 SRAM cell (deep mode, OAS format) | PASS |
+| sram_support | SP01 SRAM (deep mode, OAS format), the G2 layout without the layers CMOS5L does not have | PASS |
 | cap_cmomi_checks | cap_cmomi detection limits, see above | 3 FAIL + 2 ERROR + 8 PASS |
 | cap_cmomf_checks | cap_cmomf detection limits, see above | 3 FAIL + 2 ERROR + 8 PASS |
 
@@ -294,6 +303,9 @@ python3 run_lvs.py --layout=design.gds --netlist=design.cdl --implicit_nets="VDD
 # deck's label layers, so every top-level net stays anonymous and the strict
 # port check would fail them all. run_regression.py passes it for every device.
 python3 run_lvs.py --layout=design.gds --netlist=design.cdl --ignore_top_ports_mismatch
+
+# Exit with status 1 on a mismatch, for scripts
+python3 run_lvs.py --layout=design.gds --netlist=design.cdl --fail_on_mismatch
 ```
 
 ## Test Cases

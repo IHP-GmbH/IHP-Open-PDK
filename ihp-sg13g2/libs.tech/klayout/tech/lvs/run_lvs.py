@@ -27,6 +27,7 @@ import klayout
 import klayout.db
 from datetime import datetime, timezone
 from subprocess import Popen, PIPE, STDOUT
+import re
 import time
 import sys
 
@@ -113,47 +114,40 @@ def setup_logging(lvs_run_dir, run_name):
     return collector, main_log_path
 
 
-def evaluate_run_outcome(layout_log_path, effective_net_only, layout_netlist_path=None):
-    """Extract final run outcome message from KLayout LVS log."""
-    if effective_net_only:
+def evaluate_run_outcome(
+    exit_code, klayout_output, layout_netlist_path=None
+):
+    """
+    Extract final run outcome message from the exit code and the status line of the rule deck.
+
+    Files in the run directory are not read, they can be left from an earlier run.
+    """
+    if exit_code != 0:
+        return f"FAIL (the run stopped with exit code {exit_code})."
+
+    status = re.findall(r" : LVS_STATUS: (\w+)$", klayout_output, re.MULTILINE)
+    if status == ["NET_ONLY"]:
         if layout_netlist_path:
             return "NET_ONLY mode: output netlist generated from --layout_netlist input."
         return "NET_ONLY mode: extracted netlist generated from layout only."
-
-    if not layout_log_path or not os.path.isfile(layout_log_path):
-        return "Comparison mode: outcome unknown (layout log not found)."
-
-    try:
-        with open(layout_log_path, "r") as f:
-            content = f.read()
-    except OSError:
-        return "Comparison mode: outcome unknown (failed to read layout log)."
-
-    if "Congratulations! Netlists match." in content:
+    if status == ["MATCH"]:
         return "Comparison mode: PASS (netlists match)."
-    if "ERROR : Netlists don't match" in content:
+    if status == ["MISMATCH"]:
         return "Comparison mode: FAIL (netlists do not match)."
-    return "Comparison mode: completed (no explicit PASS/FAIL signature found)."
+    return "FAIL (the run ended without a result)."
 
 
-def collect_layout_log_signals(layout_log_path, limit=5):
-    """Collect warning/error messages from the KLayout layout log."""
-    if not layout_log_path or not os.path.isfile(layout_log_path):
-        return [], []
-
+def collect_layout_log_signals(klayout_output, limit=5):
+    """Collect warning/error messages from the KLayout output of this run."""
     warning_lines = []
     error_lines = []
 
-    try:
-        with open(layout_log_path, "r") as f:
-            for raw_line in f:
-                line = raw_line.strip()
-                if "WARNING :" in line or line.startswith("WARNING:"):
-                    warning_lines.append(line)
-                elif "ERROR :" in line or line.startswith("ERROR:"):
-                    error_lines.append(line)
-    except OSError:
-        return [], []
+    for raw_line in klayout_output.splitlines():
+        line = raw_line.strip()
+        if "WARNING :" in line or line.startswith("WARNING:"):
+            warning_lines.append(line)
+        elif "ERROR :" in line or line.startswith("ERROR:"):
+            error_lines.append(line)
 
     warning_lines = list(dict.fromkeys(warning_lines))[:limit]
     error_lines = list(dict.fromkeys(error_lines))[:limit]
@@ -169,7 +163,7 @@ def _summary_status_from_outcome(outcome_text):
         return "FAIL"
     if "NET_ONLY" in outcome:
         return "NET_ONLY"
-    return "UNKNOWN"
+    return "FAIL"
 
 
 def _truncate_text(value, max_len):
@@ -210,7 +204,7 @@ def emit_important_summary(run_dir, run_meta, collector, total_time):
     status = _summary_status_from_outcome(outcome)
 
     klayout_warns, klayout_errs = collect_layout_log_signals(
-        run_meta.get("layout_log_path") if run_meta else None
+        run_meta.get("klayout_output", "") if run_meta else ""
     )
     script_warns = list(dict.fromkeys(collector.warnings))
     script_errs = list(dict.fromkeys(collector.errors))
@@ -241,39 +235,6 @@ def emit_important_summary(run_dir, run_meta, collector, total_time):
             logging.warning("  - %s", msg)
 
     logging.info("==============================================================================")
-
-
-def discover_run_artifacts(run_dir, main_log_path):
-    """Best-effort discovery of generated run artifacts in a run directory."""
-    layout_logs = []
-    result_dbs = []
-    extracted_netlists = []
-
-    try:
-        for name in os.listdir(run_dir):
-            full_path = os.path.join(run_dir, name)
-            if full_path == main_log_path:
-                continue
-            if name.endswith(".log"):
-                layout_logs.append(full_path)
-            elif name.endswith(".lvsdb"):
-                result_dbs.append(full_path)
-            elif name.endswith("_extracted.cir"):
-                extracted_netlists.append(full_path)
-    except OSError:
-        return {
-            "layout_log_path": None,
-            "report_path": None,
-            "extracted_netlist_path": None,
-        }
-
-    return {
-        "layout_log_path": sorted(layout_logs)[0] if layout_logs else None,
-        "report_path": sorted(result_dbs)[0] if result_dbs else None,
-        "extracted_netlist_path": (
-            sorted(extracted_netlists)[0] if extracted_netlists else None
-        ),
-    }
 
 
 def _get_required_klayout_version():
@@ -557,6 +518,36 @@ def build_switches_string(sws: dict):
     return " ".join(f"-rd {k}={v}" for k, v in sws.items() if v is not None)
 
 
+def last_change(path):
+    """Return the time of the last change of a regular file, otherwise None."""
+    return os.stat(path).st_mtime_ns if os.path.isfile(path) else None
+
+
+def is_complete_netlist(path, circuits):
+    """Check that a SPICE netlist has this number of circuits, each with its end."""
+    starts = ends = 0
+    line = b""
+    with open(path, "rb") as netlist:
+        for line in netlist:
+            starts += line.startswith(b".SUBCKT ")
+            ends += line.startswith(b".ENDS")
+    return line.endswith(b"\n") and starts == ends == circuits
+
+
+def is_complete_database(path):
+    """Check that all brackets of an .lvsdb file are closed and that the comparison is its last section."""
+    depth = 0
+    section = line = b""
+    with open(path, "rb") as database:
+        for line in database:
+            if depth == 0 and not line.startswith(b"#"):
+                section = line
+            if b"'" in line:
+                line = re.sub(rb"'(?:\\.|[^'\\])*'", b"", line)
+            depth += line.count(b"(") - line.count(b")")
+    return line.endswith(b"\n") and depth == 0 and section.startswith(b"Z(")
+
+
 def check_lvs_results(results_db_files: list):
     """
     Checks the results db generated from run and report at the end if the LVS run failed or passed.
@@ -612,6 +603,9 @@ def run_check(lvs_file: str, path: str, run_dir: str, sws: dict):
 
     sws_str = build_switches_string(new_sws)
 
+    outputs = [ext_net_path] if sws["net_only"] == "true" else [ext_net_path, report_path]
+    earlier = {path: last_change(path) for path in outputs}
+
     run_str = f"klayout -b -r {lvs_file} {sws_str}"
     proc = Popen(
         run_str,
@@ -631,7 +625,23 @@ def run_check(lvs_file: str, path: str, run_dir: str, sws: dict):
     proc.wait()
     combined_output = "".join(output_lines)
 
-    if proc.returncode != 0:
+    returncode = proc.returncode
+    if returncode == 0:
+        # KLayout writes the files after the last line of the rule deck, and its exit
+        # status is 0 even if that fails or only a part of a file is written.
+        circuits = re.findall(r" : LVS_CIRCUITS: (\d+)$", combined_output, re.MULTILINE)
+        for path in outputs:
+            if last_change(path) in (None, earlier[path]):
+                complete = False
+            elif path == ext_net_path:
+                complete = len(circuits) == 1 and is_complete_netlist(path, int(circuits[0]))
+            else:
+                complete = is_complete_database(path)
+            if not complete:
+                logging.error("KLayout did not write the result file %s completely.", path)
+                returncode = 1
+
+    if returncode != 0:
         raise KLayoutRunError(
             "KLayout LVS execution failed.",
             artifacts={
@@ -639,7 +649,7 @@ def run_check(lvs_file: str, path: str, run_dir: str, sws: dict):
                 "layout_log_path": log_path,
                 "extracted_netlist_path": ext_net_path,
             },
-            returncode=proc.returncode,
+            returncode=returncode,
             stdout_text=combined_output,
             stderr_text=combined_output,
         )
@@ -648,6 +658,7 @@ def run_check(lvs_file: str, path: str, run_dir: str, sws: dict):
         "report_path": report_path,
         "layout_log_path": log_path,
         "extracted_netlist_path": ext_net_path,
+        "klayout_output": combined_output,
     }
 
 
@@ -765,6 +776,7 @@ def main(lvs_run_dir: str, args: argparse.Namespace):
         "report_path": run_artifacts["report_path"],
         "layout_log_path": run_artifacts["layout_log_path"],
         "extracted_netlist_path": run_artifacts["extracted_netlist_path"],
+        "klayout_output": run_artifacts["klayout_output"],
     }
 
 
@@ -783,7 +795,7 @@ if __name__ == "__main__":
                [--no_series_res] [--no_parallel_res] [--combine_devices] [--top_lvl_pins]
                [--disable_tap_extraction]
                [--purge] [--purge_nets] [--purge_devices] [--ignore_top_ports_mismatch]
-               [--implicit_nets=<nets>]
+               [--implicit_nets=<nets>] [--fail_on_mismatch]
     """
 
     parser = argparse.ArgumentParser(
@@ -857,6 +869,12 @@ if __name__ == "__main__":
         action="store_true",
         help="Ignore top-level port mismatches during comparison.",
     )
+    parser.add_argument(
+        "--fail_on_mismatch",
+        action="store_true",
+        help="Exit with status 1 if the netlists do not match. By default only a run that "
+             "stops with an error does.",
+    )
     args = parser.parse_args()
 
     # Generate a timestamped run directory name
@@ -870,7 +888,7 @@ if __name__ == "__main__":
     os.makedirs(lvs_run_dir, exist_ok=True)
 
     # Setup logging
-    collector, main_log_path = setup_logging(lvs_run_dir, now_str)
+    collector, _ = setup_logging(lvs_run_dir, now_str)
 
     # Start of execution time
     t0 = time.time()
@@ -902,6 +920,7 @@ if __name__ == "__main__":
             "report_path": e.artifacts.get("report_path"),
             "layout_log_path": e.artifacts.get("layout_log_path"),
             "extracted_netlist_path": e.artifacts.get("extracted_netlist_path"),
+            "klayout_output": e.stdout_text,
         }
         exit_code = e.returncode
     except Exception:
@@ -909,21 +928,17 @@ if __name__ == "__main__":
         exit_code = 1
     finally:
         if run_meta is None:
-            discovered = discover_run_artifacts(lvs_run_dir, main_log_path)
             run_meta = {
                 "layout_path": safe_abs_path(args.layout),
                 "topcell": args.topcell,
                 "netlist_path_used": normalize_optional_path(args.netlist),
                 "layout_netlist_path_used": normalize_optional_path(args.layout_netlist),
                 "effective_net_only": args.net_only,
-                "report_path": discovered.get("report_path"),
-                "layout_log_path": discovered.get("layout_log_path"),
-                "extracted_netlist_path": discovered.get("extracted_netlist_path"),
             }
         if run_meta:
             run_meta["outcome"] = evaluate_run_outcome(
-                run_meta.get("layout_log_path"),
-                run_meta.get("effective_net_only", False),
+                exit_code,
+                run_meta.get("klayout_output", ""),
                 run_meta.get("layout_netlist_path_used"),
             )
         logging.getLogger().removeHandler(collector)
@@ -933,6 +948,10 @@ if __name__ == "__main__":
             collector,
             round(time.time() - t0, 3),
         )
+
+        # Without --fail_on_mismatch a mismatch is the only FAIL with exit status 0
+        if exit_code == 0 and _summary_status_from_outcome(run_meta["outcome"]) == "FAIL":
+            exit_code = int(args.fail_on_mismatch or "do not match" not in run_meta["outcome"])
 
     if exit_code != 0:
         raise SystemExit(exit_code)

@@ -42,6 +42,29 @@ def glob_to_case_insensitive_glob(glob)
   pattern
 end
 
+# Names of the subcircuits below a circuit that hold no device on any level.
+# KLayout removes them from both netlists before the comparison.
+def subcircuits_without_devices(circuit, holds_device = {})
+  return [] if circuit.nil? || holds_device.key?(circuit.name)
+
+  holds_device[circuit.name] = circuit.each_device.any?
+  names = []
+  circuit.each_subcircuit do |subcircuit|
+    child = subcircuit.circuit_ref
+    names.concat(subcircuits_without_devices(child, holds_device))
+    holds_device[circuit.name] ||= holds_device[child.name]
+    names << child.name unless holds_device[child.name]
+  end
+  names.uniq
+end
+
+# The same for a netlist, below the named top cell or else below all of its top cells.
+def cells_without_devices(netlist, top_name)
+  top = top_name && netlist.circuit_by_name(top_name)
+  tops = top ? [top] : netlist.each_circuit_top_down.first(netlist.top_circuit_count)
+  tops.flat_map { |circuit| subcircuits_without_devices(circuit) }.uniq
+end
+
 #=============== CUSTOM READER ===================
 
 # Used by the custom reader and writer.
