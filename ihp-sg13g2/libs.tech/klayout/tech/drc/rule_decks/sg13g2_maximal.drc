@@ -148,10 +148,19 @@ class DRC::DRCLayer
     end
 
     def output(*args)
-        count = self.hier_count()
+        errors = self
+        if args[0].start_with?("Slt.")
+            # The slit rules do not apply inside IND. Errors that lie in it are
+            # dropped after the check, so its border adds no edges to the check.
+            data = self.data.dup
+            # keep errors that touch each other apart
+            data.merged_semantics = false if data.respond_to?(:merged_semantics=)
+            errors = DRC::DRCLayer::new(@engine, data.not_inside($no_slit_rules.data))
+        end
+        count = errors.hier_count()
         $drc_error_count += count
         puts("Rule %s: %d error(s)" % [args[0], count])
-        original_output(*args)
+        errors.original_output(*args)
     end
 end
 
@@ -1478,6 +1487,7 @@ RES = source.polygons("24/0")
 SRAM = source.polygons("25/0")
 TRANS = source.polygons("26/0")
 IND = source.polygons("27/0")
+$no_slit_rules = IND.sized(1.dbu).merged
 SalBlock = source.polygons("28/0")
 Via2 = source.polygons("29/0")
 Metal3 = source.polygons("30/0")
@@ -1601,7 +1611,7 @@ Metal2_outside_EdgeSeal = Metal2.ext_outside(EdgeSeal)
 Metal3_outside_EdgeSeal = Metal3.ext_outside(EdgeSeal)
 Passiv_dfpad = Passiv.ext_and(dfpad)
 pad = dfpad.not_outside(Passiv)
-cupPad_candidat = Passiv.ext_and(dfpad_pillar)
+cupPad_candidat = Passiv.ext_or(source.polygons("9/35")).ext_and(dfpad_pillar)
 dfpad_all = dfpad.ext_or(dfpad_pillar, dfpad_sbump)
 ThickGateOx_TGO_e = ThickGateOx.ext_space(0.86.um, consider_intersecting_edges: false, polygon_output: true)
 ThickGateOx_TGO_f = ThickGateOx.ext_width(0.86.um, consider_intersecting_edges: false, polygon_output: true)
@@ -1695,8 +1705,8 @@ Metal4_slit_not_pad = Metal4_slit.ext_not(pad)
 Metal5_slit_not_pad = Metal5_slit.ext_not(pad)
 TopMetal1_slit_not_pad = TopMetal1_slit.ext_not(pad)
 TopMetal2_slit_not_pad = TopMetal2_slit.ext_not(pad)
-Recog_or_dfpad_all = Recog.ext_or(dfpad_all)
-Recog_or_MIM_or_dfpad_all = MIM.ext_or(Recog, dfpad_all)
+Recog_or_dfpad_all = Recog.ext_or(dfpad_all, IND)
+Recog_or_MIM_or_dfpad_all = MIM.ext_or(Recog, dfpad_all, IND)
 Iso_PWell_Act = Activ.ext_and(nBuLay).ext_not(X1)
 V3_Nsram_outside_EdgeSeal = V3_Nsram.ext_outside(EdgeSeal)
 Act_EdgeSeal_Via3_edgC1_in_enc_tmp = Via3_edgC1_in.ext_enclosed(Act_EdgeSeal, 1.3.um, consider_touch_points: false, polygon_output: true)
@@ -2386,8 +2396,10 @@ if $fillerRules
 	    Metal1_filler.ext_space(0.42.um)
 	end.().output("M1Fil.b", "Min. Metal1:filler space = 0.42")
 	-> do
-	    Metal1_filler.ext_separation(TRANS, 1.0.um)
-	end.().output("M1Fil.d", "Min. Metal1:filler space to TRANS = 1.00")
+	    [ Metal1_filler.ext_separation(TRANS, 1.0.um),
+	      Metal1_filler.ext_and(TRANS)
+	    ].each { |result| result.output("M1Fil.d", "Min. Metal1:filler space to TRANS = 1.00") }
+	end.()
 end
 
 
@@ -2399,8 +2411,10 @@ if $fillerRules
 	    Metal2_filler.ext_space(0.42.um)
 	end.().output("M2Fil.b", "Min. Metal2:filler space = 0.42")
 	-> do
-	    Metal2_filler.ext_separation(TRANS, 1.0.um)
-	end.().output("M2Fil.d", "Min. Metal2:filler space to TRANS = 1.00")
+	    [ Metal2_filler.ext_separation(TRANS, 1.0.um),
+	      Metal2_filler.ext_and(TRANS)
+	    ].each { |result| result.output("M2Fil.d", "Min. Metal2:filler space to TRANS = 1.00") }
+	end.()
 end
 
 if $fillerRules
@@ -2411,8 +2425,10 @@ if $fillerRules
 	    Metal3_filler.ext_space(0.42.um)
 	end.().output("M3Fil.b", "Min. Metal3:filler space = 0.42")
 	-> do
-	    Metal3_filler.ext_separation(TRANS, 1.0.um)
-	end.().output("M3Fil.d", "Min. Metal3:filler space to TRANS = 1.00")
+	    [ Metal3_filler.ext_separation(TRANS, 1.0.um),
+	      Metal3_filler.ext_and(TRANS)
+	    ].each { |result| result.output("M3Fil.d", "Min. Metal3:filler space to TRANS = 1.00") }
+	end.()
 end
 
 if $fillerRules
@@ -2423,8 +2439,10 @@ if $fillerRules
 	    Metal4_filler.ext_space(0.42.um)
 	end.().output("M4Fil.b", "Min. Metal4:filler space = 0.42")
 	-> do
-	    Metal4_filler.ext_separation(TRANS, 1.0.um)
-	end.().output("M4Fil.d", "Min. Metal4:filler space to TRANS = 1.00")
+	    [ Metal4_filler.ext_separation(TRANS, 1.0.um),
+	      Metal4_filler.ext_and(TRANS)
+	    ].each { |result| result.output("M4Fil.d", "Min. Metal4:filler space to TRANS = 1.00") }
+	end.()
 end
 
 if $fillerRules
@@ -2435,8 +2453,10 @@ if $fillerRules
 	    Metal5_filler.ext_space(0.42.um)
 	end.().output("M5Fil.b", "Min. Metal5:filler space = 0.42")
 	-> do
-	    Metal5_filler.ext_separation(TRANS, 1.0.um)
-	end.().output("M5Fil.d", "Min. Metal5:filler space to TRANS = 1.00")
+	    [ Metal5_filler.ext_separation(TRANS, 1.0.um),
+	      Metal5_filler.ext_and(TRANS)
+	    ].each { |result| result.output("M5Fil.d", "Min. Metal5:filler space to TRANS = 1.00") }
+	end.()
 end
 
 -> (;via1NoES, x1, via1Array, via1In, via1BigArray, via1SepErr_1, via1SepErr_2) do
@@ -2520,8 +2540,10 @@ if $fillerRules
 	    TopMetal1_filler.ext_space(3.0.um)
 	end.().output("TM1Fil.b", "Min. TopMetal1:filler space = 3.00")
 	-> do
-	    TopMetal1_filler.ext_separation(TRANS, 4.9.um)
-	end.().output("TM1Fil.d", "Min. TopMetal1:filler space to TRANS = 4.90")
+	    [ TopMetal1_filler.ext_separation(TRANS, 4.9.um),
+	      TopMetal1_filler.ext_and(TRANS)
+	    ].each { |result| result.output("TM1Fil.d", "Min. TopMetal1:filler space to TRANS = 4.90") }
+	end.()
 end
 
 if $fillerRules
@@ -2532,8 +2554,10 @@ if $fillerRules
 	    TopMetal2_filler.ext_space(3.0.um)
 	end.().output("TM2Fil.b", "Min. TopMetal2:filler space = 3.00")
 	-> do
-	    TopMetal2_filler.ext_separation(TRANS, 4.9.um)
-	end.().output("TM2Fil.d", "Min. TopMetal2:filler space to TRANS = 4.90")
+	    [ TopMetal2_filler.ext_separation(TRANS, 4.9.um),
+	      TopMetal2_filler.ext_and(TRANS)
+	    ].each { |result| result.output("TM2Fil.d", "Min. TopMetal2:filler space to TRANS = 4.90") }
+	end.()
 end
 
 -> do
@@ -2700,8 +2724,10 @@ if $recommendedRules
 end
 
 -> do
-    cupPad_candidat.ext_separation(Act_EdgeSeal_not_HRACT, 30.0.um, consider_touch_points: false, polygon_output: true)
-end.().output("Padc.d", "Min. CuPillarPad space to EdgeSeal = 30.00")
+    [ cupPad_candidat.ext_separation(EdgeSeal, 30.0.um),
+      cupPad_candidat.ext_and(EdgeSeal)
+    ].each { |result| result.output("Padc.d", "Min. CuPillarPad space to EdgeSeal = 30.00") }
+end.()
 -> do
     Activ_edgA1_in.ext_width(3.5.um, metric: projection)
 end.().output("Seal.a_Activ", "Min. EdgeSeal-Activ width = 3.50")
@@ -2885,11 +2911,14 @@ end.().output("Slt.c.M1", "Max. Metal1 width without requiring a slit = 30.00")
     Metal1_slit.ext_and(pad)
 end.().output("Slt.e.M1", "No slits required on pads")
 -> do
-    Metal1_slit_not_pad.ext_enclosed(Metal1, 1.0.um)
-end.().output("Slt.f.M1", "Min. Metal1 enclosure of Metal1:slit = 1.00")
+    [ Metal1_slit_not_pad.ext_enclosed(Metal1, 1.0.um),
+      Metal1_slit_not_pad.ext_not(Metal1)
+    ].each { |result| result.output("Slt.f.M1", "Min. Metal1 enclosure of Metal1:slit = 1.00") }
+end.()
 -> do
     [ Metal1_slit_not_pad.ext_separation(Cont, 0.3.um),
-      Metal1_slit_not_pad.ext_separation(Via1, 0.3.um)
+      Metal1_slit_not_pad.ext_separation(Via1, 0.3.um),
+      Metal1_slit_not_pad.ext_and(Cont.ext_or(Via1))
     ].each { |result| result.output("Slt.h1", "Min. Metal1:slit space to Cont and Via1 = 0.30") }
 end.()
 -> do
@@ -2909,11 +2938,14 @@ end.().output("Slt.c.M2", "Max. Metal2 width without requiring a slit = 30.00")
     Metal2_slit.ext_and(pad)
 end.().output("Slt.e.M2", "No slits required on pads")
 -> do
-    Metal2_slit_not_pad.ext_enclosed(Metal2, 1.0.um)
-end.().output("Slt.f.M2", "Min. Metal2 enclosure of Metal2:slit = 1.00")
+    [ Metal2_slit_not_pad.ext_enclosed(Metal2, 1.0.um),
+      Metal2_slit_not_pad.ext_not(Metal2)
+    ].each { |result| result.output("Slt.f.M2", "Min. Metal2 enclosure of Metal2:slit = 1.00") }
+end.()
 -> do
     [ Metal2_slit_not_pad.ext_separation(Via1, 0.3.um),
-      Metal2_slit_not_pad.ext_separation(Via2, 0.3.um)
+      Metal2_slit_not_pad.ext_separation(Via2, 0.3.um),
+      Metal2_slit_not_pad.ext_and(Via1.ext_or(Via2))
     ].each { |result| result.output("Slt.h2.M2", "Min. Metal2:slit space to Via1 and Via2 = 0.30") }
 end.()
 -> do
@@ -2933,11 +2965,14 @@ end.().output("Slt.c.M3", "Max. Metal3 width without requiring a slit = 30.00")
     Metal3_slit.ext_and(pad)
 end.().output("Slt.e.M3", "No slits required on pads")
 -> do
-    Metal3_slit_not_pad.ext_enclosed(Metal3, 1.0.um)
-end.().output("Slt.f.M3", "Min. Metal3 enclosure of Metal2:slit = 1.00")
+    [ Metal3_slit_not_pad.ext_enclosed(Metal3, 1.0.um),
+      Metal3_slit_not_pad.ext_not(Metal3)
+    ].each { |result| result.output("Slt.f.M3", "Min. Metal3 enclosure of Metal2:slit = 1.00") }
+end.()
 -> do
     [ Metal3_slit_not_pad.ext_separation(Via2, 0.3.um),
-      Metal3_slit_not_pad.ext_separation(Via3, 0.3.um)
+      Metal3_slit_not_pad.ext_separation(Via3, 0.3.um),
+      Metal3_slit_not_pad.ext_and(Via2.ext_or(Via3))
     ].each { |result| result.output("Slt.h2.M3", "Min. Metal3:slit space to Via2 and Via3 = 0.30") }
 end.()
 -> do
@@ -2957,11 +2992,14 @@ end.().output("Slt.c.M4", "Max. Metal4 width without requiring a slit = 30.00")
     Metal4_slit.ext_and(pad)
 end.().output("Slt.e.M4", "No slits required on pads")
 -> do
-    Metal4_slit_not_pad.ext_enclosed(Metal4, 1.0.um)
-end.().output("Slt.f.M4", "Min. Metal4 enclosure of Metal4:slit = 1.00")
+    [ Metal4_slit_not_pad.ext_enclosed(Metal4, 1.0.um),
+      Metal4_slit_not_pad.ext_not(Metal4)
+    ].each { |result| result.output("Slt.f.M4", "Min. Metal4 enclosure of Metal4:slit = 1.00") }
+end.()
 -> do
     [ Metal4_slit_not_pad.ext_separation(Via3, 0.3.um),
-      Metal4_slit_not_pad.ext_separation(Via4, 0.3.um)
+      Metal4_slit_not_pad.ext_separation(Via4, 0.3.um),
+      Metal4_slit_not_pad.ext_and(Via3.ext_or(Via4))
     ].each { |result| result.output("Slt.h2.M4", "Min. Metal4:slit space to Via3 and Via4 = 0.30") }
 end.()
 -> do
@@ -2981,14 +3019,17 @@ end.().output("Slt.c.M5", "Max. Metal5 width without requiring a slit = 30.00")
     Metal5_slit.ext_and(pad)
 end.().output("Slt.e.M5", "No slits required on pads")
 -> do
-    Metal5_slit_not_pad.ext_enclosed(Metal5, 1.0.um)
-end.().output("Slt.f.M5", "Min. Metal5 enclosure of Metal5:slit = 1.00")
+    [ Metal5_slit_not_pad.ext_enclosed(Metal5, 1.0.um),
+      Metal5_slit_not_pad.ext_not(Metal5)
+    ].each { |result| result.output("Slt.f.M5", "Min. Metal5 enclosure of Metal5:slit = 1.00") }
+end.()
 -> do
     Metal5_slit_MIM_Slt_g_M5_sep.dup
 end.().output("Slt.g.M5", "Min. Metal5:slit and TopMetal1:slit space to MIM = 0.60")
 -> do
     [ Metal5_slit_not_pad.ext_separation(Via4, 0.3.um),
-      Metal5_slit_not_pad.ext_separation(TopVia1, 0.3.um)
+      Metal5_slit_not_pad.ext_separation(TopVia1, 0.3.um),
+      Metal5_slit_not_pad.ext_and(Via4.ext_or(TopVia1))
     ].each { |result| result.output("Slt.h2.M5", "Min. Metal5:slit space to Via4 and Via5 = 0.30") }
 end.()
 -> do
@@ -3008,14 +3049,19 @@ end.().output("Slt.c.TM1", "Max. TopMetal1 width without requiring a slit = 30.0
     TopMetal1_slit.ext_and(pad)
 end.().output("Slt.e.TM1", "No slits required on pads")
 -> do
-    TopMetal1_slit_not_pad.ext_enclosed(TopMetal1, 1.0.um)
-end.().output("Slt.f.TM1", "Min. TopMetal1 enclosure of TopMetal1:slit = 1.00")
+    [ TopMetal1_slit_not_pad.ext_enclosed(TopMetal1, 1.0.um),
+      TopMetal1_slit_not_pad.ext_not(TopMetal1)
+    ].each { |result| result.output("Slt.f.TM1", "Min. TopMetal1 enclosure of TopMetal1:slit = 1.00") }
+end.()
 -> do
     TopMetal1_slit_MIM_Slt_g_TM1_sep.dup
 end.().output("Slt.g.TM1", "Min. Metal5:slit and TopMetal1:slit space to MIM = 0.60")
 -> do
-    TopMetal1_slit_not_pad.ext_separation(TopVia1, 1.0.um)
-end.().output("Slt.h3", "Min. TopMetal1:slit space to TopVia1 and TopVia2 = 1.00")
+    [ TopMetal1_slit_not_pad.ext_separation(TopVia1, 1.0.um),
+      TopMetal1_slit_not_pad.ext_separation(TopVia2, 1.0.um),
+      TopMetal1_slit_not_pad.ext_and(TopVia1.ext_or(TopVia2))
+    ].each { |result| result.output("Slt.h3", "Min. TopMetal1:slit space to TopVia1 and TopVia2 = 1.00") }
+end.()
 -> do
     TopMetal2_slit_not_pad.ext_width(2.8.um)
 end.().output("Slt.a.TM2", "Min. TopMetal2:slit width = 2.80")
@@ -3033,11 +3079,15 @@ end.().output("Slt.c.TM2", "Max. TopMetal2 width without requiring a slit = 30.0
     TopMetal2_slit.ext_and(pad)
 end.().output("Slt.e.TM2", "No slits required on pads")
 -> do
-    TopMetal2_slit_not_pad.ext_enclosed(TopMetal2, 1.0.um)
-end.().output("Slt.f.TM2", "Min. TopMetal2 enclosure of TopMetal2:slit = 1.00")
+    [ TopMetal2_slit_not_pad.ext_enclosed(TopMetal2, 1.0.um),
+      TopMetal2_slit_not_pad.ext_not(TopMetal2)
+    ].each { |result| result.output("Slt.f.TM2", "Min. TopMetal2 enclosure of TopMetal2:slit = 1.00") }
+end.()
 -> do
-    TopMetal2_slit_not_pad.ext_separation(TopVia2, 1.0.um)
-end.().output("Slt.h4", "Min. TopMetal2:slit space to TopVia2 = 1.00")
+    [ TopMetal2_slit_not_pad.ext_separation(TopVia2, 1.0.um),
+      TopMetal2_slit_not_pad.ext_and(TopVia2)
+    ].each { |result| result.output("Slt.h4", "Min. TopMetal2:slit space to TopVia2 = 1.00") }
+end.()
 -> do
     PActHV_digi.ext_outside(SVaricap_or_schottky_nbl1).ext_enclosed(NWell, 0.31.um, consider_overlaps_as_errors: true)
 end.().output("NW.c1.dig", "Min. NWell enclosure of P+Activ inside ThickGateOx inside DigiBnd = 0.31")
@@ -3048,17 +3098,23 @@ end.().output("NW.d1.dig", "Min. NWell space to external N+Activ inside ThickGat
     NAct_NWellHV_digi.ext_enclosed(NWell, 0.24.um, consider_overlaps_as_errors: true)
 end.().output("NW.e1.dig", "Min. NWell enclosure of NWell tie surrounded entirely by NWell in N+Activ inside ThickGateOx inside DigiBnd = 0.24")
 -> do
-    LBE.ext_with_area([["<", 250000.0.um2]])
+    LBE.ext_with_area([["<", 30000.0.um2]])
 end.().output("LBE.b2", "Min. LBE area (µm²) = 30000.00")
 -> do
-    LBE.ext_separation(dfpad, 50.0.um, consider_intersecting_edges: false, ignore_non_axis_aligned_edges: true)
-end.().output("LBE.e.dfPad", "Min. LBE space to dfpad and Passiv = 50.00")
+    [ LBE.ext_separation(dfpad, 50.0.um),
+      LBE.ext_and(dfpad)
+    ].each { |result| result.output("LBE.e.dfPad", "Min. LBE space to dfpad and Passiv = 50.00") }
+end.()
 -> do
-    LBE.ext_separation(Passiv, 50.0.um, consider_intersecting_edges: false, ignore_non_axis_aligned_edges: true)
-end.().output("LBE.e.Passiv", "Min. LBE space to dfpad and Passiv = 50.00")
+    [ LBE.ext_separation(Passiv, 50.0.um),
+      LBE.ext_and(Passiv)
+    ].each { |result| result.output("LBE.e.Passiv", "Min. LBE space to dfpad and Passiv = 50.00") }
+end.()
 -> do
-    LBE.ext_separation(Activ, 30.0.um, consider_intersecting_edges: false, ignore_non_axis_aligned_edges: true)
-end.().output("LBE.f", "Min. LBE space to Activ = 30.00")
+    [ LBE.ext_separation(Activ, 30.0.um),
+      LBE.ext_and(Activ)
+    ].each { |result| result.output("LBE.f", "Min. LBE space to Activ = 30.00") }
+end.()
 
 puts("Number of DRC errors for maximum rule set: #{$drc_error_count}")
 
