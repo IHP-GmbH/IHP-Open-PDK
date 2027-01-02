@@ -69,6 +69,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 #### LVS / DRC
 - KLayout LVS: removed unconditional global device purging from rule deck ([#1105](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1105), [#1126](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1126))
 - KLayout LVS: inductor metal stack now configurable per PDK ([#1068](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1068))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout DRC: `Pas.c` is now also checked in a layout without sealring. `MIM.d` (`ihp-sg13g2`) also checks Vmim and reports a via that crosses the edge of the MIM. `Pad.i` also reports solder bump and copper pillar pads without top metal. Some layouts may get new errors
 - KLayout LVS: metal resistors mapped to `R` prefix ([#1046](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1046))
 - KLayout DRC: removed irrelevant off-grid checks ([#1025](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1025))
 - KLayout DRC: `latchUp` flag set to true by default

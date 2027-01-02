@@ -41,8 +41,17 @@ if TABLES.include?('mim') || BEOL
     # Rule MIM.d: MIM enclosure of TopVia1 is 0.36 um
     logger.info('Executing rule MIM.d')
     mim_d_value = drc_rules['Mim_d'].to_f
-    mim_d = topvia1_drw.enclosed(mim_drw, mim_d_value.um, euclidian)
+    # Vmim can be used instead of TopVia1
+    mim_d_via = topvia1_drw.join(vmim_drw)
+    # 1 dbu: at distance zero the polygon has no area and the marker would be dropped
+    mim_d_l1 = mim_d_via.enclosed(mim_drw, mim_d_value.um, euclidian).polygons(1.dbu)
+    # The check above ignores the part of a via outside of the MIM
+    mim_d_l2 = mim_d_via.overlapping(mim_drw).not(mim_drw)
+    mim_d = mim_d_l1.join(mim_d_l2)
     mim_d.output('MIM.d', "6.11. MIM.d : Min. MIM enclosure of TopVia1 is #{mim_d_value} um")
+    mim_d_via.forget
+    mim_d_l1.forget
+    mim_d_l2.forget
     mim_d.forget
 
     if RECOMMENDED
