@@ -123,6 +123,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout LVS: fixed LVS testing regression (#1126)
 - LVS: fixed SBD under CMIM issue; added testcase ([#1030](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1030))
 - KLayout DRC: fixed CNT-A modular detection ([#887](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/887))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout LVS: two `cap_cmomi` or `cap_cmomf` whose markers touch or overlap are now an error in both modes. Before, flat mode took them for one if their ports are connected by pins of the parent cell, and matched a netlist with a single capacitor
 - KLayout DRC: fixed filler space/notch violations ([#924](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/924))
 - KLayout DRC: fixed Metal density min/max values
 - KLayout LVS: fixed swapped `we`/`le` parameters on rotated `npn13G2`, `npn13G2l` and `npn13G2v` (HBT) devices ([#1427](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1427))

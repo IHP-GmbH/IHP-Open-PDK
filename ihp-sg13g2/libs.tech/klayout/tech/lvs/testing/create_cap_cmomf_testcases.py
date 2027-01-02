@@ -58,6 +58,7 @@
 #       cmomf_one_marker.gds   the same two caps under one marker drawn by hand
 #       cmomf_one_marker_flat1.gds, cmomf_one_marker_flat2.gds
 #                              the same, one of the two caps drawn in the strap cell
+#       cmomf_marker_*.gds     markers that overlap, are in parts or are drawn twice
 #
 # The malformed layouts carry a well formed cap alongside the broken one, so that
 # each one exercises a comparison rather than an empty cell. cmomf_all_dropped.gds
@@ -432,14 +433,14 @@ def build_merged():
     """Two caps whose Recog.momf markers are merged, next to a well formed cap.
 
     get_connectivity ties core to core, so two touching markers become a single
-    device cluster carrying four pin ports. CapMomExtractor then takes the
-    ports.size != 2 branch, which reports an extraction error naming the marker,
-    so both of those devices are left out and no comparison runs.
+    device cluster. CapMomExtractor reports an extraction error for a cluster with
+    more than one marker, so both of those devices are left out and no comparison
+    runs.
 
     The markers are joined by a bridging rectangle rather than by abutting the
-    two devices, so the case isolates the port-count path and does not also
-    short the two combs together. The third, untouched cap is there so the
-    partial extracted netlist still holds a device.
+    two devices, so the case does not also short the two combs together. The
+    third, untouched cap is there so the partial extracted netlist still holds a
+    device.
     """
     layout = _new_layout()
     top = layout.create_cell("cmomf_merged")
@@ -517,27 +518,30 @@ def build_parent_pins():
     _write(layout, os.path.join(CHECKS_DIR, "cmomf_parent_pins.gds"))
 
 
-def build_parent_strap():
+def build_parent_strap(overlap=0.0, file_name="cmomf_parent_strap.gds"):
     """Two caps with touching markers and their ports strapped in parallel.
 
     The second cap is mirrored at the top edge of the first one. Each strap of
     the parent cell is also drawn as a pin, so it covers one port of both caps.
-    Merging the pins would leave two ports and one device, so this layout must
-    end in the port count error and not in a match with a single cap.
+    Merging the pins would leave two ports and one device. The extractor has to
+    report the touching markers, so that no netlist matches.
+
+    With an overlap the markers share an area, which is the same error.
     """
     layout = _new_layout()
     top = layout.create_cell("cmomf_parent_strap")
     cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5)
     marker = cell.dbbox(layout.layer(*RECOG_MOMF))
     top.insert(pya.DCellInstArray(cell, pya.DTrans()))
-    top.insert(pya.DCellInstArray(cell, pya.DTrans(0, True, 0, 2 * marker.top)))
+    axis = 2 * marker.top - overlap
+    top.insert(pya.DCellInstArray(cell, pya.DTrans(0, True, 0, axis)))
 
     for box in _pin_boxes(layout, cell, TOP_METAL):
-        strap = pya.DBox(box.left, box.bottom, box.right, 2 * marker.top - box.bottom)
+        strap = pya.DBox(box.left, box.bottom, box.right, axis - box.bottom)
         for purpose in (0, 2):
             top.shapes(layout.layer(METAL_LAYER[TOP_METAL], purpose)).insert(strap)
 
-    _write(layout, os.path.join(CHECKS_DIR, "cmomf_parent_strap.gds"))
+    _write(layout, os.path.join(CHECKS_DIR, file_name))
 
 
 def build_one_marker(file_name="cmomf_one_marker.gds", flat=None):
@@ -577,6 +581,53 @@ def build_one_marker(file_name="cmomf_one_marker.gds", flat=None):
     _write(layout, os.path.join(CHECKS_DIR, file_name))
 
 
+def build_marker_shapes():
+    """One cap with a marker that is drawn twice, and one with a marker in two parts.
+
+    The first is the same device placed twice at the same place and extracts as
+    one. The second has no marker of a PCell, which the extractor has to report.
+    Both have the top cell name and the pins of build_parent_pins, to share its
+    netlist.
+    """
+    for file_name, count in (("cmomf_marker_twice.gds", 2), ("cmomf_marker_split.gds", 1)):
+        layout = _new_layout()
+        top = layout.create_cell("cmomf_parent_pins")
+        cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5)
+        for _ in range(count):
+            top.insert(pya.DCellInstArray(cell, pya.DTrans()))
+        for box in _pin_boxes(layout, cell, TOP_METAL):
+            top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 2)).insert(box)
+        if count == 1:
+            top.flatten(-1, True)
+            marker = top.shapes(layout.layer(*RECOG_MOMF))
+            box = top.dbbox(layout.layer(*RECOG_MOMF))
+            marker.clear()
+            marker.insert(pya.DBox(box.left, box.bottom, box.center().x, box.top))
+            marker.insert(pya.DBox(box.center().x, box.bottom, box.right, box.top))
+        _write(layout, os.path.join(CHECKS_DIR, file_name))
+
+
+def build_marker_parent():
+    """One cap whose marker is drawn again by the parent cell, with pins on its ports.
+
+    In deep mode the pins are shapes of their own, and the marker is there twice.
+    One cap and two caps at the same place look the same then, so the extractor
+    has to report the port count instead of merging the pins.
+
+    The top cell name is the one of build_parent_pins, to share its netlist.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomf_parent_pins")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=5)
+    top.insert(pya.DCellInstArray(cell, pya.DTrans()))
+    recog = layout.layer(*RECOG_MOMF)
+    top.shapes(recog).insert(cell.dbbox(recog))
+    for box in _pin_boxes(layout, cell, TOP_METAL):
+        top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 2)).insert(box.enlarged(-0.01, -0.01))
+
+    _write(layout, os.path.join(CHECKS_DIR, "cmomf_marker_parent.gds"))
+
+
 def main():
     print("Generating cap_cmomf LVS testcase layouts")
     build_original()
@@ -594,6 +645,9 @@ def main():
     build_one_marker()
     build_one_marker("cmomf_one_marker_flat1.gds", flat=0)
     build_one_marker("cmomf_one_marker_flat2.gds", flat=1)
+    build_parent_strap(overlap=0.1, file_name="cmomf_marker_overlap.gds")
+    build_marker_shapes()
+    build_marker_parent()
     print("Done.")
 
 

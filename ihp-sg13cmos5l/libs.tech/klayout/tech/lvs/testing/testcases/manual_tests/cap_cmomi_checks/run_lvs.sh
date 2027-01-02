@@ -86,9 +86,9 @@ run_case "2_chain_missing_device" \
 run_case "3_same_feed_shorted" \
   "cmomi_short_same.gds" "cmomi_short_same" "short_same.cdl" "FAIL"
 
-# Two caps under one merged Recog.mom marker. Four ports in one cluster, so
-# CapMomExtractor cannot tell which pins belong to which device and reports an
-# extraction error naming the marker.
+# Two caps whose Recog.mom markers are joined by a drawn one. Every device needs a
+# marker of its own, so CapMomExtractor reports an extraction error naming the device
+# it was extracting.
 run_case "4_merged_markers" \
   "cmomi_merged.gds" "cmomi_merged" "merged.cdl" "ERROR"
 
@@ -168,7 +168,7 @@ run_case "14_parallel_multiplier" \
 # Two caps under one marker drawn by hand, their ports strapped by pins of the parent cell,
 # and one cap in the netlist. Merging the pins would make one cap of them. The pins of one
 # cap reach 5 nm beyond the marker and must be seen although they are not inside.
-run_case "15_one_marker_wide" \
+run_case "15_one_marker_wide_deep" \
   "cmomi_one_marker_wide.gds" "cmomi_parent_strap" "parent_strap.cdl" "ERROR" "deep"
 
 # m=1 as a division with blanks and with another m in a comment behind it. A value that is
@@ -183,11 +183,16 @@ run_case "17_wrong_m_division" \
 run_case "18_wrong_m_comment" \
   "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m_comment.cdl" "FAIL"
 
+# The marker of one cap drawn again by the parent cell, with pins on both ports. Deep
+# mode cannot tell one cap from two at the same place here.
+run_case "19_marker_parent_deep" \
+  "cmomi_marker_parent.gds" "cmomi_parent_pins" "parent_pins.cdl" "ERROR" "deep"
+
 if [[ "${FAILED}" -ne 0 ]]; then
   echo "cap_cmomi checks FAILED (${FAILED} case(s) did not behave as recorded)."
   echo "Logs: ${RUN_ROOT}"
   exit 1
 fi
 
-echo "cap_cmomi checks PASSED (18 cases behaved as recorded)."
+echo "cap_cmomi checks PASSED (19 cases behaved as recorded)."
 echo "Logs: ${RUN_ROOT}"

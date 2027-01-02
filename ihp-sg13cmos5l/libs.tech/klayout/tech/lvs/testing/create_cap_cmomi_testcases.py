@@ -47,6 +47,7 @@
 #       cmomi_feed_none.gds    'none' feed, an array with no feed structure
 #       cmomi_one_marker_wide.gds  two caps under one marker, pins reach out of it
 #       cmomi_hier_wired.gds   the hierarchy of cap_cmomi_hier, but wired to the top
+#       cmomi_marker_parent.gds a cap with its marker drawn twice and pins on its ports
 #
 # The malformed layouts carry a well formed cap alongside the broken one, so that
 # each one exercises a comparison rather than an empty cell. cmomi_all_dropped.gds
@@ -393,14 +394,14 @@ def build_merged():
     """Two caps whose Recog.mom markers are merged, next to a well formed cap.
 
     get_connectivity ties core to core, so two touching markers become a single
-    device cluster carrying four pin ports. CapMomExtractor then takes the
-    ports.size != 2 branch, which reports an extraction error naming the marker,
-    so both of those devices are left out and no comparison runs.
+    device cluster. CapMomExtractor reports an extraction error for a cluster with
+    more than one marker, so both of those devices are left out and no comparison
+    runs.
 
     The markers are joined by a bridging rectangle rather than by abutting the
-    two devices, so the case isolates the port-count path and does not also
-    short the two combs together. The third, untouched cap is there so the
-    partial extracted netlist still holds a device.
+    two devices, so the case does not also short the two combs together. The
+    third, untouched cap is there so the partial extracted netlist still holds a
+    device.
     """
     layout = _new_layout()
     top = layout.create_cell("cmomi_merged")
@@ -497,6 +498,25 @@ def build_one_marker_wide(reach=0.005):
     _write(layout, os.path.join(CHECKS_DIR, "cmomi_one_marker_wide.gds"))
 
 
+def build_marker_parent():
+    """One cap whose marker is drawn again by the parent cell, with pins on its ports.
+
+    In deep mode the pins are shapes of their own, and the marker is there twice.
+    One cap and two caps at the same place look the same then, so the extractor
+    has to report the port count instead of merging the pins.
+    """
+    layout = _new_layout()
+    top = layout.create_cell("cmomi_parent_pins")
+    cell = _pcell(layout, w=5e-6, l=5e-6, mmin=1, mmax=4, feed="double")
+    top.insert(pya.DCellInstArray(cell, pya.DTrans()))
+    recog = layout.layer(*RECOG_MOM)
+    top.shapes(recog).insert(cell.dbbox(recog))
+    for box in _pin_boxes(layout, cell, TOP_METAL):
+        top.shapes(layout.layer(METAL_LAYER[TOP_METAL], 2)).insert(box.enlarged(-0.01, -0.01))
+
+    _write(layout, os.path.join(CHECKS_DIR, "cmomi_marker_parent.gds"))
+
+
 def main():
     print("Generating cap_cmomi LVS testcase layouts")
     build_original()
@@ -510,6 +530,7 @@ def main():
     build_all_dropped()
     build_feed_none()
     build_one_marker_wide()
+    build_marker_parent()
     print("Done.")
 
 

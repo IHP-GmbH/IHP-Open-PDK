@@ -79,7 +79,6 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
   end
 
   def extract_devices(layer_geometry)
-    core = layer_geometry[0]
     # layer_geometry index == define_layer order: m1p=1 .. m5p=5.
     metal_ports = { 1 => layer_geometry[1], 2 => layer_geometry[2],
                     3 => layer_geometry[3], 4 => layer_geometry[4],
@@ -89,7 +88,22 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
                    3 => layer_geometry[9], 4 => layer_geometry[10],
                    5 => layer_geometry[11] }
 
-    dev_mk.merged.each do |region|
+    # The PCells draw one marker shape for each device. Take the shapes as drawn
+    # and not merged: markers that touch or overlap come as one cluster, and they
+    # can be two devices or one device with a marker in pieces. The layout does
+    # not tell which, so nothing is extracted. Only exact copies of a marker at the
+    # same place count as one.
+    markers = dev_mk.each.to_a.uniq
+    if markers.size > 1
+      msg = "#{@name}: #{markers.size} recognition markers touch or overlap. The devices " \
+            "are not extracted. Every device needs one marker of its own. Leave a space " \
+            "between two devices, or merge a marker that is in pieces."
+      $logger.error(msg)
+      markers.each { |marker| error(msg, marker) }
+      return
+    end
+
+    markers.each do |marker|
       # Collect each port polygon together with the layer index that carries its
       # metal connectivity. 'double'/'none' put both pins on the top metal (same
       # index); 'same' stacks them on adjacent metals (two indices).
@@ -101,8 +115,9 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
       # In deep mode a pin that the parent cell draws on a port is a shape of its
       # own, so merge the shapes before counting them again. A pin strap across
       # two devices must not turn their four ports into two, because one device
-      # would be lost. So merge only under a single marker, and only if all shapes
-      # of a port have an area in common, which the ports of two devices have not.
+      # would be lost. So merge only under a marker that is drawn once, and only if
+      # all shapes of a port have an area in common, which the ports of two devices
+      # have not.
       # The pins as drawn count too, because a strap hides the pins of its own cell.
       if ports.size != 2 && dev_mk.count == 1
         merged = []
@@ -124,9 +139,7 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
       # here, and if the cell holds nothing else the circuit is then left empty
       # and drops out of the layout netlist altogether, at which point the
       # comparison matches any schematic at all. An info line is not enough to
-      # notice that. The usual cause is two devices placed close enough for
-      # their markers to touch, which merges them into one cluster carrying four
-      # ports and takes out BOTH.
+      # notice that. The usual cause is a marker that is drawn by hand.
       #
       # The message names the device it is extracting rather than a fixed
       # cap_cmomi, because two devices now share this extractor and a fixed name
@@ -134,9 +147,9 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
       if ports.size != 2
         msg = "#{@name}: expected exactly 2 port regions under its recognition " \
               "marker, found #{ports.size}. The device is not extracted. Check " \
-              "for markers of adjacent devices touching or overlapping."
+              "for a marker that is not the one of a PCell."
         $logger.error(msg)
-        error(msg, region)
+        error(msg, marker)
         next
       end
 
@@ -144,7 +157,7 @@ class CapMomExtractor < RBA::GenericDeviceExtractor
 
       # Measure L and W from the marker bounding box:
       #   l -> X extent (finger length), w -> Y extent (row stacking).
-      bbox = core.merged.bbox
+      bbox = marker.bbox
       device.set_parameter('l', bbox.width * $unit)
       device.set_parameter('w', bbox.height * $unit)
 

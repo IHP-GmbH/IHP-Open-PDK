@@ -100,7 +100,7 @@ This table summarizes the supported schematic-side device syntax used by the LVS
 
   Two consequences of topological matching are worth knowing before trusting a green run. `mmin`/`mmax`/`feed` are read from the netlist and then dropped; they are not device parameters. A device on `mmin=4..mmax=5` has the same footprint, the same marker bounding box and its pins on the same top metal as one on `mmin=1..mmax=5`, so **a cap on the wrong metal band matches silently** while its capacitance differs substantially. And `w`/`l` as extracted are the `Recog.mom` bounding box *including the feed pads*, so they never equalled the schematic values anyway. Deriving the band from the geometry is not a fix: `metalN.and(marker)` cannot tell the device's own metal from routing that happens to cross over it, so it misreports as soon as anything is routed above the cap. Doing this properly needs the PCell to encode the band in the markup.
 
-  A marker that does not hold exactly two pin ports is reported as an **extraction error**, and the run then aborts before the comparison rather than producing a verdict (a partial extracted netlist is still written). The usual cause is two `cap_cmomi` placed close enough for their `Recog.mom` to touch, which merges them into one cluster with four ports and takes out both devices. This used to be a log line, and if the cell held nothing else the emptied circuit dropped out of the layout netlist and the comparison then matched any schematic at all.
+  A marker that does not hold exactly two pin ports is reported as an **extraction error**, and the run then aborts before the comparison rather than producing a verdict (a partial extracted netlist is still written). Markers that touch or overlap are reported the same way, because they can be two devices or one device with a marker in pieces. Leave a space between two `cap_cmomi`, and merge a marker that is in pieces before the export. Only exact copies of a marker at the same place count as one, so a second marker inside the first one has to be removed. In deep mode a copy still is an error if the parent cell also draws pins on the ports. This used to be a log line, and if the cell held nothing else the emptied circuit dropped out of the layout netlist and the comparison then matched any schematic at all.
 
   `m` is compared. Parallel caps with the same `w`/`l` are combined into one device and their `m` is summed, so three placements match one line with `m=3`. `m` can use parameters of the same subcircuit and global ones of the netlist file. If LVS cannot evaluate `m`, it gives a warning and `m` counts as 1.
 
@@ -153,10 +153,10 @@ fail, and the cases that record a limitation, live in a separate suite:
   make test-LVS-cmomi-checks
 ```
 
-Each of its 27 cases declares the verdict it expects (8 FAIL, 7 ERROR and 12
+Each of its 37 cases declares the verdict it expects (8 FAIL, 15 ERROR and 14
 PASS), and the suite fails if any case stops behaving the way it is recorded to
 behave. ERROR means the extractor rejected the layout and the run aborted before
-any comparison. The twelve passing cases are as load bearing as the rest: most of them
+any comparison. The fourteen passing cases are as load bearing as the rest: most of them
 record what `cap_cmomi` matching does *not* check, which would otherwise only be
 visible by reading the rule decks. See note [`C4`](#note-c4).
 
@@ -168,7 +168,7 @@ The same idea for the fringe capacitor:
   make test-LVS-cmomf-checks
 ```
 
-23 cases (7 FAIL, 6 ERROR and 10 PASS). Most of them mirror the cmomi suite,
+33 cases (7 FAIL, 14 ERROR and 12 PASS). Most of them mirror the cmomi suite,
 because both devices go through the same extractor and the same device class.
 Four have no counterpart there: a mirrored placement, which is what the terminal
 equivalence exists for; one cap of each kind side by side, holding the marker

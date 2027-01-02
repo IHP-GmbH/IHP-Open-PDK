@@ -86,8 +86,8 @@ run_case "2_chain_missing_device" \
 run_case "3_same_feed_shorted" \
   "cmomi_short_same.gds" "cmomi_short_same" "short_same.cdl" "FAIL"
 
-# Two caps under one merged Recog.mom marker. Four ports in one cluster, so
-# CapMomExtractor cannot tell which pins belong to which device and reports an
+# Two caps whose Recog.mom markers are joined by a drawn one. Every device needs a
+# marker of its own, so CapMomExtractor reports an
 # extraction error naming the marker.
 run_case "4_merged_markers" \
   "cmomi_merged.gds" "cmomi_merged" "merged.cdl" "ERROR"
@@ -152,58 +152,91 @@ run_case "14_parent_pins" \
   "cmomi_parent_pins.gds" "cmomi_parent_pins" "parent_pins.cdl" "PASS" "deep"
 
 # Two caps with touching markers and strapped ports, and one of them in the netlist.
-# The pins must not be merged here, otherwise both caps are extracted as one.
+# This can also be one cap with a marker in two parts, so it is an error. Flat mode
+# used to extract both caps as one and matched.
 run_case "15_parent_strap" \
+  "cmomi_parent_strap.gds" "cmomi_parent_strap" "parent_strap.cdl" "ERROR"
+run_case "16_parent_strap_deep" \
   "cmomi_parent_strap.gds" "cmomi_parent_strap" "parent_strap.cdl" "ERROR" "deep"
 
-# The same two caps and straps under one marker drawn by hand. Merging the pins would
-# also make one cap of them here.
-run_case "16_one_marker" \
+# The same layout with both caps in the netlist.
+run_case "17_parent_strap_two" \
+  "cmomi_parent_strap.gds" "cmomi_parent_strap" "parent_strap_two.cdl" "ERROR"
+run_case "18_parent_strap_two_deep" \
+  "cmomi_parent_strap.gds" "cmomi_parent_strap" "parent_strap_two.cdl" "ERROR" "deep"
+
+# The second cap is moved 0.1 um into the first one, so the markers overlap.
+run_case "19_marker_overlap" \
+  "cmomi_marker_overlap.gds" "cmomi_parent_strap" "parent_strap_two.cdl" "ERROR"
+run_case "20_marker_overlap_deep" \
+  "cmomi_marker_overlap.gds" "cmomi_parent_strap" "parent_strap_two.cdl" "ERROR" "deep"
+
+# One cap placed twice at the same place is one device.
+run_case "21_marker_twice" \
+  "cmomi_marker_twice.gds" "cmomi_parent_pins" "parent_pins.cdl" "PASS"
+run_case "22_marker_twice_deep" \
+  "cmomi_marker_twice.gds" "cmomi_parent_pins" "parent_pins.cdl" "PASS" "deep"
+
+# The marker of one cap in two parts, each with a half of both ports. This must not
+# match as two caps.
+run_case "23_marker_split" \
+  "cmomi_marker_split.gds" "cmomi_parent_pins" "parent_pins.cdl" "ERROR"
+run_case "24_marker_split_deep" \
+  "cmomi_marker_split.gds" "cmomi_parent_pins" "parent_pins.cdl" "ERROR" "deep"
+
+# Two strapped caps under one marker drawn by hand. Merging the pins would make one
+# cap of them.
+run_case "25_one_marker_deep" \
   "cmomi_one_marker.gds" "cmomi_parent_strap" "parent_strap.cdl" "ERROR" "deep"
 
 # The same again, but one of the two caps is drawn in the cell of the straps, first the
 # lower one and then the upper one. Its pins are merged with the straps there, so only
 # the pins as drawn show that there are two caps.
-run_case "17_one_marker_flat1" \
+run_case "26_one_marker_flat1_deep" \
   "cmomi_one_marker_flat1.gds" "cmomi_parent_strap" "parent_strap.cdl" "ERROR" "deep"
 
-run_case "18_one_marker_flat2" \
+run_case "27_one_marker_flat2_deep" \
   "cmomi_one_marker_flat2.gds" "cmomi_parent_strap" "parent_strap.cdl" "ERROR" "deep"
+
+# The marker of one cap drawn again by the parent cell, with pins on both ports. Deep
+# mode cannot tell one cap from two at the same place here.
+run_case "28_marker_parent_deep" \
+  "cmomi_marker_parent.gds" "cmomi_parent_pins" "parent_pins.cdl" "ERROR" "deep"
 
 # The layout of the parent pins case against a wrong m, as a number and as an expression
 # with blanks.
-run_case "19_parent_pins_wrong_m" \
+run_case "29_parent_pins_wrong_m" \
   "cmomi_parent_pins.gds" "cmomi_parent_pins" "parent_pins_wrong_m.cdl" "FAIL" "deep"
 
-run_case "20_parent_pins_wrong_m_blanks" \
+run_case "30_parent_pins_wrong_m_blanks" \
   "cmomi_parent_pins.gds" "cmomi_parent_pins" "parent_pins_wrong_m_blanks.cdl" "FAIL" "deep"
 
 # The same layout with m from global parameters, right and wrong. An unknown name gives a
 # warning, and m counts as 1.
-run_case "21_parent_pins_global_m" \
+run_case "31_parent_pins_global_m" \
   "cmomi_parent_pins.gds" "cmomi_parent_pins" "parent_pins_global_m.cdl" "PASS" "deep"
 
-run_case "22_parent_pins_global_wrong_m" \
+run_case "32_parent_pins_global_wrong_m" \
   "cmomi_parent_pins.gds" "cmomi_parent_pins" "parent_pins_global_wrong_m.cdl" "FAIL" "deep"
 
-run_case "23_parent_pins_unknown_m" \
+run_case "33_parent_pins_unknown_m" \
   "cmomi_parent_pins.gds" "cmomi_parent_pins" "parent_pins_unknown_m.cdl" "PASS" "deep"
 
-# The layout of case 17, but the two pins of the cap that is drawn in the cell of the straps
+# The layout of case 26, but the two pins of the cap that is drawn in the cell of the straps
 # reach 5 nm beyond the marker. They must be seen although they are not inside.
-run_case "24_one_marker_wide" \
+run_case "34_one_marker_wide_deep" \
   "cmomi_one_marker_wide.gds" "cmomi_parent_strap" "parent_strap.cdl" "ERROR" "deep"
 
 # m=1 as a division with blanks and with another m in a comment behind it. A value that is
 # no number gives a warning and counts as 1.
-run_case "25_m_forms" \
+run_case "35_m_forms" \
   "cmomi_chain.gds" "cmomi_chain" "chain_m_forms.cdl" "PASS"
 
 # The same with m=2, which the layout does not have.
-run_case "26_wrong_m_division" \
+run_case "36_wrong_m_division" \
   "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m_division.cdl" "FAIL"
 
-run_case "27_wrong_m_comment" \
+run_case "37_wrong_m_comment" \
   "cmomi_chain.gds" "cmomi_chain" "chain_wrong_m_comment.cdl" "FAIL"
 
 if [[ "${FAILED}" -ne 0 ]]; then
@@ -212,5 +245,5 @@ if [[ "${FAILED}" -ne 0 ]]; then
   exit 1
 fi
 
-echo "cap_cmomi checks PASSED (27 cases behaved as recorded)."
+echo "cap_cmomi checks PASSED (37 cases behaved as recorded)."
 echo "Logs: ${RUN_ROOT}"
