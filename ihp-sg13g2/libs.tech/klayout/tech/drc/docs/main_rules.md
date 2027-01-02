@@ -151,6 +151,13 @@
 |Sdiod.c          |6.7.  Sdiod.c Min. and max. SalBlock enclosure of ContBar                                                                   |0.45      
 |Sdiod.d          |6.7.  Sdiod.d Min. and max. ContBar width inside nBuLay                                                                     |0.3       
 |Sdiod.e          |6.7.  Sdiod.e Min. and max. ContBar length inside nBuLay                                                                    |1         
+|Pad.eR_M1        |6.9.  Pad.eR_M1 Min. recommended Metal1 exit width                                                                          |7         
+|Pad.eR_M2        |6.9.  Pad.eR_M2 Min. recommended Metal2 exit width                                                                          |7         
+|Pad.eR_M3        |6.9.  Pad.eR_M3 Min. recommended Metal3 exit width                                                                          |7         
+|Pad.eR_M4        |6.9.  Pad.eR_M4 Min. recommended Metal4 exit width                                                                          |7         
+|Pad.eR_M5        |6.9.  Pad.eR_M5 Min. recommended Metal5 exit width                                                                          |7         
+|Pad.eR_TM1       |6.9.  Pad.eR_TM1 Min. recommended TopMetal1 exit width                                                                      |7         
+|Pad.eR_TM2       |6.9.  Pad.eR_TM2 Min. recommended TopMetal2 exit width                                                                      |7         
 |Pad.fR_M1        |6.9.  Pad.fR_M1 Min. recommended Metal1 exit length                                                                         |7         
 |Pad.fR_M2        |6.9.  Pad.fR_M2 Min. recommended Metal2 exit length                                                                         |7         
 |Pad.fR_M3        |6.9.  Pad.fR_M3 Min. recommended Metal3 exit length                                                                         |7         

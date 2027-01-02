@@ -1465,6 +1465,7 @@ Metal1_filler = source.polygons("8/22")
 Metal1_nofill = source.polygons("8/23")
 Metal1_slit = source.polygons("8/24")
 Passiv = source.polygons("9/0")
+Passiv_all = source.polygons("9/0", "9/35", "9/36") # with copper pillars and solder bumps
 Metal2 = source.polygons("10/0")
 Metal2_pin = source.polygons("10/2")
 Metal2_filler = source.polygons("10/22")
@@ -1599,7 +1600,7 @@ Cont_outside_EdgeSeal = Cont.ext_outside(EdgeSeal)
 Metal1_outside_EdgeSeal = Metal1.ext_outside(EdgeSeal)
 Metal2_outside_EdgeSeal = Metal2.ext_outside(EdgeSeal)
 Metal3_outside_EdgeSeal = Metal3.ext_outside(EdgeSeal)
-Passiv_dfpad = Passiv.ext_and(dfpad)
+Passiv_dfpad = Passiv_all.ext_and(dfpad.ext_or(dfpad_pillar, dfpad_sbump))
 pad = dfpad.not_outside(Passiv)
 cupPad_candidat = Passiv.ext_and(dfpad_pillar)
 dfpad_all = dfpad.ext_or(dfpad_pillar, dfpad_sbump)
@@ -1618,7 +1619,7 @@ V4_Nsram = Via4.ext_not(SRAM)
 Via4_edgC1_in = Via4.ext_and(EdgeSeal)
 Via4_edgC1_out = Via4.ext_not(EdgeSeal)
 M5_Nsram = Metal5.ext_not(SRAM)
-belowTopMetaln_dfpad = TopMetal1.ext_and(dfpad)
+belowTopMetaln_dfpad = TopMetal1.ext_and(dfpad_all)
 Metal5_edgA1_in = Metal5.ext_and(EdgeSeal)
 Metal5_outside_EdgeSeal = Metal5.ext_outside(EdgeSeal)
 Metal5_slit_MIM_Slt_g_M5_sep_tmp1 = Metal5_slit.ext_separation(MIM, 0.6.um, consider_intersecting_edges: false, consider_touch_points: false, polygon_output: true)
@@ -2666,8 +2667,10 @@ if $recommendedRules
 end
 
 -> do
-    Passiv_Pad_a1.dup
-end.().output("Pad.a1", "Max. Pad width = 150.00")
+    [ Passiv_Pad_a1,
+      Passiv_dfpad.ext_not(Passiv).sized(-150.0.um/2.0, acute_limit).sized(150.0.um/2.0, acute_limit)
+    ].each { |result| result.output("Pad.a1", "Max. Pad width = 150.00") }
+end.()
 
 if $recommendedRules
 	-> do
@@ -2676,22 +2679,32 @@ if $recommendedRules
 end
 
 -> do
-    Passiv_dfpad.ext_separation(Act_EdgeSeal_not_HRACT, 7.5.um)
-end.().output("Pad.d", "Min. Pad space to EdgeSeal = 7.50")
+    [ Passiv_dfpad.ext_separation(Act_EdgeSeal_not_HRACT, 7.5.um),
+      Passiv_dfpad.ext_and(Act_EdgeSeal_not_HRACT)
+    ].each { |result| result.output("Pad.d", "Min. Pad space to EdgeSeal = 7.50") }
+end.()
 
 if $recommendedRules
 	-> do
 	    Passiv_dfpad.ext_separation(Act_EdgeSeal_not_HRACT, 25.0.um)
 	end.().output("Pad.dR", "Min. recommended Pad to EdgeSeal space (Distance of Pad opening to EdgeSeal strongly depends on bonding procedure. For flip chip bonding via solder bumps (see section 6.9.1) or copper pillars (see section 6.9.2) or manual bonding a bigger distance may be required. We strongly recommend 25 µm distance for wedge-wedge wire bonding.) = 25.00")
 	-> do
-	    Passiv_dfpad.ext_separation(Act_Not_EdgeSeal, 11.2.um)
-	end.().output("Pad.d1R", "Min. recommended Pad to Activ (inside chip area) space = 11.20")
-	-> do
-	    TopVia2.ext_enclosed(belowTopMetaln_dfpad, 1.4.um)
-	end.().output("Pad.gR", "Min. recommended TopMetal1 (within dfpad) enclosure of TopVia2 = 1.40")
-	-> do
+	    [ Passiv_dfpad.ext_separation(Act_Not_EdgeSeal, 11.2.um),
+	      Passiv_dfpad.ext_and(Act_Not_EdgeSeal)
+	    ].each { |result| result.output("Pad.d1R", "Min. recommended Pad to Activ (inside chip area) space = 11.20") }
+	end.()
+	-> (;vias) do
+	    vias = TopVia2.overlapping(dfpad_all)
+	    [ TopVia2.ext_enclosed(belowTopMetaln_dfpad, 1.4.um),
+	      vias.ext_not(TopMetal1)
+	    ].each { |result| result.output("Pad.gR", "Min. recommended TopMetal1 (within dfpad) enclosure of TopVia2 = 1.40") }
+	end.()
+	-> (;others) do
+	    # resistors, diodes, ESD devices and bipolar transistors
+	    others = Rsil_all.ext_or(Rppd_all, Rhigh_a, Activ.ext_and(Recog_diode.ext_or(Recog_esd)), TRANS)
 	    [ MIM.ext_and(Passiv_dfpad),
-	      Gate.ext_and(Passiv_dfpad)
+	      Gate.ext_and(Passiv_dfpad),
+	      others.ext_and(Passiv_dfpad)
 	    ].each { |result| result.output("Pad.jR", "No devices under Pad allowed (Components under pads can be damaged by mechanical stress.)") }
 	end.()
 	-> do

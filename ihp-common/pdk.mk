@@ -150,6 +150,15 @@ test-pycell-pins:
 	@python3 "$(TOP_DIR)/ihp-common/tests/klayout_pin_test.py" "$(PDK_DIR)"
 
 #=================================
+# ---- test-DRC-maximal-pad ----
+#=================================
+
+# run_regression.py leaves the maximal deck out.
+.PHONY: test-DRC-maximal-pad
+test-DRC-maximal-pad: env
+	@. $(VENV); python3 "$(TOP_DIR)/ihp-common/tests/klayout_drc_maximal_pad_test.py" "$(PDK_DIR)"
+
+#=================================
 # --------- test-SRAM ------------
 #=================================
 
@@ -178,6 +187,7 @@ help::
 	@echo "... test-LVS-cells             (Run LVS for all standard cells                )"
 	@echo "... test-LVS-switch            (Run simple LVS switching test                 )"
 	@echo "... test-pycell-pins           (Check PCell pin geometry and connectivity     )"
+	@echo "... test-DRC-maximal-pad       (Run tests for pad rules, maximal DRC deck     )"
 	@echo "... test-SRAM                  (Validate SRAM views and Verilog models        )"
 
 .PHONY: lint lint_python test-DRC-main test-DRC-cells test-LVS-main \
