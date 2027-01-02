@@ -68,6 +68,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 #### LVS / DRC
 - KLayout LVS: removed unconditional global device purging from rule deck ([#1105](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1105), [#1126](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1126))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout DRC: `M1.e`, `M1.f`, `Mn.e`, `Mn.f` and `TM2.bR` (`ihp-sg13g2` only) now add up the parts of a parallel run that a jog splits, and the width rules of Via1 to TopVia2 report vias that are not a rectangle. In `ihp-sg13g2` `Padc.b` asks for 50 µm between openings of 45 µm, and `Sdiod.b` and `Sdiod.c` report a diode without `nSD:block` or without `SalBlock`. Some layouts may get new errors.
 - KLayout LVS: inductor metal stack now configurable per PDK ([#1068](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1068))
 - KLayout LVS: metal resistors mapped to `R` prefix ([#1046](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1046))
 - KLayout DRC: removed irrelevant off-grid checks ([#1025](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1025))

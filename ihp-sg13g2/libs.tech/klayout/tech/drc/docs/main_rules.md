@@ -165,6 +165,7 @@
 |Padb.d           |6.9.  Padb.d Min. SBumpPad space to EdgeSeal                                                                                |50        
 |Padc.a           |6.9.  Padc.a CuPillarPad size                                                                                               |35        
 |Padc.b           |6.9.  Padc.b Min. CuPillarPad space                                                                                         |40        
+|Padc.b           |6.9.  Padc.b Min. CuPillarPad space between openings of 45 µm                                                               |50
 |Padc.c           |6.9.  Padc.c Min. TopMetal2 (within dfpad) enclosure of CuPillarPad                                                         |7.5       
 |Seal.b_Activ     |6.10. Seal.b_Activ Min. Activ space to EdgeSeal-Activ                                                                       |4.9       
 |Seal.b_Metal1    |6.10. Seal.b_Metal1 Min. Activ space to EdgeSeal-Metal1                                                                     |4.9       

@@ -36,11 +36,21 @@ if TABLES.include?('copperpillar') || BEOL
   padc_a_l2.forget
   padc_a.forget
 
-  # Rule Padc.b : Min. CuPillarPad space is 40 um
+  # Rule Padc.b : Min. CuPillarPad space is 40 um, 50 um between openings of 45 um
   logger.info('Executing rule Padc.b')
   padc_b_value = drc_rules['Padc_b'].to_f
-  padc_b = cu_pillarpad.space(padc_b_value.um, euclidian)
-  padc_b.output('Padc.b', "6.9. Padc.b : Min. CuPillarPad space is #{padc_b_value} um")
+  padc_b1_value = drc_rules['Padc_b1'].to_f
+  padc_b1_width = drc_rules['Padc_b1_w'].to_f
+  padc_b_l1 = cu_pillarpad.space(padc_b_value.um, euclidian)
+  # the corners of a drawn circle are on the grid, so its extents can be one step smaller on each side
+  padc_b_l2 = cu_pillarpad.with_bbox_width(padc_b1_width.um - 2 * drc_tole, nil)
+  padc_b_l3 = padc_b_l2.space(padc_b1_value.um, euclidian)
+  padc_b = padc_b_l1 + padc_b_l3
+  padc_b.output('Padc.b', "6.9. Padc.b : Min. CuPillarPad space is #{padc_b_value} um, " \
+                          "#{padc_b1_value} um between openings of #{padc_b1_width} um")
+  padc_b_l1.forget
+  padc_b_l2.forget
+  padc_b_l3.forget
   padc_b.forget
 
   # Rule Padc.c: Min. TopMetal2 (within dfpad) enclosure of CuPillarPad is 7.5 um

@@ -63,11 +63,15 @@ if TABLES.include?('metaln') || BEOL
     # coincident edges hide pairs where both lines are wide (#1222).
     # angle_limit: only parallel edges form a parallel run, not 45-degree corners.
     # between_polygons: the rule is a space between lines, notches are left out.
-    mn_e_l = between_polygons(met_lay.sep(mn_e_l1, mn_e_value.um, projection_limits(mn_e_length.um + 0.001.um, nil),
-                                          transparent, angle_limit(1.0)), met_lay)
+    mn_e_l2 = between_polygons(met_lay.sep(mn_e_l1, mn_e_value.um, projection_limits(mn_e_length.um + 0.001.um, nil),
+                                           transparent, angle_limit(1.0)), met_lay)
+    mn_e_l3 = split_runs(met_lay, mn_e_l1, mn_e_value.um, mn_e_length.um)
+    mn_e_l = mn_e_l2 + mn_e_l3
     mn_e_l.output("M#{met_no}.e",
                 "5.17. M#{met_no}.e Min. space of Metal#{met_no} lines if, at least one line is wider than #{mn_e_width} um and the parallel run is more than #{mn_e_length} um is #{mn_e_value} um")
     mn_e_l1.forget
+    mn_e_l2.forget
+    mn_e_l3.forget
     mn_e_l.forget
 
     # Rule Mn.f: Min. space of Metal(n) lines if, at least one line is wider than 10.0 um and the parallel run is more than 10.0 um is 0.60 um
@@ -77,11 +81,15 @@ if TABLES.include?('metaln') || BEOL
     mn_f_length = drc_rules['Mn_f_cr'].to_f
     mn_f_l1 = met_lay.sized(-0.5 * mn_f_width.um).sized(0.5 * mn_f_width.um)
     # transparent, angle_limit, between_polygons: see Mn.e.
-    mn_f_l = between_polygons(met_lay.sep(mn_f_l1, mn_f_value.um, projection_limits(mn_f_length.um + 0.001.um, nil),
-                                          transparent, angle_limit(1.0)), met_lay)
+    mn_f_l2 = between_polygons(met_lay.sep(mn_f_l1, mn_f_value.um, projection_limits(mn_f_length.um + 0.001.um, nil),
+                                           transparent, angle_limit(1.0)), met_lay)
+    mn_f_l3 = split_runs(met_lay, mn_f_l1, mn_f_value.um, mn_f_length.um)
+    mn_f_l = mn_f_l2 + mn_f_l3
     mn_f_l.output("M#{met_no}.f",
                 "5.17. M#{met_no}.f Min. space of Metal#{met_no} lines if, at least one line is wider than #{mn_f_width} um and the parallel run is more than #{mn_f_length} um is #{mn_f_value} um")
     mn_f_l1.forget
+    mn_f_l2.forget
+    mn_f_l3.forget
     mn_f_l.forget
 
     # Rule Mn.g: Min. 45-degree bent Metal(n) width if the bent metal length is > 0.5 um is 0.24 um

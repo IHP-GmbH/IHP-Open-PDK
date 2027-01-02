@@ -41,6 +41,46 @@ def between_polygons(pairs, layer)
   pairs.interacting(near.sized(2.dbu), 2)
 end
 
+# Pairs of a parallel run that jogs split into parts. projection_limits() looks at each part
+# alone, so a run above the limit made of parts at or below it is missed. Parts that follow
+# each other without a break are one run. A part as wide as the space or wider ends the run.
+# The wide line must be on the same side of the space all along the run.
+def split_runs(layer, wide, space, run)
+  min_run = run + 1.dbu
+  parts = layer.sep(wide, space, projection, projection_limits(1.dbu, min_run), transparent, angle_limit(1.0))
+  # 1 dbu less across the run: parts that only meet at a corner do not follow each other
+  runs_x = [1.dbu, -1.dbu].map do |side|
+    lines = parts.with_angle(0, both).second_edges.moved(0, side).inside_part(wide).moved(0, -side)
+    zones = lines.extended_out(space).and(parts.with_angle(0, both).polygons)
+    zones.merged.sized(0, -1.dbu).with_bbox_width(min_run, nil)
+  end
+  runs_y = [1.dbu, -1.dbu].map do |side|
+    lines = parts.with_angle(90, both).second_edges.moved(side, 0).inside_part(wide).moved(-side, 0)
+    zones = lines.extended_out(space).and(parts.with_angle(90, both).polygons)
+    zones.merged.sized(-1.dbu, 0).with_bbox_height(min_run, nil)
+  end
+  runs_x = runs_x[0] + runs_x[1]
+  runs_y = runs_y[0] + runs_y[1]
+
+  # Two lines one behind the other can face the same wide line, and their zones overlap.
+  # Parts of different lines do not add up, so look at each line alone. Only the metal closer
+  # than the space counts: branches of one polygon that meet further away are two lines. 1 dbu more
+  # along the run keeps a line in one piece where it and the wide line have a jog at the same place.
+  near_x = parts.with_angle(0, both).interacting(runs_x).second_edges.extended_out(space).sized(1.dbu, 0)
+  near_y = parts.with_angle(90, both).interacting(runs_y).second_edges.extended_out(space).sized(0, 1.dbu)
+  check = separation(wide, projection, projection_limits(1.dbu, min_run), transparent, angle_limit(1.0)) < space
+  zones_x, zones_y = [0, 90].map do |dir|
+    (check.first_edges.angle == dir).extended_out(space) & (check.second_edges.angle == dir).extended_out(space)
+  end
+  # drc() sees a turned cell before the turn, so ask for a long run in both directions
+  long = (zones_x.merged.sized(0, -1.dbu).bbox_width >= min_run) |
+         (zones_y.merged.sized(-1.dbu, 0).bbox_height >= min_run)
+  pairs_x = layer.and(near_x).drc(switch(long, check))
+  pairs_y = layer.and(near_y).drc(switch(long, check))
+  between_polygons(pairs_x.with_angle(0, both).interacting(runs_x) +
+                   pairs_y.with_angle(90, both).interacting(runs_y), layer)
+end
+
 activ_drw = get_polygons(1, 0)
 count = activ_drw.count
 logger.info("activ_drw has #{count} polygons")

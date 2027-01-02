@@ -87,6 +87,7 @@ revision of the rule set adds them.
 |Padb.f            |6.9.  Padb.f Allowed passivation opening shape (Octagon, Circle)                               |-     |
 |Padc.a            |6.9.  Padc.a CuPillarPad size                                                                  |35    |
 |Padc.b            |6.9.  Padc.b Min. CuPillarPad space                                                            |40    |
+|Padc.b            |6.9.  Padc.b Min. CuPillarPad space between openings of 45 µm                                  |50    |
 |Padc.c            |6.9.  Padc.c Min. TopMetal2 (within dfpad) enclosure of CuPillarPad                            |7.5   |
 |Padc.f            |6.9.  Padc.f Allowed passivation opening shape (Circle)                                        |-     |
 |Seal.l            |6.10.  Seal.l No structures outside sealring boundary allowed                                  |-     |

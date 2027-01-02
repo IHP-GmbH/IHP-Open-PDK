@@ -25,9 +25,17 @@ if TABLES.include?('schottkydiode') || FEOL
 
   unless PRECHECK_DRC
     # Schottky diode derivations
-    schottky_contbar = contbar.and(schottky_nbl_rec)
-    schottky_nsd_block = nsd_block.and(schottky_nbl1)
-    schottky_salblock = salblock_drw.and(schottky_nbl1)
+    # A diode without nSD:block, SalBlock or ThickGateOx is not in schottky_nbl_rec. Its ContBar is
+    # still found when it lies on Activ and nBuLay in Recog:diode and in one of the two blocks.
+    # Contacts of other devices in an isolated PWell are in none of them, those of a tie are on pSD,
+    # those of a HBT in TRANS.
+    schottky_rest1 = contbar.and(recog_diode).and(nbulay_drw).and(activ_drw)
+                            .not(nwell_drw.join(psd_drw).join(trans_drw))
+    schottky_rest2 = schottky_rest1.not(schottky_nbl_rec).overlapping(nsd_block.join(salblock_drw))
+    schottky_contbar = contbar.and(schottky_nbl_rec).join(schottky_rest2)
+    # schottky_nbl1 needs a closed substrate tie, the blocks on the ContBar count without one too
+    schottky_nsd_block = nsd_block.and(schottky_nbl1.join(nsd_block.interacting(schottky_contbar)))
+    schottky_salblock = salblock_drw.and(schottky_nbl1.join(salblock_drw.interacting(schottky_contbar)))
 
     # Rule Sdiod.b: Min. and max. nSD:block enclosure of ContBar is 0.40 um
     logger.info('Executing rule Sdiod.b')
@@ -84,5 +92,7 @@ if TABLES.include?('schottkydiode') || FEOL
     schottky_nsd_block.forget
     schottky_salblock.forget
     schottky_contbar.forget
+    schottky_rest1.forget
+    schottky_rest2.forget
   end
 end

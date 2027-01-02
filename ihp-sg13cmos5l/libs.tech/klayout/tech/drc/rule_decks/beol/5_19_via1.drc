@@ -39,10 +39,13 @@ if TABLES.include?('via1') || BEOL
   v1_a_value = drc_rules['V1_a'].to_f
   v1a_l1 = via1_nseal.without_bbox_min(v1_a_value.um)
   v1a_l2 = via1_nseal.without_bbox_max(v1_a_value.um)
-  v1a_l = v1a_l1.join(v1a_l2)
+  # a box with a cut corner has the right extents
+  v1a_l3 = via1_nseal.non_rectangles
+  v1a_l = v1a_l1.join(v1a_l2).join(v1a_l3)
   v1a_l.output('V1.a', "5.19. V1.a : Min. and max. Via1 width: #{v1_a_value} um")
   v1a_l1.forget
   v1a_l2.forget
+  v1a_l3.forget
   v1a_l.forget
 
   # Rule V1.b: Min. Via1 space is 0.22um

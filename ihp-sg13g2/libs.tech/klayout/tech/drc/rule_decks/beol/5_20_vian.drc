@@ -39,10 +39,13 @@ if TABLES.include?('vian') || BEOL
     vn_a_value = drc_rules['Vn_a'].to_f
     vn_a_l1 = vian_nseal.without_bbox_min(vn_a_value.um)
     vn_a_l2 = vian_nseal.without_bbox_max(vn_a_value.um)
-    vn_a_l = vn_a_l1.join(vn_a_l2)
+    # a box with a cut corner has the right extents
+    vn_a_l3 = vian_nseal.non_rectangles
+    vn_a_l = vn_a_l1.join(vn_a_l2).join(vn_a_l3)
     vn_a_l.output("V#{via_no}.a", "5.20. V#{via_no}.a : Min. and max. Via#{via_no} width: #{vn_a_value} µm")
     vn_a_l1.forget
     vn_a_l2.forget
+    vn_a_l3.forget
     vn_a_l.forget
 
     # Rule Vn.b: Min. Vian space is 0.22µm
