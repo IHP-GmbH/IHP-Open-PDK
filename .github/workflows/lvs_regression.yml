@@ -53,6 +53,10 @@ jobs:
       - name: 🧪 Run Manual SVS Regression
         run: make test-LVS-SVS PDK=${{ matrix.pdk }}
 
+      - name: 🧪 Run Multiplier LVS Checks
+        if: matrix.pdk == 'ihp-sg13g2'
+        run: make test-LVS-multiplier-checks PDK=${{ matrix.pdk }}
+
       - name: 🧪 Run cap_cmomi LVS Checks
         run: make test-LVS-cmomi-checks PDK=${{ matrix.pdk }}
 

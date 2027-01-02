@@ -115,6 +115,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout LVS: `ihp-sg13g2`: `schottky_nbl1` inside a closed p-tap ring around more devices, such as a sealring or a block guard ring, no longer shorts the nets inside, also where p-tap joins its own ring to that ring or to another diode ring. Its substrate region was the extent of that ring, and every contact inside joined the substrate net, on a chip with a sealring into a single net
 - KLayout DRC: `ihp-sg13cmos5l`: the antenna rules look for the protection diode per layer, so a diode reached only through a higher metal no longer hides a violation on a lower one
 - KLayout DRC: `ihp-sg13cmos5l`: `AFil.c1`, `GFil.d` and `MFil.c` also flag filler that overlaps drawn shapes
+- `ihp-sg13g2`: KLayout LVS: the two gates of `sg13_hv_svaricap` are now interchangeable, as in Netgen. Before, four of the eight orientations failed in flat mode. Xschem: the pins `G1` and `G2` of `sg13_svaricap.sym` now have the names drawn next to them
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout DRC: `M1.e`, `M1.f`, `Mn.e`, `Mn.f` and `TM2.bR` (`ihp-sg13g2` only) now also check the space between two wide lines, so some layouts may get new errors. They no longer report notches inside one polygon or lines tilted by 1 degree or more against each other. A notch can still be reported if a line of another polygon enters it and that polygon has a notch or a close line of its own. The `Mn.e` and `Mn.f` messages of `ihp-sg13cmos5l` now give the full width limit instead of half of it ([#1222](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1222)).
 - `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout DRC: a parallel run now fails when the worker of a rule table fails, instead of judging the reports that remain ([#1056](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1056)).
 - KLayout LVS: RF MOS devices keep their layout geometry. They are now compared as the extracted `rf*` device classes, the netlist reader maps base models with `rfmode=1` to them. `rfmos_model_mapping.lvs`, which replaced them by new devices without device abstract, is removed ([#1246](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1246))
@@ -124,6 +125,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - KLayout DRC: fixed CNT-A modular detection ([#887](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/887))
 - KLayout DRC: fixed filler space/notch violations ([#924](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/924))
 - KLayout DRC: fixed Metal density min/max values
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: KLayout LVS: `m` of `sg13_moscap_n`, `sg13_moscap_p`, `sg13_hv_svaricap`, `inductor`, `inductor3` and `isolbox` (`ihp-sg13g2` only) is now compared. A device with `m=4` matches four parallel devices in the layout. Before, it matched one device. An `m` that is not a positive whole number stops LVS with an error. The Xschem symbols of the MOS caps now write `m` for LVS.
 - KLayout LVS: fixed swapped `we`/`le` parameters on rotated `npn13G2`, `npn13G2l` and `npn13G2v` (HBT) devices ([#1427](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1427))
 
 #### IO cells
