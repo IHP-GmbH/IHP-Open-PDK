@@ -204,6 +204,8 @@ It is not recommended for use with the magic/netgen LVS flow.
 | npn (base layer) with hvnec emitter  | npn13g2v              |
 | pnp (base layer)                     | pnpMPA                |
 | mimcap                               | cap_cmim              |
+| cap_cmomi cell (or PCell cmomi)      | cap_cmomi             |
+| cap_cmomf cell (or PCell cmomf)      | cap_cmomf             |
 | pdiode                               | dpantenna             |
 | ndiode                               | dantenna              |
 | schottky                             | schottky              |
@@ -229,6 +231,13 @@ is not yet handled by magic.
 The "cap_rfcmim" model has its own unique model.  The "cap_rfcmim"
 device is identified by the use of the p-well block layer underneath, and
 is automatically extracted as an "RF" device.
+
+The MoM capacitors "cap_cmomi" and "cap_cmomf" have no device layer.
+The device generators mark the capacitor cell so that the whole cell
+extracts as the device, and its parasitic capacitance to the substrate
+is not extracted.  Reading such a cell from GDS needs magic 8.3.718 or
+newer.  The KLayout PCells "cmomi" and "cmomf" are extracted the same
+way from their PCell parameters, which needs magic 8.3.720 or newer.
 
 **Undocumented device extraction**:
 

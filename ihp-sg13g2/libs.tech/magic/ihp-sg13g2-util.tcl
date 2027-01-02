@@ -154,6 +154,7 @@ proc sg13g2::create_wire {npoints width height} {
 #----------------------------------------------------------------
 
 proc sg13g2::getbox {} {
+    if {[lindex [units] 0] == "microns"} {return [box values]}
     set curbox [box values]
     set newbox []
     set oscale [cif scale out]
