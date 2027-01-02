@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `cap_mom`: interdigitated MoM capacitor for SG13G2 KLayout ([#1049](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1049))
 - `cap_cmomi`: computed capacitance display, feed-aware C estimation, live coerce callback, and density fill exclusion ([#1076](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1076), [#1108](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1108))
 - MOSCAP (MOS capacitor) PCell initial version ([#1050](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1050))
+- `ihp-sg13g2`, `ihp-sg13cmos5l`: Xyce: models for `sg13_hv_svaricap`, `cap_cmomi` and `cap_cmomf`
 - `cmim` KLayout PCell: added labels
 - HBT test structures GDS: initial version
 - pnpMPA measurement test structures GDS ([#1009](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1009))

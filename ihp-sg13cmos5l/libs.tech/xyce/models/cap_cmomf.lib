@@ -1,0 +1,19 @@
+*******************************************************************************
+* cap_cmomf - metal fringe MoM capacitor (Metal1..Metal4) for Xyce
+*
+* Copyright 2026 IHP PDK Authors
+* Licensed under the Apache License, Version 2.0 (the "License").
+*
+* Subcircuit with the equation and coefficients of the Verilog-A model
+* libs.tech/verilog-a/cap_cmomf/cap_cmomf.va. Keep both in step. The header of
+* that file has the source and the validity of every value: low frequency only,
+* no corner and no mismatch model. No plugin is needed.
+*
+* subblock and mm_ok have no effect on the model.
+*******************************************************************************
+
+.subckt cap_cmomf PLUS MINUS w=5e-6 l=5e-6 mmin=1 mmax=4 subblock=0 mm_ok=1 m=1
+.param areacap={(mmin==1 ? 0.372 : 0.305)+max(mmax-mmin,0)*0.305}
+Cmain PLUS MINUS {areacap*l*w*1e12*1e-15*m}
+Rleak PLUS MINUS {1e12/m}
+.ends cap_cmomf
